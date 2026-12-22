@@ -1,0 +1,105 @@
+数据结构实现和复杂度的高频题。回答时说明不变量、边界和复杂度，再写关键操作。
+
+## 哈希表和缓存
+
+<Question id="q-algo-hash-collision" related="algorithms/source-hash-table" title="哈希表为什么平均 O(1)，最坏会退化到 O(n)？" hot>
+
+哈希函数把键均匀分布到桶，负载因子受控时每个桶很短，所以平均查询是 O(1)。如果大量键发生冲突，链地址法会变成长链，开放寻址会不断探查，最坏退化为 O(n)。
+
+</Question>
+
+<Question id="q-algo-resize" related="algorithms/source-hash-table" title="哈希表扩容为什么需要 rehash？如何保证均摊 O(1)？">
+
+桶下标依赖容量，扩大数组后旧下标不能直接复用，必须重新计算每个键的位置。容量按倍数增长时，扩容成本分摊到后续插入，连续操作的均摊复杂度仍是 O(1)。
+
+</Question>
+
+<Question id="q-algo-delete-open" related="algorithms/source-hash-table" title="开放寻址哈希表删除元素时为什么不能直接清空槽位？">
+
+后续键可能因为冲突被放在更远的位置，查找遇到空槽会错误地认为键不存在。需要 tombstone 标记，或把后续连续元素重新插入，保持探查链。
+
+</Question>
+
+<Question id="q-algo-lru" related="algorithms/source-lru-cache" title="如何实现 O(1) 的 LRU 缓存？" hot>
+
+用 `Map<key, node>` 做 O(1) 查找，用双向链表维护访问顺序。命中或更新时把节点移到头部，容量超限时删除尾部节点并从 Map 删除。
+
+</Question>
+
+<Question id="q-algo-lru-sentinel" related="algorithms/source-lru-cache" title="LRU 为什么常用头尾哨兵节点？">
+
+哨兵让插入头部、删除尾部和移动节点都使用统一的前后指针操作，避免空链表、单节点和删除头尾节点的特殊分支，减少边界 bug。
+
+</Question>
+
+## 堆和优先队列
+
+<Question id="q-algo-heap-invariant" related="algorithms/source-heap" title="堆的核心不变量是什么？插入和删除如何维护？" hot>
+
+小顶堆要求每个父节点不大于子节点。插入放到末尾后上浮，删除堆顶用最后元素替换根后下沉，每次只经过树高，因此是 O(log n)。
+
+</Question>
+
+<Question id="q-algo-build-heap" related="algorithms/source-heap" title="为什么自底向上建堆是 O(n)，不是 O(n log n)？">
+
+靠近叶子的节点很多但高度很小，靠近根的节点少且高度较大，所有下沉高度的总和是线性的。逐个插入则每次都可能上浮 log n 层，所以是 O(n log n)。
+
+</Question>
+
+<Question id="q-algo-top-k" related="algorithms/source-heap" title="如何用堆求前 K 大？为什么选小顶堆？">
+
+维护大小为 K 的小顶堆，堆顶是当前第 K 大。新元素比堆顶大时替换它，最终堆中就是前 K 大，复杂度 O(n log K)。用大顶堆会保留不必要的全部候选。
+
+</Question>
+
+## 图和最短路
+
+<Question id="q-algo-bfs-dfs" related="algorithms/source-graph-traversal" title="BFS 和 DFS 的区别是什么？分别适合什么问题？" hot>
+
+BFS 使用队列按层扩展，适合无权图最短边数和最少步数。DFS 使用栈或递归深入，适合连通分量、回溯、拓扑检测和路径枚举。两者遍历邻接表都是 O(V + E)。
+
+</Question>
+
+<Question id="q-algo-cycle-color" related="algorithms/source-graph-traversal" title="有向图检测环为什么要用三色标记？">
+
+`0` 表示未访问，`1` 表示正在当前 DFS 路径中，`2` 表示已经完成。走到状态 `1` 说明回到了当前路径，存在环。只用一个 visited 无法区分“正在处理”和“处理完成”。
+
+</Question>
+
+<Question id="q-algo-dijkstra" related="algorithms/source-graph-traversal" title="Dijkstra 为什么不能处理负权边？">
+
+它依赖“当前取出的最小距离已经确定”，负权边可能让后面经过的路径变得更短，破坏这个贪心不变量。存在负权边时使用 Bellman-Ford，或重新建模保证边权非负。
+
+</Question>
+
+<Question id="q-algo-dijkstra-stale" related="algorithms/source-graph-traversal" title="优先队列版 Dijkstra 为什么会有同一节点的多个记录？">
+
+常见实现不在堆里原地更新旧记录，而是发现更短距离就插入新记录。弹出时比较堆内距离和 `dist[node]`，旧记录直接跳过。这样代码简单，复杂度仍为 O((V + E) log V)。
+
+</Question>
+
+## 复杂度和工程边界
+
+<Question id="q-algo-amortized" related="algorithms/complexity" title="什么是均摊复杂度？动态数组扩容为什么均摊 O(1)？">
+
+单次扩容可能 O(n)，但容量按倍数增长时，前 n 次插入总搬迁次数是 O(n)，平均到每次插入就是 O(1)。均摊分析看一段操作序列的总成本，不承诺每一次都很快。
+
+</Question>
+
+<Question id="q-algo-space" related="algorithms/complexity" title="递归复杂度中的空间复杂度应该算什么？">
+
+要算调用栈深度、辅助数据结构和输出空间。深度为 h 的 DFS 即使不创建数组，也会占 O(h) 栈空间。若题目要求原地算法，通常不能把递归栈忽略。
+
+</Question>
+
+<Question id="q-algo-stability" related="algorithms/source-heap" title="优先队列如何保证相同优先级的任务稳定？">
+
+给每个任务附加递增序号，比较器先比优先级，再比序号。堆本身不保证相等元素的相对顺序，稳定性必须显式编码。
+
+</Question>
+
+<Question id="q-algo-invariant" related="algorithms/source-lru-cache" title="实现复杂数据结构时如何写验证？">
+
+为结构写不变量检查器。例如 LRU 要验证 Map 和链表节点一一对应、前后指针互相指回、节点数不超过容量。随机操作后和一个简单但慢的参考实现对比，能快速发现边界 bug。
+
+</Question>

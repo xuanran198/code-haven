@@ -1,0 +1,149 @@
+TypeScript 编译器源码和类型检查器的高频题。回答时按“输入文本 → 语法树 → 符号 → 类型关系 → 输出”的链路展开。
+
+## 编译流水线
+
+<Question id="q-ts-source-pipeline" related="typescript/source-architecture" title="TypeScript 编译器有哪些阶段？每个阶段输出什么？" hot>
+
+扫描器把文本切成 token，解析器生成 AST，绑定器把声明建立为符号并构建控制流信息，检查器计算类型和诊断，发射器经过转换后输出 JavaScript、声明文件和 source map。
+
+</Question>
+
+<Question id="q-ts-source-erasetype" related="typescript/source-emitter" title="类型擦除发生在什么阶段？为什么运行时没有 interface？">
+
+类型节点在检查阶段用于分析，发射阶段不把它们打印到 JavaScript。`interface`、类型别名和泛型只存在于编译器内部，`enum`、装饰器或参数属性等需要运行时行为的语法会经过转换生成代码。
+
+</Question>
+
+<Question id="q-ts-source-program" related="typescript/source-architecture" title="Program 为什么会包含没有写在 include 里的文件？">
+
+`include` 是入口集合。Program 从入口解析 import、三斜线引用和标准库声明，被导入的文件会递归加入程序。模块依赖决定最终文件图，而不只是 include 的文件列表。
+
+</Question>
+
+<Question id="q-ts-source-module-resolution" related="typescript/source-architecture" title="TypeScript 如何决定 import 指向哪个文件？">
+
+模块解析根据 `moduleResolution`、当前文件、specifier、package.json 的 exports/types 和扩展名候选顺序查找。`bundler` 更接近打包器，`nodenext` 遵循 Node 的 ESM/CJS 规则。`--traceResolution` 可以打印每一步候选。
+
+</Question>
+
+## 扫描器、解析器和绑定器
+
+<Question id="q-ts-source-scanner" related="typescript/source-scanner-parser" title="扫描器和解析器的职责如何划分？" hot>
+
+扫描器只识别 token、位置和 trivia，不判断语法结构。解析器使用递归下降把 token 组合成 AST，并处理优先级、歧义和错误恢复。类型注解也会成为 AST 节点，之后由发射器删除。
+
+</Question>
+
+<Question id="q-ts-source-rescan" related="typescript/source-scanner-parser" title="为什么需要重新扫描 >> 和 /？">
+
+`>>` 既可能是移位运算，也可能是嵌套泛型的两个 `>`。`/` 既可能是除法，也可能是正则字面量。扫描器先给出简单 token，解析器根据上下文调用重新扫描函数合并或改写。
+
+</Question>
+
+<Question id="q-ts-source-error-recovery" related="typescript/source-scanner-parser" title="编辑器代码不完整时，解析器为什么还能提供补全？">
+
+解析器遇到缺失的标识符、括号或表达式会创建空节点并继续同步到后续 token，诊断记录错误但尽量保留 AST。这样编辑器可以在半成品代码上提供补全、跳转和错误标记。
+
+</Question>
+
+<Question id="q-ts-source-binder" related="typescript/source-binder" title="绑定器做什么？为什么类型检查前需要符号表？">
+
+绑定器遍历 AST，为声明创建 Symbol 和符号表，处理作用域、导出、声明合并和控制流入口。检查器通过符号找到声明，再从声明推导类型和可见性。
+
+</Question>
+
+<Question id="q-ts-source-merge" related="typescript/source-binder" title="interface 同名合并在源码层面如何实现？">
+
+同一作用域同名声明会绑定到同一个 Symbol，成员列表按规则合并，并在冲突时产生诊断。并非所有声明都能合并，变量、类、命名空间和 interface 有各自的兼容限制。
+
+</Question>
+
+## 类型检查器
+
+<Question id="q-ts-source-type-relation" related="typescript/source-assignability" title="赋值兼容、可比较和子类型关系有什么区别？" hot>
+
+检查器内部会区分不同关系。赋值兼容要考虑结构属性、可选属性、any 和上下文规则，可比较关系用于判断两个类型是否可能相交，严格子类型关系更强。源码中通常由不同的 relation/cache 入口实现。
+
+</Question>
+
+<Question id="q-ts-source-structural" related="typescript/source-assignability" title="结构化类型检查为什么需要递归和缓存？">
+
+对象类型要逐个比较成员，成员类型又可能是对象、联合或泛型，比较天然递归。缓存已经比较过的类型对可以避免重复工作，也能在循环类型中识别“正在比较”的状态，防止无限递归。
+
+</Question>
+
+<Question id="q-ts-source-union" related="typescript/source-type-representation" title="联合类型在编译器里为什么要规范化和缓存？">
+
+联合成员需要去重、展开嵌套联合、处理字面量和可简化关系。缓存相同成员集合可以复用 Type 对象，稳定排序能避免不同检查器或不同遍历顺序产生不同诊断。
+
+</Question>
+
+<Question id="q-ts-source-narrowing" related="typescript/source-inference-narrowing" title="类型收窄如何沿控制流传播？" hot>
+
+检查器为分支、循环、赋值和返回创建控制流节点。遇到 `typeof`、判别属性、类型谓词等条件时，它在当前流节点记录更窄的类型，合并分支时再计算可达路径的联合结果。
+
+</Question>
+
+<Question id="q-ts-source-inference" related="typescript/source-inference-narrowing" title="泛型推断的候选类型从哪里来？">
+
+检查器从参数类型、返回上下文和约束中收集候选。协变位置通常产生正向候选，逆变位置会产生反向候选，最后按优先级合并并应用约束。上下文敏感函数常需要先收集参数，再根据推断结果检查函数体。
+
+</Question>
+
+<Question id="q-ts-source-conditional" related="typescript/source-instantiation" title="条件类型为什么有时延迟计算？分布式条件类型何时触发？">
+
+检查器遇到尚未确定的泛型时会保留条件类型和类型映射器，等实际类型到来再实例化。裸类型参数出现在条件左侧且传入联合时会分发到每个成员，包在元组等容器中则不会分发。
+
+</Question>
+
+<Question id="q-ts-source-depth" related="typescript/source-instantiation" title="递归类型为什么会报 excessively deep？">
+
+实例化器会记录递归深度、类型映射器和已访问路径。超过安全上限或检测到无法收敛的递归时停止展开并报告诊断，防止编译器耗尽栈和内存。应减少递归层数、拆分条件类型或引入明确终止条件。
+
+</Question>
+
+## 发射器和语言服务
+
+<Question id="q-ts-source-transform" related="typescript/source-emitter" title="发射器为什么先经过 Transformer 再打印？">
+
+Transformer 把高版本语法降级、重写模块、删除类型或生成辅助代码，打印器再把转换后的 AST 输出为文本。保持节点位置和 source map 信息，才能让运行时代码映射回原始 TypeScript。
+
+</Question>
+
+<Question id="q-ts-source-declaration" related="typescript/source-emitter" title=".d.ts 是怎么生成的？">
+
+声明发射器从公开符号和类型信息生成只含类型的 AST，省略实现体，保留导出、泛型、属性和函数签名。它必须能表达消费者看到的 API，因此私有实现细节不会直接输出到声明文件。
+
+</Question>
+
+<Question id="q-ts-source-language-service" related="typescript/source-language-service" title="语言服务为什么能在文件没保存时工作？" hot>
+
+编辑器把内存中的文本作为 ScriptSnapshot 交给语言服务。项目服务按版本和内容缓存解析树、Program、符号和类型，补全、悬停、跳转和重命名都复用这些结构，不需要先写磁盘。
+
+</Question>
+
+<Question id="q-ts-source-incremental" related="typescript/source-language-service" title="增量编译和语言服务缓存解决了什么问题？">
+
+它们避免未变化文件重复解析、绑定和检查。缓存通常以文件版本、配置和依赖图为键，依赖变化时只失效受影响的模块。缓存不是永远正确，配置或标准库变化会让整个 Program 重新建立。
+
+</Question>
+
+<Question id="q-ts-source-api" related="typescript/source-compiler-api" title="什么时候直接用 Compiler API，什么时候用语言服务？">
+
+只读 AST、类型或符号分析可以使用 Compiler API。需要编辑器能力、增量快照、补全、重命名和代码修复时使用 Language Service。两者都应固定 TypeScript 版本，因为内部节点和 API 可能变化。
+
+</Question>
+
+## 源码定位方法
+
+<Question id="q-ts-source-debug" related="typescript/source-architecture" title="阅读 TypeScript 源码时如何从一个诊断反查调用链？">
+
+先在 diagnostics 文件里搜索报错文本，找到诊断标识，再搜索触发它的检查器函数。用最小 TypeScript 示例复现，逐步打印 AST、Symbol、Type 和 relation 结果，最后对照 `--extendedDiagnostics` 看阶段耗时。
+
+</Question>
+
+<Question id="q-ts-source-performance" related="typescript/source-architecture" title="TypeScript 类型检查慢，源码层面优先看哪里？">
+
+先看是否有巨型联合、深递归条件类型、重复实例化和过宽的全局类型。再用 trace 或性能诊断确认是解析、模块解析、绑定还是 checker relation 缓存命中率低。减少类型展开通常比盲目增加机器更有效。
+
+</Question>

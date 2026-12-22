@@ -1,0 +1,125 @@
+**LRU 缓存把哈希表的 O(1) 查找和双向链表的 O(1) 移动、删除组合起来。**链表头表示最近使用，尾部表示最久未使用。
+
+```text
+Map<key, node>
+         │
+head ⇄ node ⇄ node ⇄ node ⇄ tail
+       最近使用             最久未使用
+```
+
+## 节点和哨兵
+
+节点保存 `key`、`value`、`prev` 和 `next`。头尾哨兵始终存在，插入头部和删除尾部就不用为“空链表、只有一个节点”写特殊分支。
+
+```js
+class LruCache {
+  #map = new Map()
+  #head = { prev: null, next: null }
+  #tail = { prev: null, next: null }
+
+  constructor(capacity) {
+    if (!Number.isInteger(capacity) || capacity < 1) throw new RangeError("capacity")
+    this.capacity = capacity
+    this.#head.next = this.#tail
+    this.#tail.prev = this.#head
+  }
+
+  #detach(node) {
+    node.prev.next = node.next
+    node.next.prev = node.prev
+  }
+
+  #insertAfterHead(node) {
+    node.next = this.#head.next
+    node.prev = this.#head
+    this.#head.next.prev = node
+    this.#head.next = node
+  }
+
+  get(key) {
+    const node = this.#map.get(key)
+    if (!node) return undefined
+    this.#detach(node)
+    this.#insertAfterHead(node)
+    return node.value
+  }
+
+  set(key, value) {
+    let node = this.#map.get(key)
+    if (node) {
+      node.value = value
+      this.#detach(node)
+    } else {
+      node = { key, value, prev: null, next: null }
+      this.#map.set(key, node)
+    }
+    this.#insertAfterHead(node)
+    if (this.#map.size > this.capacity) {
+      const oldest = this.#tail.prev
+      this.#detach(oldest)
+      this.#map.delete(oldest.key)
+    }
+  }
+}
+```
+
+## 不变量
+
+每次 `get` 命中、更新已有键或插入新键，都要把节点移动到头部。Map 中的每个键必须对应链表中的一个节点，链表中的每个非哨兵节点也必须能在 Map 中找到。
+
+调试时可以写一个 `assertInvariant`：从头走到尾统计节点数，检查每个 `next.prev` 和 `prev.next`，再比较 Map 的键集合。缓存 bug 通常不是算法复杂度错，而是某个异常路径漏了 unlink 或 delete。
+
+## 淘汰和容量
+
+容量按节点数量还是按字节计算，要在接口中明确。字符串、图片和响应缓存通常需要按估算字节或权重淘汰，而不是只数条目。容量为 0 时可以选择禁止缓存或在 `set` 时立即丢弃，不能让哨兵被误删。
+
+## 并发和异步值
+
+JavaScript 单线程下，单次同步 `get`/`set` 不会被线程打断。服务端多线程实现需要锁或分片。缓存 Promise 时要处理失败回收：请求失败后应删除 rejected Promise，避免所有后续请求永远拿到同一个失败结果。
+
+```js
+async function getOrLoad(cache, key, load) {
+  const current = cache.get(key)
+  if (current) return current
+  const pending = load()
+  cache.set(key, pending)
+  try {
+    return await pending
+  } catch (error) {
+    cache.delete?.(key)
+    throw error
+  }
+}
+```
+
+## 复杂度
+
+| 操作 | 复杂度 |
+| --- | ---: |
+| 查询 | O(1) |
+| 更新 | O(1) |
+| 插入 | O(1) |
+| 淘汰 | O(1) |
+| 空间 | O(capacity) |
+
+Map 承担键查找，双向链表承担顺序维护。单链表需要找到前驱，删除会退化成 O(n)，所以必须使用双向链表或额外的前驱索引。
+
+## 源码阅读路线
+
+| 模块 | 重点 |
+| --- | --- |
+| Map | 键相等语义和节点索引 |
+| LinkedList | 哨兵、detach、insert |
+| Eviction | 容量边界和最旧节点 |
+| Failure | 异步加载失败和删除 |
+| Metrics | 命中率、淘汰数和内存估算 |
+
+## 速查
+
+| 问题 | 答案 |
+| --- | --- |
+| LRU 为什么 O(1) | Map 查节点，双向链表移动节点 |
+| 头尾各表示什么 | 头是最近使用，尾是最久未使用 |
+| 为什么要哨兵 | 消除空链表和边界分支 |
+| 单链表为什么不够 | 删除节点需要前驱，不能 O(1) |
+| 缓存 Promise 的坑 | 失败 Promise 要清理，否则会缓存错误 |

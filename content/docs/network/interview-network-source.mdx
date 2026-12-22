@@ -1,0 +1,103 @@
+协议栈和 I/O 源码题。回答时把报文、状态机、队列和背压联系起来，避免只背协议名词。
+
+## HTTP 解析和协议演进
+
+<Question id="q-network-parser" related="network/source-http-pipeline" title="TCP 是字节流，HTTP 服务器怎么知道一个请求结束了？" hot>
+
+HTTP/1.1 通过请求行和头部结束符识别头部，消息体再依据 `Content-Length`、分块编码或连接关闭确定边界。解析器必须支持半包、粘包和多请求连续到达，不能把一次 `read` 当成一个请求。
+
+</Question>
+
+<Question id="q-network-smuggling" related="network/source-http-pipeline" title="请求走私为什么和 Content-Length、Transfer-Encoding 有关？">
+
+代理和后端如果对同一组头部采用不同的 body 边界规则，就会把一个请求拆成不同的请求，后续字节可能被当成另一个请求。实现应拒绝冲突头部、限制长度并让所有中间层使用一致的解析规则。
+
+</Question>
+
+<Question id="q-network-http2-stream" related="network/source-http-pipeline" title="HTTP/2 的流、帧和连接是什么关系？">
+
+一个连接包含多个逻辑流，一个流由带流 ID 的 HEADERS、DATA 等帧组成。帧可以交错传输，流级和连接级窗口控制背压。TCP 丢包仍会阻塞同一连接上的所有流，这一点和 HTTP/3 不同。
+
+</Question>
+
+<Question id="q-network-http3" related="network/source-http-pipeline" title="HTTP/3 为什么使用 QUIC？">
+
+QUIC 在 UDP 之上实现加密、可靠传输和独立流。某个流丢包时不会阻塞其他流，连接还可以用 Connection ID 跨网络切换。HTTP/3 的头部压缩使用 QPACK。
+
+</Question>
+
+## TCP 状态机
+
+<Question id="q-network-queues" related="network/source-tcp-state-machine" title="SYN 队列和 accept 队列分别保存什么？" hot>
+
+半连接队列保存收到 SYN、尚未完成握手的请求。全连接队列保存握手完成、等待应用 `accept` 的连接。前者满常见于 SYN 洪水或 ACK 回不去，后者满常见于应用处理或 accept 太慢。
+
+</Question>
+
+<Question id="q-network-sequence" related="network/source-tcp-state-machine" title="TCP 确认号为什么表示下一个期望的字节？">
+
+TCP 按字节编号，确认号采用累计确认语义。`ack = n` 表示小于 `n` 的连续字节已经收到，接收方下一步期待从 `n` 开始的数据。SYN 和 FIN 各消耗一个序列号。
+
+</Question>
+
+<Question id="q-network-retransmission" related="network/source-tcp-state-machine" title="TCP 如何判断需要重传？超时和重复 ACK 有什么区别？" hot>
+
+RTO 到期说明在预计时间内没有确认，属于较严重的拥塞信号，发送方会降低发送速率。多个重复 ACK 暗示中间有数据缺口，可以快速重传，SACK 还能指出已经收到的非连续区间。
+
+</Question>
+
+<Question id="q-network-close-wait" related="network/source-tcp-state-machine" title="CLOSE_WAIT 和 TIME_WAIT 太多分别说明什么？">
+
+大量 `CLOSE_WAIT` 通常表示对端已经关闭，而应用没有关闭本地 socket。大量 `TIME_WAIT` 通常表示本机主动关闭短连接，优先使用连接复用并检查连接生命周期，不要简单跳过协议保护。
+
+</Question>
+
+<Question id="q-network-window" related="network/source-tcp-state-machine" title="流量控制和拥塞控制如何共同限制发送速度？">
+
+接收窗口 `rwnd` 保护接收方，拥塞窗口 `cwnd` 保护网络，实际未确认数据不能超过两者的较小值。窗口更新、ACK、重传和拥塞算法必须共同推进发送状态。
+
+</Question>
+
+## Reactor 和工程实现
+
+<Question id="q-network-epoll" related="network/source-reactor-event-loop" title="select、poll 和 epoll 的实现差异是什么？" hot>
+
+`select` 和 `poll` 每次等待都要传入并遍历关注集合，`select` 还有描述符数量限制。`epoll` 先登记关注的描述符，等待时直接返回就绪列表，连接很多且活跃连接较少时更有优势。
+
+</Question>
+
+<Question id="q-network-edge" related="network/source-reactor-event-loop" title="边缘触发模式为什么必须循环读到 EAGAIN？">
+
+边缘触发只在状态发生变化时通知。如果一次只读一部分，缓冲区仍有数据但没有新的边沿，应用可能再也收不到通知。循环读取直到 `EAGAIN` 才能保证当前边沿的数据被消费完。
+
+</Question>
+
+<Question id="q-network-reactor-proactor" related="network/source-reactor-event-loop" title="Reactor 和 Proactor 有什么区别？">
+
+Reactor 通知“现在可以读写”，应用自己调用 `read` 或 `write`。Proactor 通知“异步操作已经完成”，系统或运行时已经把数据准备好。epoll 通常属于 Reactor，IOCP 和部分 io_uring 用法更接近 Proactor。
+
+</Question>
+
+<Question id="q-network-node-loop" related="network/source-reactor-event-loop" title="Node.js 的事件循环和线程池如何配合？" hot>
+
+网络 socket 由事件循环等待并回调，文件系统、`dns.lookup` 和部分计算交给 libuv 线程池。线程池耗尽会让这些任务排队，主线程里的同步计算仍会阻塞所有连接，因此 CPU 密集型工作要移到 Worker 或独立服务。
+
+</Question>
+
+<Question id="q-network-backpressure" related="network/source-http-pipeline" title="为什么必须处理背压？如何实现？">
+
+快生产者遇到慢消费者时，如果继续读取和生成数据，缓冲区会无限增长。Node 流里 `write()` 返回 `false` 后等待 `drain`，Web Streams 等待 `writer.ready`，上游还要能暂停或取消。
+
+</Question>
+
+<Question id="q-network-zero-copy" related="network/source-reactor-event-loop" title="sendfile 为什么能提高静态文件传输效率？">
+
+它减少磁盘数据在内核和用户态之间的复制，以及多次上下文切换。需要压缩、加密或修改内容时仍要经过用户态，是否使用应通过真实负载测试决定。
+
+</Question>
+
+<Question id="q-network-timeout" related="network/source-reactor-event-loop" title="网络服务为什么要区分连接、读取、写入和空闲超时？">
+
+不同阶段的风险不同。连接超时防止握手无限等待，读取超时限制慢速上传，写入超时处理慢客户端，空闲超时回收长期无数据的连接。只设置一个整体超时容易误杀正常的大请求或放过慢速攻击。
+
+</Question>

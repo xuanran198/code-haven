@@ -1,0 +1,132 @@
+**哈希表用一个哈希函数把键映射到桶，再用冲突策略把多个键放到同一个桶。**平均查询、插入和删除是 O(1)，但实现必须处理冲突、扩容、删除和恶意输入。
+
+```text
+key
+ │ hash(key)
+ ▼
+bucket index = hash & (capacity - 1)
+ │
+ ├─ 空桶：直接放入
+ └─ 冲突：链表 / 开放寻址继续查找
+```
+
+## 哈希函数和桶下标
+
+哈希函数要让常见键尽量均匀分布，桶下标再把大整数压到 `[0, capacity)`。容量是 2 的幂时可以用位运算取模，但哈希函数的低位必须足够分散。
+
+```js
+function hashString(value) {
+  let hash = 2166136261
+  for (let i = 0; i < value.length; i++) {
+    hash ^= value.charCodeAt(i)
+    hash = Math.imul(hash, 16777619)
+  }
+  return hash >>> 0
+}
+
+function indexFor(hash, capacity) {
+  return hash & (capacity - 1)
+}
+```
+
+哈希函数的目标不是加密，而是分布和速度。安全边界需要防止攻击者构造大量碰撞键，实际库可能加入随机种子或在冲突严重时切换结构。
+
+## 链地址法
+
+链地址法在每个桶保存一条链或动态数组：
+
+```js
+class HashTable {
+  #buckets
+  #size = 0
+
+  constructor(capacity = 8) {
+    this.#buckets = Array.from({ length: capacity }, () => [])
+  }
+
+  #bucket(key) {
+    const index = indexFor(hashString(String(key)), this.#buckets.length)
+    return this.#buckets[index]
+  }
+
+  set(key, value) {
+    const bucket = this.#bucket(key)
+    const pair = bucket.find((item) => Object.is(item[0], key))
+    if (pair) pair[1] = value
+    else {
+      bucket.push([key, value])
+      this.#size++
+    }
+    if (this.#size / this.#buckets.length > 0.75) this.#resize()
+    return this
+  }
+
+  get(key) {
+    return this.#bucket(key).find((item) => Object.is(item[0], key))?.[1]
+  }
+}
+```
+
+真实实现还要提供 `has`、`delete`、迭代器和扩容。链表短时访问快，冲突过多时会退化为 O(n)。
+
+## 开放寻址法
+
+开放寻址把所有键放在桶数组里，冲突时按探查序列寻找下一个位置。线性探查简单且缓存友好，但容易形成连续聚集。二次探查和双重哈希可以减轻聚集。
+
+删除不能直接把槽位设为空，否则后续查找会误以为探查链结束。常见办法是使用“已删除”标记，或者删除后重新插入后续连续元素。
+
+```text
+查找 key
+  → 计算起点
+  → 空槽：不存在
+  → 相同 key：命中
+  → 其他 key：按探查序列继续
+```
+
+## 负载因子和扩容
+
+负载因子是元素数量除以桶数量。链地址法常在 0.75 左右扩容，开放寻址通常需要更低阈值。扩容不是简单复制数组，而是把每个键按新容量重新计算下标，称为 rehash。
+
+一次扩容是 O(n)，但如果容量按倍数增长，连续插入的均摊复杂度仍是 O(1)。扩容期间的暂停时间可能很长，服务端可以采用渐进迁移：每次操作搬迁少量旧桶，同时在新旧表查找。
+
+## 键的相等语义
+
+对象键要先决定相等规则。JavaScript `Map` 使用 SameValueZero，`NaN` 等于 `NaN`，`0` 和 `-0` 相等，对象按引用比较。普通对象作为字典还会遇到原型链和键字符串化问题，因此任意键优先用 `Map`。
+
+```js
+const map = new Map()
+const key = { id: 1 }
+map.set(key, "value")
+map.get({ id: 1 }) // undefined，不是同一个对象引用
+```
+
+## 复杂度和退化
+
+| 操作 | 平均 | 最坏 |
+| --- | ---: | ---: |
+| 查询 | O(1) | O(n) |
+| 插入 | O(1) 摊销 | O(n) |
+| 删除 | O(1) | O(n) |
+| 扩容迁移 | O(n) | O(n) |
+
+最坏情况来自大量哈希冲突、扩容迁移或恶意键。面试中要说明“平均 O(1) 的前提是哈希分布均匀、负载因子受控”。
+
+## 源码阅读路线
+
+| 模块 | 需要关注 |
+| --- | --- |
+| hash | 哈希函数、种子和整数溢出 |
+| bucket | 桶布局、冲突链和相等比较 |
+| resize | 触发阈值、rehash 和迁移策略 |
+| delete | tombstone 或后续元素重排 |
+| iterator | 扩容期间迭代器的一致性 |
+
+## 速查
+
+| 问题 | 答案 |
+| --- | --- |
+| 为什么平均 O(1) | 哈希均匀且负载因子受控 |
+| 冲突怎么处理 | 链地址法或开放寻址 |
+| 删除为什么要特殊处理 | 不能破坏后续探查链 |
+| 扩容为什么要 rehash | 桶下标依赖新容量 |
+| JavaScript 里为什么优先 Map | 支持任意键并避免原型链陷阱 |

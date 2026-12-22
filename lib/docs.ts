@@ -192,6 +192,41 @@ export const techs: Tech[] = [
           },
         ],
       },
+      {
+        title: "浏览器源码解析",
+        sourceTech: "javascript",
+        kind: "source",
+        level: "advanced",
+        items: [
+          {
+            slug: "source-browser-navigation",
+            title: "导航与文档加载流水线",
+            description: "从地址解析、网络请求到 RenderFrameHost 提交，串起进程切换、同文档导航、历史记录和 BFCache。",
+          },
+          {
+            slug: "source-browser-renderer",
+            title: "渲染器：从 DOM 到合成帧",
+            description: "解析、样式计算、LayoutNG、绘制记录、分层、光栅化和合成，以及失效区域如何传播。",
+          },
+          {
+            slug: "source-browser-event-loop",
+            title: "渲染进程的调度与事件循环",
+            description: "任务队列、微任务检查点、输入优先级、VSync、requestAnimationFrame 和 Observer 的调度关系。",
+          },
+        ],
+      },
+      {
+        title: "面试题",
+        sourceTech: "javascript",
+        kind: "interview",
+        items: [
+          {
+            slug: "interview-browser-source",
+            title: "浏览器架构、渲染和调度",
+            description: "浏览器进程、导航、渲染流水线、合成线程、事件循环和性能排查的高频题。",
+          },
+        ],
+      },
     ],
   },
   {
@@ -1167,6 +1202,11 @@ export const techs: Tech[] = [
             title: "类型编程和手写类型",
             description: "分布式条件类型、infer、型变，以及手写工具类型、元组、字符串和 IsEqual、联合转交叉等经典题。",
           },
+          {
+            slug: "interview-ts-source",
+            title: "编译器源码和类型检查器",
+            description: "扫描器、解析器、绑定器、类型表示、赋值关系、泛型实例化、发射器和语言服务的源码题。",
+          },
         ],
       },
     ],
@@ -1349,6 +1389,28 @@ export const techs: Tech[] = [
         ],
       },
       {
+        title: "网络源码解析",
+        kind: "source",
+        level: "advanced",
+        items: [
+          {
+            slug: "source-http-pipeline",
+            title: "HTTP 协议栈与流式处理",
+            description: "从字节流解析请求和响应，追踪 HTTP/1.1、HTTP/2、HTTP/3 的帧、复用、背压和连接复用。",
+          },
+          {
+            slug: "source-tcp-state-machine",
+            title: "TCP 连接状态机与可靠传输",
+            description: "SYN 队列、序列号、确认、重传、窗口、拥塞控制和关闭状态，按报文追踪内核状态变化。",
+          },
+          {
+            slug: "source-reactor-event-loop",
+            title: "Reactor、epoll 与 Node.js I/O",
+            description: "就绪通知、水平和边缘触发、事件循环、线程池、背压和零拷贝的实现边界。",
+          },
+        ],
+      },
+      {
         title: "面试题",
         kind: "interview",
         items: [
@@ -1366,6 +1428,11 @@ export const techs: Tech[] = [
             slug: "interview-network-practice",
             title: "跨域、安全和性能",
             description: "CORS、Web 安全、CDN、代理和网络性能优化的高频题。",
+          },
+          {
+            slug: "interview-network-source",
+            title: "协议栈和 I/O 源码题",
+            description: "HTTP 解析、TCP 状态机、epoll、背压、零拷贝和 Node.js 事件循环的原理题。",
           },
         ],
       },
@@ -1568,6 +1635,33 @@ export const techs: Tech[] = [
         ],
       },
       {
+        title: "数据结构源码解析",
+        kind: "source",
+        level: "advanced",
+        items: [
+          {
+            slug: "source-hash-table",
+            title: "哈希表：寻址、冲突与扩容",
+            description: "从哈希函数和桶数组开始，实现链地址法与开放寻址，分析负载因子、删除和扩容迁移。",
+          },
+          {
+            slug: "source-heap",
+            title: "堆与优先队列的实现",
+            description: "按数组下标维护完全二叉树，解析上浮、下沉、线性建堆、Top K 和优先队列的工程取舍。",
+          },
+          {
+            slug: "source-graph-traversal",
+            title: "图遍历、最短路与拓扑排序",
+            description: "从邻接表到 BFS、DFS、拓扑排序和 Dijkstra，沿队列、栈、优先队列追踪状态变化。",
+          },
+          {
+            slug: "source-lru-cache",
+            title: "LRU 缓存：哈希表加双向链表",
+            description: "解析 O(1) 查询和淘汰的组合结构，覆盖哨兵节点、容量边界、更新顺序和并发访问注意事项。",
+          },
+        ],
+      },
+      {
         title: "面试题",
         kind: "interview",
         items: [
@@ -1585,6 +1679,11 @@ export const techs: Tech[] = [
             slug: "interview-algo-paradigms",
             title: "双指针、回溯、贪心、动态规划和分治",
             description: "算法思想类的高频算法题，包括状态机、区间、树形 DP 和分治。",
+          },
+          {
+            slug: "interview-algo-source",
+            title: "数据结构实现和复杂度",
+            description: "哈希表、堆、图、LRU、二分边界和复杂度证明的源码与设计题。",
           },
         ],
       },

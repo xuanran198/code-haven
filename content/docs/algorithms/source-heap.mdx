@@ -1,0 +1,143 @@
+**堆是用数组保存的完全二叉树，核心不变量是每个父节点不大于（小顶堆）或不小于（大顶堆）子节点。**它提供 O(1) 取最值和 O(log n) 插入、删除，是优先队列的基础。
+
+```text
+数组下标 i
+父节点   = Math.floor((i - 1) / 2)
+左孩子   = 2 * i + 1
+右孩子   = 2 * i + 2
+```
+
+## 上浮和下沉
+
+插入时把元素放在数组末尾。只要它比父节点更小，就交换并继续向上，这叫上浮。删除堆顶时把最后一个元素移到根，和更小的孩子交换并继续向下，这叫下沉。
+
+```js
+class MinHeap {
+  constructor(compare = (a, b) => a - b) {
+    this.items = []
+    this.compare = compare
+  }
+
+  push(value) {
+    const items = this.items
+    items.push(value)
+    let index = items.length - 1
+    while (index > 0) {
+      const parent = Math.floor((index - 1) / 2)
+      if (this.compare(items[index], items[parent]) >= 0) break
+      ;[items[index], items[parent]] = [items[parent], items[index]]
+      index = parent
+    }
+  }
+
+  pop() {
+    if (!this.items.length) return undefined
+    const top = this.items[0]
+    const last = this.items.pop()
+    if (this.items.length) {
+      this.items[0] = last
+      this.#siftDown(0)
+    }
+    return top
+  }
+
+  #siftDown(index) {
+    const items = this.items
+    while (true) {
+      const left = index * 2 + 1
+      const right = left + 1
+      let best = index
+      if (left < items.length && this.compare(items[left], items[best]) < 0) best = left
+      if (right < items.length && this.compare(items[right], items[best]) < 0) best = right
+      if (best === index) return
+      ;[items[index], items[best]] = [items[best], items[index]]
+      index = best
+    }
+  }
+}
+```
+
+实现中要明确空堆行为、比较器是否稳定，以及 `pop` 后 `last` 可能是 `undefined` 的类型边界。
+
+## 线性建堆
+
+把数组从后往前对每个非叶子节点下沉，可以在线性时间建堆。虽然单次下沉最坏是 O(log n)，越靠近底部的节点越多且高度越小：
+
+```js
+function heapify(items, compare) {
+  const siftDown = (index) => {
+    while (true) {
+      const left = index * 2 + 1
+      const right = left + 1
+      let best = index
+      if (left < items.length && compare(items[left], items[best]) < 0) best = left
+      if (right < items.length && compare(items[right], items[best]) < 0) best = right
+      if (best === index) return
+      ;[items[index], items[best]] = [items[best], items[index]]
+      index = best
+    }
+  }
+  for (let i = Math.floor(items.length / 2) - 1; i >= 0; i--) {
+    siftDown(i)
+  }
+  return items
+}
+```
+
+结论是：逐个 `push` 建堆为 O(n log n)，自底向上下沉为 O(n)。
+
+## 优先队列和 Top K
+
+优先队列只要求每次取出最高优先级元素，不要求整体有序。前 k 大问题使用大小为 k 的小顶堆：堆顶是当前第 k 大，遇到更大的数就替换。
+
+```js
+function topK(nums, k) {
+  const heap = new MinHeap()
+  for (const value of nums) {
+    heap.push(value)
+    if (heap.items.length > k) heap.pop()
+  }
+  return heap.items[0]
+}
+```
+
+复杂度是 O(n log k)，比完整排序的 O(n log n) 更适合 k 很小或数据流不断到达的场景。
+
+## 堆和稳定性
+
+堆只保证堆顶最优，不保证同优先级元素的先后顺序。需要稳定的任务调度时，在元素里增加递增序号：
+
+```js
+const compare = (a, b) => a.priority - b.priority || a.sequence - b.sequence
+```
+
+比较器必须满足传递性。比较器不一致会破坏堆不变量，表现为偶发的错误顺序，通常很难通过少量测试发现。
+
+## 应用和边界
+
+- Dijkstra 用最小堆选择当前距离最小的节点
+- 合并 k 个有序数组时堆里只放每个数组的当前元素
+- 数据流中位数用一个大顶堆和一个小顶堆维护两侧
+- React 调度器和定时任务系统也可以用优先队列管理工作
+
+如果所有数据已一次性到齐，排序可能更简单。堆的优势在于动态插入、动态删除和只关心极值。
+
+## 源码阅读路线
+
+| 模块 | 重点 |
+| --- | --- |
+| compare | 优先级、稳定序号和相等情况 |
+| push | 末尾插入和上浮边界 |
+| pop | 替换根、选择更优孩子和下沉 |
+| heapify | 自底向上建堆的线性复杂度 |
+| iterator | 是否允许修改、是否需要复制堆 |
+
+## 速查
+
+| 操作 | 复杂度 |
+| --- | ---: |
+| 查看堆顶 | O(1) |
+| 插入 | O(log n) |
+| 删除堆顶 | O(log n) |
+| 自底向上建堆 | O(n) |
+| 前 k 大 | O(n log k) |

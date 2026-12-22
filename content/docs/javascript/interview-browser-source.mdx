@@ -1,0 +1,110 @@
+浏览器架构、导航、渲染和调度的高频面试题。回答时先说执行链路，再指出线程边界、缓存和竞态。
+
+## 架构和导航
+
+<Question id="q-browser-process-thread" related="javascript/browser-architecture" title="浏览器进程、渲染进程和主线程分别负责什么？" hot>
+
+**浏览器进程负责界面、导航、权限和进程管理，渲染进程负责一个站点的页面执行，主线程负责 JavaScript、DOM、样式、布局和绘制。**合成、光栅化和网络工作可以在其他线程或进程进行。
+
+</Question>
+
+<Question id="q-browser-site-origin" related="javascript/browser-architecture" title="站点和源有什么区别？为什么站点隔离不等于同源？">
+
+**源由协议、主机和端口组成，站点通常按协议和可注册域名划分。**同站不同源的页面可能放在同一隔离单元里，但仍然受同源策略限制，不能直接读对方 DOM。
+
+</Question>
+
+<Question id="q-browser-navigation" related="javascript/source-browser-navigation" title="从输入 URL 到页面显示经历了什么？" hot>
+
+浏览器进程分类地址并创建导航，网络服务完成缓存、DNS、连接、TLS、请求和重定向，浏览器选择目标渲染进程并提交文档，渲染进程随后解析 HTML、加载子资源、执行脚本并生成帧。
+
+</Question>
+
+<Question id="q-browser-same-document" related="javascript/source-browser-navigation" title="pushState、hash 和普通跳转有什么区别？">
+
+`pushState` 和 `replaceState` 只更新历史条目和 URL，不会重新创建 Document。片段跳转通常只改变滚动位置。普通跨文档导航会创建新的文档执行上下文，旧页面进入卸载、冻结或 BFCache 流程。
+
+</Question>
+
+<Question id="q-browser-bfcache" related="javascript/source-browser-navigation" title="BFCache 为什么能让返回上一页很快？恢复时要注意什么？" hot>
+
+**BFCache 保存的是冻结后的页面实例，包含 DOM、JavaScript 堆和渲染状态。**恢复时通常不会重新执行初始化脚本，应用应监听 `pageshow` 和 `pagehide`，并根据 `event.persisted` 重新同步连接、数据和可见状态。
+
+</Question>
+
+## 渲染流水线
+
+<Question id="q-browser-pipeline" related="javascript/source-browser-renderer" title="浏览器渲染一帧的主要阶段是什么？" hot>
+
+HTML 生成 DOM，CSS 生成 CSSOM，样式计算得到计算值，布局计算盒子位置，绘制生成绘制记录，图层化后由光栅化线程生成纹理，合成线程把图层组装成帧。
+
+</Question>
+
+<Question id="q-browser-script-block" related="javascript/browser-rendering" title="普通 script、defer、async 和 module 的执行时机有什么区别？">
+
+普通脚本会暂停 HTML 解析并按顺序执行。`defer` 不阻塞下载，在解析完成后按顺序执行。`async` 下载完成就执行，顺序不固定。模块脚本默认类似 `defer`，加 `async` 后按下载完成执行。
+
+</Question>
+
+<Question id="q-browser-reflow" related="javascript/source-browser-renderer" title="什么是重排、重绘和合成？如何避免布局抖动？" hot>
+
+改变几何属性通常触发布局、绘制和合成，改变颜色通常只需绘制和合成，独立图层上的 `transform` 和 `opacity` 可以只更新合成。不要在循环中交替写样式和读取 `offsetWidth`，应先批量读取，再批量写入。
+
+</Question>
+
+<Question id="q-browser-transform" related="javascript/browser-rendering" title="为什么 transform 动画通常比 top 动画流畅？">
+
+独立图层上的 `transform` 只改变图层的变换矩阵，合成线程可以处理。`top` 可能改变布局，需要主线程重新计算位置和绘制。图层数量和纹理内存仍要控制，不能给所有元素都加 `will-change`。
+
+</Question>
+
+<Question id="q-browser-forced-layout" related="javascript/source-browser-renderer" title="哪些代码会触发强制同步布局？">
+
+在样式写入尚未处理时读取 `offsetWidth`、`offsetHeight`、`getBoundingClientRect`、`getComputedStyle` 或部分 `scroll*` 属性，浏览器必须先完成布局再返回结果。批量读写或使用 rAF 可以减少这种写后读。
+
+</Question>
+
+## 调度和性能
+
+<Question id="q-browser-task-source" related="javascript/source-browser-event-loop" title="浏览器事件循环一次会做什么？">
+
+通常取一个任务执行，调用栈清空后清空微任务，有渲染机会时运行 rAF、样式、布局和绘制，空闲时再运行低优先级任务。不同任务来源之间的先后由浏览器调度，不能假设定时器一定先于网络回调。
+
+</Question>
+
+<Question id="q-browser-microtask" related="javascript/event-loop-spec" title="为什么递归创建 Promise.then 会卡住页面？" hot>
+
+微任务检查点会一直执行新产生的微任务，直到队列为空。递归添加微任务会让浏览器迟迟回不到任务循环，输入和渲染都无法获得执行机会。应把长工作拆成定时器、MessageChannel、rAF 或 Worker 任务。
+
+</Question>
+
+<Question id="q-browser-raf" related="javascript/source-browser-event-loop" title="浏览器调度器如何区分 rAF 和定时器动画？">
+
+`requestAnimationFrame` 与显示刷新同步，回调通常在样式和布局前执行，后台页面可以暂停。`setTimeout` 只是定时入队，可能和帧不同步、产生多余计算。动画进度要使用 rAF 提供的时间戳，不要假设固定帧率。
+
+</Question>
+
+<Question id="q-browser-observer" related="javascript/observers" title="MutationObserver、ResizeObserver 和 IntersectionObserver 分别适合什么？">
+
+`MutationObserver` 观察 DOM 结构变化，`ResizeObserver` 观察盒子尺寸，`IntersectionObserver` 观察元素和视口或根容器的交叉比例。它们都批量异步通知，不应把回调执行顺序当成跨浏览器协议。
+
+</Question>
+
+<Question id="q-browser-scroll" related="javascript/source-browser-event-loop" title="主线程被长任务占用时，为什么有时滚动仍然流畅？">
+
+合成线程可以在不经过主线程的情况下处理部分滚动和合成动画，所以页面可能继续移动。点击、DOM 事件、样式和布局仍依赖主线程。非 `passive` 的滚动监听器还会让合成线程等待主线程确认是否调用 `preventDefault`。
+
+</Question>
+
+<Question id="q-browser-debug" related="javascript/devtools-and-performance" title="页面掉帧时如何从 Performance 面板定位原因？" hot>
+
+先看 Long Task 是否占满帧，再看紫色的样式和 Layout、绿色的 Paint/Composite，以及是否存在强制同步布局。把 trace 里的事件和代码对应起来，区分脚本计算、布局抖动、绘制过重、图层过多和网络等待。
+
+</Question>
+
+## 速记
+
+- 进程隔离解决稳定性和安全边界，主线程只是一种执行线程。
+- 导航要处理取消和竞态，旧响应不能覆盖新页面。
+- DOM、布局树、绘制记录和合成图层是不同的中间结构。
+- 微任务清空后才有机会渲染，长任务应拆分或移到 Worker。

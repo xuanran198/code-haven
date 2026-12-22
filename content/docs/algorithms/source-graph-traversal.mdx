@@ -1,0 +1,134 @@
+**图算法的实现差异主要来自“下一步从哪里取”和“已访问状态如何记录”。**邻接表负责存边，队列实现 BFS，栈或递归实现 DFS，优先队列实现带权最短路。
+
+## 邻接表
+
+有 n 个顶点、m 条边时，邻接表占 O(n + m) 空间。无向边要在两个顶点的列表中各存一次，有向边只存起点到终点。
+
+```js
+function buildGraph(n, edges, directed = false) {
+  const graph = Array.from({ length: n }, () => [])
+  for (const [from, to, weight = 1] of edges) {
+    graph[from].push({ to, weight })
+    if (!directed) graph[to].push({ to: from, weight })
+  }
+  return graph
+}
+```
+
+实现时要区分顶点编号、对象引用和字符串键。前端树图常用 `Map<id, Node>`，算法题常用连续整数数组，后者访问更快且更省内存。
+
+## BFS
+
+BFS 按距离一层层展开，适合无权图的最短边数问题。关键是不把同一个节点重复入队：
+
+```js
+function bfs(graph, start) {
+  const visited = new Set([start])
+  const queue = [start]
+  let head = 0
+  while (head < queue.length) {
+    const node = queue[head++]
+    for (const { to } of graph[node]) {
+      if (visited.has(to)) continue
+      visited.add(to)
+      queue.push(to)
+    }
+  }
+  return visited
+}
+```
+
+JavaScript 数组的 `shift()` 是 O(n)，队列应使用头指针或环形缓冲区。无权图 BFS 的时间复杂度是 O(n + m)。
+
+## DFS 和三色标记
+
+DFS 可以递归，也可以显式使用栈。判断有向图环时，单个 `visited` 不够，需要区分“正在当前递归路径中”和“已经完全处理”：
+
+```js
+function hasCycle(graph) {
+  const state = new Uint8Array(graph.length) // 0 未访问，1 访问中，2 完成
+  function visit(node) {
+    if (state[node] === 1) return true
+    if (state[node] === 2) return false
+    state[node] = 1
+    for (const { to } of graph[node]) {
+      if (visit(to)) return true
+    }
+    state[node] = 2
+    return false
+  }
+  return graph.some((_, node) => visit(node))
+}
+```
+
+递归深度超过调用栈限制时改用显式栈。显式栈需要记录“下一条边的下标”，否则无法模拟递归返回后的继续位置。
+
+## 拓扑排序
+
+Kahn 算法维护入度为 0 的队列，每取出一个节点就减少邻居入度。最终取出的节点数小于 n，说明图有环。
+
+```js
+function topologicalSort(graph) {
+  const indegree = new Int32Array(graph.length)
+  for (const edges of graph) for (const { to } of edges) indegree[to]++
+  const queue = []
+  for (let i = 0; i < indegree.length; i++) if (indegree[i] === 0) queue.push(i)
+  const result = []
+  for (let head = 0; head < queue.length; head++) {
+    const node = queue[head]
+    result.push(node)
+    for (const { to } of graph[node]) if (--indegree[to] === 0) queue.push(to)
+  }
+  return result.length === graph.length ? result : null
+}
+```
+
+## Dijkstra
+
+边权非负时，Dijkstra 每次从优先队列取当前距离最小的节点，并尝试松弛邻边。优先队列可能包含同一节点的多个旧记录，弹出后如果距离不是最新值就跳过。
+
+```js
+function dijkstra(graph, start, heap) {
+  const dist = Array(graph.length).fill(Infinity)
+  dist[start] = 0
+  heap.push([0, start])
+  while (heap.size) {
+    const [distance, node] = heap.pop()
+    if (distance !== dist[node]) continue
+    for (const { to, weight } of graph[node]) {
+      const next = distance + weight
+      if (next >= dist[to]) continue
+      dist[to] = next
+      heap.push([next, to])
+    }
+  }
+  return dist
+}
+```
+
+使用二叉堆时复杂度为 O((n + m) log n)。存在负权边时不能直接使用 Dijkstra，应改用 Bellman-Ford 或重新建模。
+
+## 路径还原
+
+最短距离数组只能告诉你长度。要还原路径，在松弛成功时记录 `previous[to] = node`，从终点沿 previous 反向走，再翻转结果。没有路径时 previous 保持 `-1`。
+
+## 源码阅读路线
+
+| 模块 | 重点 |
+| --- | --- |
+| Graph | 邻接表、边权和顶点标识 |
+| Queue / Stack | 头指针、环形缓冲和递归替代 |
+| Visited | 布尔、三色和位图标记 |
+| Relaxation | 距离比较、旧记录跳过和 predecessor |
+| PriorityQueue | 比较器、重复记录和稳定性 |
+
+## 速查
+
+| 问题 | 算法 |
+| --- | --- |
+| 无权图最短边数 | BFS |
+| 遍历和连通分量 | BFS 或 DFS |
+| 有向无环图排序 | 拓扑排序 |
+| 非负权最短路 | Dijkstra |
+| 负权边最短路 | Bellman-Ford |
+| 需要实际路径 | 记录 predecessor |

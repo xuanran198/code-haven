@@ -1,0 +1,144 @@
+**渲染器把文本和样式转换成一组可执行的绘制命令，再把绘制结果交给合成器组成屏幕上的帧。** DOM 不是最终画面，布局树、绘制记录和合成图层是不同阶段的中间数据。
+
+```text
+HTML 字节流 ─→ DOM
+CSS 字节流  ─→ CSSOM
+                 │
+                 ▼
+          样式计算 / 失效传播
+                 │
+                 ▼
+            LayoutNG 布局
+                 │
+                 ▼
+          Paint chunks 绘制记录
+                 │
+                 ▼
+        图层化 → 光栅化 → 合成 → 显示
+```
+
+## HTML 解析和 DOM
+
+HTML 解析器接收字节流，经过编码识别、token 化和树构建生成 DOM。浏览器会按照 HTML 规范修正缺少的结束标签、非法嵌套和表格结构，因此源码文本和 DOM 结构可能不同。
+
+解析器遇到普通脚本时会暂停，因为脚本可以读取或修改当前 DOM，也可以调用 `document.write`。`defer` 脚本等文档解析完成后按顺序执行，`async` 脚本下载完成就执行，模块脚本默认具有类似 `defer` 的时机。
+
+预加载扫描器在主解析器等待脚本时继续寻找资源 URL。它能发现 HTML 中的图片、样式和脚本，却看不到运行时拼出的 URL，所以关键资源应尽量出现在 HTML 或显式的 preload 提示中。
+
+## CSSOM 和样式计算
+
+CSS 解析器把规则转换成 CSSOM。样式计算阶段为每个元素找出匹配规则，处理层叠、继承、变量和相对单位，得到可以用于布局和绘制的计算值。
+
+样式变化不会总是让整棵树重算。渲染器维护失效标记，记录“哪些元素的样式需要重新匹配”和“哪些后代受继承影响”。选择器复杂、全局继承属性变化或大量 DOM 批量插入时，失效范围会扩大。
+
+## 布局树和 LayoutNG
+
+布局阶段计算盒子的尺寸、位置、基线和换行结果。布局使用的树和 DOM 不同：`display: none` 的节点没有布局盒子，伪元素会生成布局对象，匿名盒子会补齐 CSS 需要的结构。
+
+现代 Chromium 使用 LayoutNG 组织布局算法。可以把一次布局理解成：
+
+1. 父盒子给子盒子传递可用空间和约束。
+2. 子盒子计算自己的内容尺寸、边距和基线。
+3. 父盒子根据子结果决定最终位置和滚动尺寸。
+4. 结果形成 fragment tree，供绘制和命中测试使用。
+
+改变 `width`、字体、文本内容或 DOM 层级会改变约束，往往要重新布局。改变只影响绘制的颜色通常不需要布局。
+
+## 绘制记录不是像素
+
+绘制阶段不马上改屏幕，而是把“画矩形、画文字、裁剪、应用阴影”记录成 paint chunks。每个 chunk 带有属性树引用，例如变换、裁剪、滚动和效果。
+
+```text
+PaintChunk
+├── 片段范围：哪些 DOM 内容
+├── TransformNode：坐标变换
+├── ClipNode：裁剪区域
+├── EffectNode：透明度、滤镜和混合
+└── DisplayItem：具体绘制命令
+```
+
+这样做有两个好处：绘制命令可以缓存，合成阶段可以只改变变换和透明度，不必重绘整张页面。文字、阴影和图片仍然需要光栅化才能变成像素。
+
+## 图层化和合成
+
+合成器根据滚动、变换、视频、滤镜和重叠关系决定哪些内容放在独立合成层。常见触发因素包括：
+
+- 正在动画的 `transform` 或 `opacity`
+- 3D 变换、视频、Canvas 和 iframe
+- `will-change` 提示或某些滚动容器
+- 需要隔离的裁剪和混合效果
+
+图层不是越多越好。每个图层需要图块、纹理和管理开销，过度使用 `will-change` 会增加内存和合成成本。
+
+```text
+主线程：样式 → 布局 → 绘制记录 → 图层树
+栅格化线程：图层图块 → 位图纹理
+合成线程：图层树 + 纹理 → 帧
+GPU 进程：提交到显示设备
+```
+
+`transform` 和 `opacity` 在已有独立图层上变化时，合成线程可以直接更新矩阵或透明度。`top`、`left`、`width` 等几何属性会改变布局，通常要回到主线程重新计算。
+
+## 失效传播和同步布局
+
+浏览器会为样式、布局和绘制维护不同级别的失效。写入样式通常只是标记，真正工作可能推迟到下一帧。读取布局结果时如果前面的写入尚未处理，浏览器必须马上完成布局：
+
+```js
+for (const item of items) {
+  item.style.width = "200px"
+  console.log(item.offsetWidth) // 写后读，强制同步布局
+}
+```
+
+批量读写可以把多次布局合并：
+
+```js
+const widths = items.map((item) => item.offsetWidth)
+items.forEach((item) => {
+  item.style.width = "200px"
+})
+```
+
+会触发布局读取的 API 包括 `offsetWidth`、`getBoundingClientRect`、`getComputedStyle` 和部分 `scroll*` 属性。`innerText` 还可能要求先计算可见文本。
+
+## 一帧如何完成
+
+在 60Hz 屏幕中，一帧大约只有 16.7ms，120Hz 约 8.3ms。主线程要先处理脚本和微任务，再运行 `requestAnimationFrame`，然后做样式、布局和绘制。合成线程可以独立处理部分滚动和合成动画。
+
+```text
+任务 / 微任务
+  → rAF 回调
+  → 样式计算
+  → 布局
+  → Paint
+  → 光栅化和合成
+  → 显示
+```
+
+超过 50ms 的任务通常会被标记为 Long Task。它会推迟输入、rAF 和绘制。性能面板里可以把长任务和紫色的 Layout、Paint 事件对应起来，判断是脚本、布局还是图层过多导致掉帧。
+
+## 组件和源码定位
+
+实现名称会随浏览器版本变化，但阅读源码时可以按职责定位：
+
+| 阶段 | 典型模块 | 需要回答的问题 |
+| --- | --- | --- |
+| HTML | HTMLTreeBuilder / Document | token 如何变成 DOM |
+| CSS | StyleEngine / SelectorMatcher | 规则如何匹配和失效 |
+| 布局 | LayoutNG / FragmentBuilder | 约束如何传递和生成盒子 |
+| 绘制 | PaintController / PaintChunk | 哪些命令被缓存和重建 |
+| 图层 | PropertyTrees / LayerTree | 变换、裁剪和效果如何组织 |
+| 合成 | CompositorFrame / Scheduler | 哪些图层在何时提交一帧 |
+
+从 DevTools Performance trace 的一次 Frame 开始，沿 `UpdateLayoutTree`、`Layout`、`Paint`、`CompositeLayers` 反查调用，比直接搜索“浏览器渲染”更容易找到当前版本的实现。
+
+## 速查
+
+| 修改 | 通常需要 |
+| --- | --- |
+| `width`、`font-size`、增删节点 | 样式、布局、绘制、合成 |
+| `color`、背景色 | 样式、绘制、合成 |
+| 独立图层的 `transform`、`opacity` | 只更新合成 |
+| `display: none` | 重建布局树并重新布局 |
+| `getBoundingClientRect()` | 必要时强制完成待处理布局 |
+| `will-change` | 可能提前创建图层，要控制数量 |

@@ -1,0 +1,131 @@
+**Reactor 把“等待 I/O”集中交给内核，把“处理已就绪连接”留给用户态事件循环。**它适合大量连接都在等待数据的场景，但回调里的计算仍然会阻塞整个事件循环。
+
+```text
+注册 socket
+    │
+    ▼
+epoll / kqueue / IOCP
+    │ 就绪或完成通知
+    ▼
+事件循环取事件
+    │
+    ├─ read / write
+    ├─ 解析协议
+    ├─ 执行业务回调
+    └─ 重新注册关注事件
+```
+
+## 阻塞、非阻塞和异步
+
+这几个词描述的是不同维度：
+
+| 概念 | 问题 |
+| --- | --- |
+| 阻塞 / 非阻塞 | 系统调用是否让当前线程等待 |
+| 同步 / 异步 | 数据复制或操作完成是否由调用方主动完成 |
+| 多路复用 | 是否用一个等待点观察多个描述符 |
+| Reactor | 通知“现在可以读写”，由应用完成操作 |
+| Proactor | 通知“操作已经完成”，由系统代为读写 |
+
+Linux 的 epoll 通常是同步非阻塞 Reactor。Windows IOCP 和 Linux 的 io_uring 可以表达更接近 Proactor 的完成通知，但具体语义仍取决于使用方式。
+
+## epoll 的关键数据结构
+
+`epoll_create` 创建实例，`epoll_ctl` 注册或修改关注的文件描述符，`epoll_wait` 等待就绪事件。内核内部通常维护兴趣列表和就绪列表，避免每次等待都把所有描述符从用户态重新复制一遍。
+
+```c
+struct epoll_event event = {
+  .events = EPOLLIN | EPOLLET,
+  .data.fd = client_fd,
+};
+epoll_ctl(epoll_fd, EPOLL_CTL_ADD, client_fd, &event);
+```
+
+### 水平触发和边缘触发
+
+- 水平触发：只要缓冲区还有数据就持续通知，代码更容易写对
+- 边缘触发：只在状态从无数据变为有数据时通知，必须循环读到 `EAGAIN`
+
+边缘触发下只读一次会留下未处理数据，下一次没有新边沿时可能永远收不到通知。生产代码通常把 socket 设成非阻塞，并在循环里处理 `EINTR`、`EAGAIN` 和半包。
+
+## Reactor 主循环
+
+一个最小 Reactor 的关键是不在事件循环里做不可控的等待：
+
+```js
+while (!stopped) {
+  const events = poll(timeout)
+  for (const event of events) {
+    if (event.readable) readUntilWouldBlock(event.fd)
+    if (event.writable) flushPendingWrites(event.fd)
+    dispatchApplication(event)
+  }
+}
+```
+
+`readUntilWouldBlock` 处理完整消息、半包和解析错误，`flushPendingWrites` 只写内核当前能接收的部分。剩余数据要保存在连接对象里，并继续监听可写事件。
+
+## Node.js 和 libuv
+
+Node.js 在不同平台上使用 epoll、kqueue、IOCP 等底层机制，由 libuv 统一成事件循环。一次循环会处理计时器、待处理回调、空闲/准备阶段、I/O poll、check 阶段和 close 回调。具体阶段会随 Node 版本变化，理解“等待 I/O 再执行回调”的核心更重要。
+
+无法直接异步化的工作会交给 libuv 线程池，例如文件系统、`dns.lookup`、部分加密和压缩。线程池不是网络连接线程，线程池耗尽会让这些任务排队，但不会直接增加网络事件循环的并行度。
+
+```js
+import { readFile } from "node:fs/promises"
+
+// 文件读取通常在线程池完成，回调回到事件循环
+const text = await readFile("large.json", "utf8")
+```
+
+同步文件读写、复杂 JSON 解析、密码学计算和大循环仍会占用主线程。需要隔离 CPU 密集型任务时使用 Worker Threads、子进程或专门的服务。
+
+## 背压和连接生命周期
+
+服务器要让读取速度、业务处理速度和写出速度互相约束：
+
+```text
+socket readable → parser → application queue → response queue → socket writable
+```
+
+当响应队列超过水位，停止继续读取上游或暂停生成数据。Node.js 中 `stream.write()` 返回 `false` 时等待 `drain`，Web Streams 中等待 `writer.ready`。忽略背压会让单个慢客户端占用大量内存。
+
+连接还要有读取、写入、空闲和整体请求超时。只设置整体超时会让慢速上传拖住资源，完全没有超时则容易形成资源泄漏。
+
+## 零拷贝和 sendfile
+
+传统发送文件会经历“磁盘 → 内核缓冲区 → 用户缓冲区 → socket 缓冲区”的多次复制。`sendfile`、`splice` 或平台相关的零拷贝路径可以让数据在内核缓冲区之间移动，减少用户态复制和上下文切换。
+
+零拷贝不是所有场景都更快。需要加密、压缩、修改内容或跨平台时仍然要经过用户态处理，应该用基准测试确认收益。
+
+## 事件循环卡顿排查
+
+| 现象 | 检查方向 |
+| --- | --- |
+| 连接数高但 CPU 低 | poll 超时、连接泄漏、未及时 accept |
+| CPU 高且所有请求延迟上升 | 事件循环里有重计算或同步系统调用 |
+| 内存持续增长 | 忽略背压、未清理连接、队列没有上限 |
+| 文件请求偶发卡住 | 线程池耗尽、磁盘抖动、未处理错误 |
+| 边缘触发后不再收到事件 | 没有读到 `EAGAIN` 或忘记重新注册 |
+
+用系统调用追踪工具看 `epoll_wait`、`accept`、`read`、`write` 和错误码，再把它们和应用 trace 的请求 ID 对齐。
+
+## 源码阅读路线
+
+| 层次 | 重点 |
+| --- | --- |
+| 内核 poll | 就绪队列、唤醒、文件描述符生命周期 |
+| libuv | 平台抽象、事件循环阶段和线程池 |
+| Node stream | 缓冲区、高水位和 drain |
+| HTTP server | 连接对象、解析器、超时和 keep-alive |
+| 应用回调 | 是否同步阻塞、是否传播取消和背压 |
+
+## 速查
+
+| 问题 | 答案 |
+| --- | --- |
+| epoll 通知的是完成还是就绪 | 通常是就绪，应用还要调用 read/write |
+| 边缘触发为什么要读到 EAGAIN | 确保当前边沿对应的数据全部消费完 |
+| Node 单线程为何能处理很多连接 | 内核等待 I/O，事件循环只处理就绪回调 |
+| 线程池做什么 | 文件系统、DNS 等无法直接多路复用的工作 |
+| `write()` 返回 false 怎么办 | 暂停生产，等待 drain 后继续 |

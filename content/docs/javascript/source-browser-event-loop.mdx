@@ -1,0 +1,137 @@
+**浏览器调度器的工作是把输入、脚本、网络、渲染和空闲任务安排到同一个渲染进程里。** JavaScript 只有一条主线程并不代表浏览器只有一个线程，合成、光栅化和网络工作可以在其他线程或进程进行。
+
+```text
+RendererMain
+  ├─ 输入任务：点击、键盘、指针、滚动
+  ├─ DOM / 网络 / 定时器任务
+  ├─ 微任务检查点：Promise、queueMicrotask
+  ├─ VSync 对齐：rAF、样式、布局、绘制
+  └─ 空闲任务：requestIdleCallback
+```
+
+## 任务队列和优先级
+
+事件循环一次取一个任务。任务来源包括用户交互、定时器、网络回调、`postMessage`、解析器和历史导航。规范保证同一来源的顺序，浏览器可以在不同来源之间按优先级调度。
+
+Chromium 的渲染器调度器会把任务放入不同队列，并根据页面是否可见、是否正在输入、是否接近下一次 VSync 调整优先级。输入任务通常要尽快处理，后台页面的定时器可以被节流。
+
+| 队列意图 | 例子 | 关注点 |
+| --- | --- | --- |
+| 用户输入 | `click`、键盘、指针 | 延迟直接影响交互响应 |
+| 定时器 | `setTimeout`、`setInterval` | 到点只是入队，不保证立即执行 |
+| 网络和消息 | `fetch`、WebSocket、MessageChannel | 可能带来大量短任务 |
+| 渲染 | `requestAnimationFrame` | 与下一帧 VSync 对齐 |
+| 空闲 | `requestIdleCallback` | 没有空闲时间时可能延后 |
+
+## 微任务检查点
+
+JavaScript 回调执行完且调用栈为空时，宿主会运行微任务检查点。Promise 回调、`await` 后续代码、`queueMicrotask` 和 `MutationObserver` 都在这里执行。
+
+```js
+setTimeout(() => console.log("task"), 0)
+queueMicrotask(() => console.log("microtask-1"))
+Promise.resolve().then(() => console.log("microtask-2"))
+console.log("sync")
+```
+
+输出是 `sync`、`microtask-1`、`microtask-2`、`task`。检查点会一直清空新产生的微任务，所以递归创建微任务会饿死渲染和输入：
+
+```js
+function loop() {
+  queueMicrotask(loop)
+}
+// loop() 会让主线程一直停留在微任务检查点
+```
+
+## VSync、rAF 和渲染任务
+
+显示器通过 VSync 告诉浏览器下一帧的时间。页面有渲染机会时，浏览器会在样式和布局之前调用 `requestAnimationFrame`：
+
+```text
+处理任务
+  → 清空微任务
+  → requestAnimationFrame
+  → 样式和布局
+  → ResizeObserver / IntersectionObserver 回调
+  → Paint / Composite
+```
+
+没有渲染机会时，rAF 可以被跳过或延后。后台页面通常不会以可见页面的频率更新。动画逻辑应根据时间戳计算进度，不能假设每帧固定间隔。
+
+## Observer 的位置
+
+Observer 不是同一种调度机制：
+
+- `MutationObserver` 在 DOM 改动后的微任务检查点执行
+- `ResizeObserver` 在布局得到新尺寸后执行，回调里改尺寸可能触发再次布局
+- `IntersectionObserver` 由渲染更新流程批量计算交叉比例，回调通常在渲染更新后异步执行
+
+把 Observer 回调看作“异步通知”更安全，不要依赖不同浏览器之间的细微先后顺序。需要精确控制视觉更新时，使用 rAF 统一写入样式。
+
+## 输入延迟和长任务
+
+用户点击后，浏览器要等待当前脚本、微任务和更高优先级任务完成，才能运行事件监听器。一个 200ms 的同步函数会让点击、滚动和下一帧都排队。
+
+```js
+// 让出主线程，把大任务拆成多个可调度片段
+function processInChunks(items, handle) {
+  let index = 0
+  function run(deadline) {
+    while (index < items.length && deadline.timeRemaining() > 2) {
+      handle(items[index++])
+    }
+    if (index < items.length) requestIdleCallback(run)
+  }
+  requestIdleCallback(run)
+}
+```
+
+对用户交互敏感的任务应减少同步计算、避免强制布局，并把计算放到 Worker。`requestIdleCallback` 适合低优先级工作，关键更新仍应使用明确的任务或 rAF，不要依赖空闲时间一定存在。
+
+## 渲染进程和合成线程
+
+合成线程可以处理部分滚动和合成动画，因此主线程被 JavaScript 占用时，页面仍可能看起来在滚动。普通点击、DOM 事件、样式和布局必须回到主线程，所以“滚动还流畅”不能说明页面没有卡顿。
+
+```text
+浏览器进程 → 输入路由
+                 │
+                 ├─ 合成线程：滚动、命中测试、合成动画
+                 └─ 主线程：事件、JS、DOM、布局、绘制
+```
+
+非 `passive` 的 `touchmove` 或 `wheel` 监听器会让合成线程等待主线程确认是否调用 `preventDefault`。确定不阻止默认滚动时，加上 `{ passive: true }`。
+
+## Worker 的事件循环
+
+每个 Worker 有自己的全局对象、调用栈和事件循环，没有页面渲染步骤。主线程通过 `postMessage` 与 Worker 通信，结构化克隆或 Transferable 会影响传输成本。
+
+```js
+// main.js
+worker.postMessage(buffer, [buffer]) // 转移 ArrayBuffer 的所有权
+```
+
+SharedArrayBuffer 加 Atomics 可以共享内存，但需要跨源隔离环境。共享内存适合高吞吐队列，普通业务优先使用消息，避免自己维护锁和内存可见性协议。
+
+## 源码阅读路线
+
+| 关注点 | 典型实现职责 |
+| --- | --- |
+| 任务入队 | TaskQueue、TaskRunner、MessagePump |
+| 优先级 | RendererScheduler、渲染和输入队列 |
+| 微任务 | MicrotaskQueue、PerformMicrotaskCheckpoint |
+| 帧调度 | BeginFrame、VSync、FrameScheduler |
+| 页面生命周期 | 可见性、冻结、后台节流 |
+| 合成通信 | CompositorThread、输入事件和提交帧 |
+
+阅读时记录一次点击的时间线：事件到达、主线程当前任务、微任务、事件监听器、布局和提交帧。Performance 面板的 Long Task、Event、Animation Frame 和 Layout 事件可以作为源码断点的入口。
+
+## 速查
+
+| 问题 | 答案 |
+| --- | --- |
+| 定时器到点会立刻执行吗 | 不会，只是把任务放入队列 |
+| 微任务会不会饿死渲染 | 会，检查点会持续清空新微任务 |
+| rAF 在布局前还是后 | 通常在这一帧的样式和布局前 |
+| `MutationObserver` 属于哪类 | 微任务检查点中的异步通知 |
+| Worker 有页面渲染吗 | 没有，每个 Worker 有自己的事件循环 |
+| `passive` 解决什么问题 | 让合成线程不用等待监听器是否阻止滚动 |
