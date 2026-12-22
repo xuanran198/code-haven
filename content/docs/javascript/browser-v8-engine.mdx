@@ -1,0 +1,78 @@
+**浏览器里的 JavaScript 不是直接在 DOM 上运行。** Chrome 的渲染进程把 JavaScript 交给 V8，把 DOM、事件、计时器和网络 API 交给 Blink 的宿主对象，再由调度器安排脚本、微任务和渲染帧。
+
+## 浏览器中的执行边界
+
+```text
+浏览器进程
+  └─ 渲染进程
+      ├─ Blink：DOM、CSS、Layout、事件目标、Web API
+      ├─ V8：解析、字节码、JIT、对象堆、垃圾回收
+      ├─ 主线程：JS、DOM、样式、布局、绘制任务
+      ├─ 合成线程：滚动、图层合成和部分动画
+      └─ Worker 线程：独立 V8 Isolate 和消息通信
+```
+
+V8 只理解 ECMAScript、WebAssembly 和它自己的内置对象。`document`、`fetch`、`setTimeout` 和 `requestAnimationFrame` 是浏览器通过 V8 Embedder API 注入的宿主能力。调用 `document.querySelector()` 时，JavaScript 进入 Blink 的绑定层，Blink 查询 DOM，再把结果包装成 V8 可以访问的对象。
+
+同一个渲染进程可以包含多个 V8 Isolate。页面、Dedicated Worker 和部分其他执行环境有各自的全局对象、堆和执行上下文。跨环境不能直接共享普通 JavaScript 对象，要使用 `postMessage`、结构化克隆或 `SharedArrayBuffer` 配合 `Atomics`。
+
+## 从脚本下载到执行
+
+1. HTML 解析器发现脚本并根据 `async`、`defer` 或 module 规则调度加载。
+2. Blink 将脚本文本交给 V8 的 Script 或 Module API。
+3. V8 做预解析，记录语法错误和闭包需要的外层绑定。
+4. 真正需要执行的函数完整解析，生成 AST 和 Ignition 字节码。
+5. 字节码执行时记录类型、对象形状、调用目标和分支反馈。
+6. 热点函数按分层策略进入 Sparkplug、Maglev 或 TurboFan。
+7. 优化假设失效时反优化，回到字节码路径并重新收集反馈。
+8. 一轮任务结束后，宿主执行微任务检查点，再根据帧预算安排渲染。
+
+V8 的 JIT 优化只决定 JavaScript 计算如何执行，不能让 DOM 读写脱离浏览器主线程。一个循环本身可能被优化，但循环中频繁读取布局信息仍可能触发 Blink 的同步布局。
+
+## V8 对象和 Blink 对象
+
+JavaScript 对象放在 V8 堆中，由 V8 的垃圾回收器管理。DOM 节点、布局对象、图像解码数据和 GPU 纹理属于浏览器原生内存，通常通过 JavaScript wrapper 暴露给脚本。wrapper 仍可能持有原生对象，页面删除 DOM 节点后，只要 JavaScript、事件监听器、闭包或其他原生结构还保留引用，相关对象就不能及时释放。
+
+这解释了三个常见现象：
+
+- JS heap 看起来稳定，但渲染进程 Memory footprint 持续增加，问题可能在 DOM、图片、GPU 或其他原生内存。
+- Heap snapshot 中看到一个小 wrapper 保留了很大的 DOM 子树，应该查看 Retainers 和 Detached elements。
+- Worker 有自己的 V8 heap。页面主线程快照没有覆盖 Worker 的所有对象，需要单独选择对应的 JavaScript VM。
+
+Chrome DevTools 的 Memory 面板可以分别查看 Heap snapshot、Allocation instrumentation、Allocation sampling 和 Detached elements。排查泄漏时先做相同操作并比较快照，再沿 retaining path 找到全局变量、监听器、定时器、缓存或闭包。
+
+## V8 与浏览器事件循环
+
+V8 执行一段脚本时拥有自己的调用栈和 Promise reaction job。浏览器调度器负责把任务交给渲染进程主线程。一个常见轮次可以抽象成：
+
+```text
+Task：click / timer / network / script
+  ↓
+V8 执行 JavaScript 调用栈
+  ↓
+清空 Promise.then、queueMicrotask 等微任务
+  ↓
+浏览器有渲染机会时运行 rAF、样式、布局、绘制和合成
+  ↓
+取下一个任务或空闲任务
+```
+
+微任务是 V8 的 Promise 机制和浏览器宿主调度之间的接缝。递归产生微任务会让 V8 一直执行 JavaScript，浏览器无法获得渲染机会。长计算应拆成多个任务、放入 Worker，或者重新设计算法。
+
+`setTimeout` 只是请求浏览器稍后放入一个任务。`requestAnimationFrame` 由浏览器帧调度器安排，回调里的 JavaScript 仍在 V8 主线程执行。它适合计算下一帧状态，不适合在回调里做大量同步工作。
+
+## 性能判断顺序
+
+1. 用 Performance 面板确认长任务来自脚本、样式布局、绘制还是网络等待。
+2. 若是脚本，查看函数是否创建大量对象、发生频繁 GC、循环输入类型是否不稳定。
+3. 若是 DOM，检查是否在写样式后立即读取 `offsetWidth` 或 `getBoundingClientRect`。
+4. 若是内存，比较强制 GC 前后的 JS heap、DOM nodes、listeners 和 renderer memory。
+5. 若是跨线程工作，判断 Worker 的传输、结构化克隆和主线程合并是否成为瓶颈。
+
+不要把“V8 会优化”当成性能方案。先确定真实热点，再选择减少计算、减少分配、批量 DOM 更新、拆任务或移动到 Worker。
+
+## 和 JavaScript 引擎专题的关系
+
+本篇从浏览器宿主角度解释 V8，继续学习 V8 的字节码、反馈向量、隐藏类、Inline Cache、元素种类和分层编译，阅读 [V8 引擎是怎么执行 JS 的](/docs/javascript/v8-engine)。垃圾回收和堆快照见 [内存管理和垃圾回收](/docs/javascript/memory-and-gc)，源码题见 [引擎、模块和运行时源码题](/docs/javascript/interview-source)。
+
+[Chromium V8 高层架构](https://chromium.googlesource.com/v8/v8.git/+/refs/heads/main/docs/overview.md) · [Chrome DevTools 内存排查](https://developer.chrome.com/docs/devtools/memory-problems)

@@ -1,0 +1,46 @@
+浏览器里的 V8 面试题要同时说明 JavaScript 引擎、Blink 宿主对象、渲染进程线程和垃圾回收边界。只回答“V8 负责执行 JS”不够，还要讲清一次调用如何影响 DOM、任务、微任务和帧。
+
+## V8 与浏览器架构
+
+<Question id="q-browser-v8-boundary" related="javascript/browser-v8-engine" title="V8 和 Blink 在浏览器里如何分工？" hot>
+V8 负责 ECMAScript、WebAssembly、字节码、JIT、JavaScript 堆和垃圾回收。Blink 负责 DOM、CSS、布局、绘制和 Web API 的宿主实现。document 和元素是 Blink 原生对象通过 binding 暴露给 V8 的 wrapper。脚本调用 DOM 方法时会从 V8 进入 Blink，结果再包装回 JavaScript 可见的对象。
+</Question>
+
+<Question id="q-browser-v8-isolate" related="javascript/source-browser-v8" title="页面、Worker 和 iframe 的 V8 Isolate 有什么关系？">
+每个执行环境拥有自己的全局对象、Context 和通常独立的 V8 堆，普通 JavaScript 对象不能跨环境直接共享。页面与 Worker 通过消息和结构化克隆传递数据，需要共享内存时使用 SharedArrayBuffer 和 Atomics。iframe 是否同进程不改变同源策略，执行环境和权限边界仍要单独判断。
+</Question>
+
+<Question id="q-browser-v8-dom-memory" related="javascript/browser-v8-engine" title="为什么 JS heap 没增长，浏览器内存仍可能泄漏？">
+DOM 节点、布局对象、图片解码和 GPU 纹理属于渲染进程的原生内存，不全部计入 V8 heap。JavaScript wrapper、事件监听器、闭包或缓存仍可保留这些原生对象。排查时同时看 Task Manager、Performance 的内存曲线、Heap snapshot 和 Detached elements，不能只看 heapUsed。
+</Question>
+
+<Question id="q-browser-v8-pipeline" related="javascript/source-browser-v8" title="浏览器加载一个 script 后，V8 和 Blink 依次做什么？" hot>
+Blink 负责发现和加载脚本，并把源码交给当前 ScriptState 和 V8 Context。V8 解析源码，按需生成字节码并执行，运行中记录反馈并可能分层编译。脚本调用 document 或 fetch 时进入 Blink binding 和宿主实现。当前任务结束后，浏览器触发 V8 微任务检查点，再决定是否进行渲染。
+</Question>
+
+<Question id="q-browser-v8-jit-dom" related="javascript/browser-v8-engine" title="JIT 优化能让 DOM 操作脱离主线程吗？">
+不能。JIT 只能优化 JavaScript 计算、对象访问和部分内置调用。DOM 结构、样式、布局和大部分 DOM binding 仍受浏览器主线程与渲染调度约束。即使循环被 TurboFan 优化，连续写样式再读取布局信息仍可能触发同步布局。优化 DOM 性能要减少交替读写、批量变更和拆分长任务。
+</Question>
+
+<Question id="q-browser-v8-microtask" related="javascript/source-browser-v8" title="Promise 微任务为什么会阻塞浏览器绘制？" hot>
+V8 的 Promise reaction job 会进入微任务队列。浏览器通常在当前任务的调用栈清空后持续执行微任务，直到队列为空，然后才有机会进入渲染阶段。递归添加 Promise.then 会一直占用主线程，导致输入和帧更新延迟。应将长计算拆成多个任务、使用 requestAnimationFrame、Scheduler 或移动到 Worker。
+</Question>
+
+<Question id="q-browser-v8-gc" related="javascript/memory-and-gc" title="V8 垃圾回收为什么会造成页面卡顿？">
+GC 需要扫描、标记、清扫或整理对象，部分工作可以并发或并行，但某些阶段仍会暂停 JavaScript。短命对象大量分配会频繁触发新生代回收，老生代存活对象过多会增加标记和整理成本。应先用 Performance 和 Memory 判断是否有分配尖峰、频繁 GC 或实际泄漏，再减少对象创建、缩短引用生命周期或拆分任务。
+</Question>
+
+<Question id="q-browser-v8-hidden-class" related="javascript/v8-engine" title="隐藏类优化与浏览器对象有什么关系？">
+普通业务对象的属性顺序和类型稳定时，V8 可以用 Map 和 Inline Cache 快速访问属性。DOM wrapper 还受 Blink binding、原生对象身份和接口实现影响，不能把所有 DOM 属性都当作普通 JavaScript 对象字段来推断。对业务数据保持稳定形状有帮助，对 DOM 优化应优先减少跨边界调用和布局读取。
+</Question>
+
+<Question id="q-browser-v8-debug" related="javascript/source-browser-v8" title="如何证明一个卡顿来自 V8，而不是布局或绘制？">
+在 Performance 面板中先看 Main 线程事件。大量 Function Call、Evaluate Script 和 Long Task 指向脚本计算，紫色 Recalculate Style/Layout 指向样式与布局，Paint/Composite 则指向绘制或合成。再结合 JavaScript samples、GC 事件、Memory 图和代码标记定位。不要只凭 CPU 占用率判断引擎问题。
+</Question>
+
+## 追问方向
+
+- 代码是在 V8 堆、Blink 原生内存还是 GPU 内存中？
+- 当前工作属于一个 Task、微任务检查点、渲染机会还是 Worker 消息？
+- 是计算慢、分配多、GC 停顿、binding 频繁调用，还是强制同步布局？
+- 优化后是否用生产场景、Performance trace 和内存快照验证？

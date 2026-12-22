@@ -126,6 +126,11 @@ export const techs: Tech[] = [
             description: "浏览器进程、渲染进程、GPU 进程，站点隔离和渲染进程里的线程。",
           },
           {
+            slug: "browser-v8-engine",
+            title: "浏览器中的 V8 引擎",
+            description: "连接 Chrome 渲染进程、Blink 宿主对象、V8 执行管线、微任务、JIT 和内存排查。",
+          },
+          {
             slug: "browser-rendering",
             title: "浏览器渲染原理",
             description: "完整的渲染流水线、分层和合成、重排重绘、关键渲染路径优化。",
@@ -213,6 +218,11 @@ export const techs: Tech[] = [
             title: "渲染进程的调度与事件循环",
             description: "任务队列、微任务检查点、输入优先级、VSync、requestAnimationFrame 和 Observer 的调度关系。",
           },
+          {
+            slug: "source-browser-v8",
+            title: "浏览器与 V8 的嵌入和执行源码",
+            description: "从 Chromium Blink binding、V8 Isolate 和 Context 追到字节码、JIT、GC 与宿主调度边界。",
+          },
         ],
       },
       {
@@ -224,6 +234,11 @@ export const techs: Tech[] = [
             slug: "interview-browser-source",
             title: "浏览器架构、渲染和调度",
             description: "浏览器进程、导航、渲染流水线、合成线程、事件循环和性能排查的高频题。",
+          },
+          {
+            slug: "interview-browser-v8",
+            title: "浏览器与 V8 引擎面试题",
+            description: "V8 与 Blink 边界、Isolate、JIT、微任务、垃圾回收、DOM 内存和卡顿排查。",
           },
         ],
       },

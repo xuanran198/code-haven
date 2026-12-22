@@ -1,0 +1,74 @@
+浏览器源码里的 V8 不是一条独立的 JavaScript 文件路径，而是 **Chromium 的 Blink 宿主层、V8 C++ API 和 V8 内部执行管线** 共同组成的边界。阅读时要先区分浏览器如何创建和调用 Isolate，再进入 V8 如何执行脚本，最后回到 Blink 如何消费结果并触发页面更新。
+
+## 三层源码入口
+
+| 层 | 关注内容 | 阅读入口 |
+| --- | --- | --- |
+| Chromium 内容层 | RenderFrame、脚本加载、任务和 Web API | `content/renderer`、`third_party/blink/renderer/bindings` |
+| Blink/V8 绑定层 | DOM 对象、IDL 绑定、ScriptState、异常转换 | `third_party/blink/renderer/bindings/core/v8` |
+| V8 引擎 | Isolate、Parser、Ignition、编译器、堆和 GC | `src/api`、`src/execution`、`src/interpreter`、`src/compiler`、`src/heap` |
+
+V8 的公共 C++ API 在 `include/` 定义，初始化、Context、Script、Module、Promise 和回调的实现可以从 `src/api/` 追踪。Blink 通过 `v8::Isolate`、`v8::Context`、`v8::Local` 和 `v8::Global` 管理对象句柄。句柄作用域是阅读 V8 嵌入代码的第一道边界，不能把短生命周期的 `Local` 误当成持久引用。
+
+## 页面脚本的调用链
+
+```text
+HTMLScriptElement / ModuleScript
+  → ScriptLoader
+  → ScriptState / V8Context
+  → v8::Script::Compile 或 Module::Compile
+  → V8 Parser / AST / BytecodeGenerator
+  → Ignition Interpreter
+  → Host callback、DOM binding 或 Promise job
+  → Blink 任务、微任务和渲染调度
+```
+
+脚本加载和执行通常由 Blink 的脚本控制器发起。编译阶段把源码转换成 V8 的内部表示，执行阶段在当前 Context 中运行。`document` 等对象不是 V8 自己实现的 DOM，而是 Blink 通过绑定生成并安装到全局对象的 wrapper。方法调用从 V8 进入生成的 binding，再进入 Blink 的 C++ 实现。
+
+## Isolate、Context 和 ScriptState
+
+`Isolate` 拥有一套独立的 V8 堆、垃圾回收器、编译状态和线程关联。`Context` 提供一组全局绑定和词法环境，同一个 Isolate 可以创建多个 Context。浏览器通常会为不同执行环境维护自己的上下文和权限边界。
+
+Blink 的 `ScriptState` 把执行上下文、世界隔离和当前脚本状态连接起来。扩展脚本、主世界脚本和内部世界可能拥有不同的 wrapper。阅读 DOM 绑定时要追踪当前 `ScriptState`，否则容易把同一原生节点在不同 JavaScript 世界中的 wrapper 误判为同一个普通对象。
+
+## V8 执行管线源码
+
+```text
+Parser
+  → AST / ScopeInfo
+  → BytecodeGenerator
+  → Ignition bytecode
+  → FeedbackVector
+  → Sparkplug / Maglev / TurboFan
+  → Code object / deoptimization
+```
+
+源码入口可以按下面顺序阅读：
+
+1. `src/parsing` 查看 Parser、Scope 和 AST。
+2. `src/interpreter` 查看 bytecode 生成和 Ignition dispatch。
+3. `src/objects/feedback-vector.h` 及相关 feedback 代码，理解调用点如何保存类型和形状反馈。
+4. `src/baseline`、`src/maglev`、`src/compiler` 查看分层编译器和优化图。
+5. `src/deoptimizer` 查看优化假设失败后的恢复、栈帧翻译和重新执行。
+
+不同 V8 版本会调整目录和编译器细节，源码文档应优先描述职责和数据流，再注明具体文件。浏览器调试时可以用 DevTools Performance 的 JavaScript samples 和 `--trace-opt`、`--trace-deopt` 等实验参数辅助验证，但不能把实验参数当作生产 API。
+
+## 堆和垃圾回收源码
+
+V8 的 `src/heap` 管理新生代、老生代、页面、标记、清扫、压缩、记忆集和写屏障。对象结构和隐藏类主要在 `src/objects`，Maps 描述对象形状，ElementsKind 描述数组元素布局。垃圾回收器可以并行或并发执行部分工作，减少主线程停顿，但最终结果仍会影响浏览器帧预算。
+
+浏览器的 DOM 原生对象不全在 V8 堆里。V8 wrapper 可能保留 Blink 对象，Blink 也可能通过事件监听器、布局树或资源对象反向保持 wrapper。排查内存时要同时看 V8 heap snapshot 和渲染进程的原生内存。
+
+## 微任务和宿主调度
+
+V8 维护 Promise reaction job 等微任务。Chromium 在一个任务执行完后调用 V8 的 microtask checkpoint，再决定是否进入布局和绘制。事件循环源码属于 Chromium 调度器，Promise 反应执行属于 V8，二者的衔接点是 Embedder 设置的 microtasks policy 和任务回调。
+
+## 源码实验
+
+1. 在浏览器中创建普通脚本、module 脚本、Worker 和 iframe，记录每个执行环境的全局对象、Context 和消息边界。
+2. 对同一段函数运行稳定的小整数输入，再传入字符串或不同对象形状，观察优化和反优化日志。
+3. 创建大量短命对象和一个持久数组，使用 Performance Memory 和 Heap snapshot 观察新生代分配、老生代存活和 retaining path。
+4. 删除 DOM 节点但保留事件监听器闭包，检查 Detached elements，再移除监听器比较快照。
+5. 在 DOM 写入和布局读取之间插入 Performance 标记，确认 V8 脚本时间与 Blink Layout 时间分别出现。
+
+[Chromium V8 高层架构](https://chromium.googlesource.com/v8/v8.git/+/refs/heads/main/docs/overview.md) · [V8 源码](https://chromium.googlesource.com/v8/v8.git/+/refs/heads/main)
