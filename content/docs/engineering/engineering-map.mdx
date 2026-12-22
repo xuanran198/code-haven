@@ -1,0 +1,43 @@
+**排查时先写出输入、输出和验证证据。** 同一个错误可能出现在安装、类型检查、打包和运行四处，工具读的入口条件也各有差异。
+
+## 速查表
+
+| 现象或目标 | 先看什么 | 文章 |
+| --- | --- | --- |
+| 包安装成功，浏览器却找不到某个导出 | `exports`、条件入口、实际解析文件、运行环境 | [模块解析](/docs/engineering/module-resolution) |
+| 团队成员装出不同依赖 | Node 和 pnpm 版本、锁文件、peer 依赖、平台 | [包管理](/docs/engineering/package-management) |
+| 可以运行，但类型检查失败 | `tsc --noEmit`、项目引用、`moduleResolution` | [TypeScript 工具链](/docs/engineering/typescript-build) |
+| Vite 启动后页面再次刷新 | 依赖发现、预构建缓存、`vite --debug` | [依赖优化](/docs/engineering/dependency-prebundle) |
+| 每次改组件都会重置状态 | 模块接受边界、框架刷新边界、更新类型 | [HMR](/docs/engineering/hmr) |
+| 构建后有旧代码或缺样式 | 实际解析格式、使用标记、`sideEffects`、CSS 入口 | [Tree Shaking](/docs/engineering/tree-shaking) |
+| 首屏或某次跳转下载了大量代码 | 网络 Initiator、动态入口、共享 chunk 和缓存头 | [代码分割](/docs/engineering/code-splitting) |
+| 错误堆栈指向一行压缩代码 | 匹配发行版本、生成列号、多阶段 map | [Source Map](/docs/engineering/source-maps) |
+| 本地很快，CI 很慢 | 安装、执行、缓存恢复和上传的分阶段耗时 | [性能测量](/docs/engineering/build-performance) |
+| 命中缓存却读取旧 API 地址 | 任务环境变量、共享配置、上游输出 | [任务缓存](/docs/engineering/task-cache) |
+| 发布后旧页面打开报表得到 404 | HTML 和资源的版本、CDN 多节点、保留窗口 | [发布与回滚](/docs/engineering/release-deployment) |
+
+## 工具职责与源码入口
+
+| 工具或机制 | 输入和输出 | 延伸阅读 |
+| --- | --- | --- |
+| Babel | 源码 → AST → 转换后源码与 map | [Babel 源码](/docs/engineering/source-babel) |
+| SWC | AST 解析、转换、压缩及框架集成 | [SWC 源码](/docs/engineering/source-swc) |
+| esbuild | 转换 API，或解析模块并链接打包 | [esbuild 源码](/docs/engineering/source-esbuild) |
+| Rollup | 模块图 → 包含标记 → chunk → 文件 | [Rollup 源码](/docs/engineering/source-rollup) |
+| Webpack | compilation → 模块图、chunk 图、runtime | [Webpack 编译流程](/docs/engineering/source-webpack-compiler) |
+| Vite | 开发请求与更新传播，生产构建协调 | [Vite 开发服务器源码](/docs/engineering/source-vite-serve) |
+| Rolldown | 扫描与链接模块，生成 chunk 与资源 | [Rolldown 源码](/docs/engineering/source-rolldown) |
+| pnpm | 依赖快照、内容存储、按项目链接 | [pnpm 源码](/docs/engineering/source-pnpm) |
+| Turborepo | 工作区任务 DAG、指纹、输出缓存 | [任务哈希源码](/docs/engineering/source-turbo) |
+
+## 三种容易混用的大小
+
+- **输出体积**取实际文件字节数，适合追踪同一构建的变化。
+- **传输体积**看真实 HTTP 压缩后的响应，和资源已缓存的比例一起报告。
+- **执行成本**在相同设备条件下看脚本解析、编译、执行和长任务。等大的两份 JavaScript 可能有不同的初始化成本。
+
+相关读法见 [产物分析](/docs/engineering/bundle-analysis)。
+
+## 面试复习入口
+
+按 [模块与工具链](/docs/engineering/interview-toolchain)、[构建优化](/docs/engineering/interview-optimization)、[源码流程](/docs/engineering/interview-source)、[部署与团队场景](/docs/engineering/interview-operations)、[手写练习](/docs/engineering/interview-coding) 自测。每道题可以跳回对应正文。

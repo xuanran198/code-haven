@@ -1,0 +1,54 @@
+**同一条 `import "pkg"` 在 Node、TypeScript 和浏览器构建里可能指向不同文件。** 记录 importer、请求字符串、解析条件及最终路径，才能确认多个工具是否对齐。
+
+## 请求的三类入口
+
+| 请求 | 解析关注点 |
+| --- | --- |
+| `./format.js` | importer 所在目录、真实扩展名、大小写、URL 与文件系统行为 |
+| `@app/format` | 裸说明符。构建 alias 或工作区包都可能匹配，按工具配置确定 |
+| `pkg/utils` | 包定位后解析 `exports` 子路径。显式导出可约束可访问的公共面 |
+
+`package.json` 的 `type` 定义其包范围内 `.js` 的模块类型。`.mjs` 和 `.cjs` 有固定语义。Node 原生 ESM 的相对导入通常写完整扩展名。构建工具可以通过 resolve 策略补齐扩展名，也会处理 CSS 和虚拟 ID。
+
+## 条件导出走哪条分支
+
+```json
+{
+  "name": "@app/math",
+  "type": "module",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs",
+      "default": "./dist/index.js"
+    },
+    "./format": "./dist/format.js"
+  }
+}
+```
+
+条件对象按键顺序匹配当前启用的条件。安排具体条件在前，兜底 `default` 在后。浏览器 bundler 常带 `browser` 等额外条件，Node 会按运行方式启用 `import` 或 `require`。一个包同时暴露两套实现时，两边各自维护的单例可能出现两份。共享状态的库应在消费侧测此组合。
+
+外部消费包时，依靠公共 `exports`。Monorepo 内部直接指向 `src` 的别名可能掩盖漏发 `dist` 的错误。
+
+## TypeScript 与运行时对齐
+
+`tsc` 的 `paths` 影响类型解析，发出的导入字符串仍按原来的请求写法保留。Vite `resolve.alias`、Webpack `resolve.alias`、测试 runner 和 Node 执行器应读取等价规则。跨包依赖使用 `workspace:*` 和包导出时，可以用实际安装或打包后的消费测试检查入口兼容。
+
+```sh
+pnpm exec tsc --noEmit --traceResolution
+node --input-type=module -e 'console.log(import.meta.resolve("@app/math"))'
+node -e 'console.log(require.resolve("@app/math"))'
+```
+
+在声明依赖的包目录执行。Node 输出反映其条件和查找路径，浏览器构建另看工具 debug、resolver 日志或 stats。
+
+## 排障顺序
+
+1. 从报错中找 importer 与原始请求，检查文件名大小写和工作目录。
+2. 对工作区包查 manifest、锁文件和发布文件，再查目标子路径是否公开。
+3. 针对 `import`、`require`、浏览器条件分别复现。
+4. 比较 TypeScript 找到的声明和 bundler 加载的 JavaScript。涉及 `types` 条件的发布样例见 [库发布](/docs/engineering/library-publishing)。
+5. 同个框架出现两份实例时，查 peer 约束、符号链接和解析到的真实路径。
+
+[Node.js 包与条件导出](https://nodejs.org/api/packages.html) · [TypeScript 模块解析参考](https://www.typescriptlang.org/docs/handbook/modules/reference.html)

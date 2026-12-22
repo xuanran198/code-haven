@@ -1,0 +1,51 @@
+
+**发布前端库要同时保证运行时入口、类型入口、依赖边界和构建产物一致。**“本仓库能 import”不能证明消费者能从发布 tarball 正常使用。
+
+## 一个可消费的 manifest
+
+```json
+{
+  "name": "@acme/ui",
+  "version": "1.2.0",
+  "type": "module",
+  "files": ["dist", "README.md", "LICENSE"],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./style.css": "./dist/style.css"
+  },
+  "types": "./dist/index.d.ts",
+  "peerDependencies": { "react": ">=18 <20" },
+  "sideEffects": ["**/*.css"]
+}
+```
+
+exports 是公共边界。导出子路径要有对应的 JS、声明和测试。不要依赖消费者能读取 src 或未发布的内部文件。
+
+## ESM、CJS 与 singleton
+
+双模块输出要测试两种加载方式。若同一个框架被 ESM 和 CJS 入口各自解析，可能产生两份单例。组件库应把宿主框架 external 并由 peer dependency 提供。
+
+## 类型声明
+
+声明文件要和运行时 API 的默认导出、命名导出、泛型和条件入口对应。使用空白消费项目安装 tarball，再分别运行 tsc、ESM import、CJS require 和 CSS import。
+
+## CSS 和资源
+
+CSS 是公开 API 的一部分。固定 CSS 子路径、声明副作用、检查主题变量和字体 URL。每个版本资源都应可从发布包独立找到，不能依赖仓库根目录的构建产物。
+
+## 发布验收
+
+```sh
+pnpm pack
+mkdir /tmp/ui-consumer && cd /tmp/ui-consumer
+pnpm init
+pnpm add /path/to/acme-ui-1.2.0.tgz
+node -e "import('@acme/ui').then(console.log)"
+pnpm exec tsc --noEmit
+```
+
+验收同时检查 npm pack 内容、exports、类型、CSS、许可证和 README 示例。发布 CI 需要阻止未提交的版本、脏工作区和重复 tag。

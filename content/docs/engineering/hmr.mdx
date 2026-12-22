@@ -1,0 +1,47 @@
+
+**HMR 是对模块图的一次局部更新尝试。**它首先判断修改能否在当前边界内安全替换，不能证明安全时才退回整页刷新。
+
+## 更新传播
+
+```text
+文件保存
+  → watcher 发现变化
+  → 重新解析和转换模块
+  → 在模块图中找到 importers
+  → 计算 accepted boundary
+  → 发送 update 消息
+  → 浏览器替换模块并执行回调
+```
+
+一个模块可以接受自己的更新，也可以由 importer 接受子模块更新。向上遍历找不到边界时，局部状态无法证明安全，开发服务器通常触发 full reload。
+
+## 最小 API
+
+```ts
+if (import.meta.hot) {
+  import.meta.hot.accept((nextModule) => {
+    if (nextModule) render(nextModule.view)
+  })
+  import.meta.hot.dispose(() => {
+    subscription?.unsubscribe()
+  })
+}
+```
+
+dispose 用来清理旧模块建立的定时器、订阅和 DOM 监听器。只写 accept 而不清理副作用，会在多次更新后累积监听器。
+
+## 状态为什么会丢
+
+模块级变量属于当前模块实例。模块被替换时，实例可能重新执行。框架插件会把组件状态迁移到自己的运行时，因此修改组件函数通常能保留状态，修改组件边界、导出形状或全局初始化可能触发刷新。
+
+## HMR 不是生产热更新
+
+HMR 面向开发体验，生产部署使用完整新版本。不能把 HMR 的模块边界、缓存方式和错误恢复逻辑直接当成线上灰度策略。
+
+## 排障清单
+
+1. 看浏览器和开发服务器的 HMR WebSocket 是否连接。
+2. 看修改文件是否经过 watcher，容器挂载时检查 polling 配置。
+3. 看模块是否被错误 alias 或重复真实路径拆成两份。
+4. 看插件是否返回正确的更新边界和 source map。
+5. 更新几次后检查计时器、监听器和旧 DOM 是否泄漏。

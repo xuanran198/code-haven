@@ -1,0 +1,74 @@
+
+**Vite 把开发服务器和生产打包拆成两套优化目标。**开发阶段按浏览器请求即时转换源码，生产阶段把完整模块图交给构建器链接、分块和压缩。
+
+## 配置从哪里开始
+
+```ts
+import { defineConfig, loadEnv } from "vite"
+
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), "")
+  return {
+    base: env.PUBLIC_BASE ?? "/",
+    resolve: { alias: { "@": "/src" } },
+    server: { port: 5173, strictPort: true, proxy: { "/api": "http://localhost:3000" } },
+    build: { target: "es2022", sourcemap: true, manifest: true },
+  }
+})
+```
+
+配置函数接收 command 和 mode，配置文件不要在模块顶层假设一定是开发或生产。loadEnv 读取模式文件，客户端变量必须经过前缀过滤，避免把服务端密钥打进 bundle。
+
+## 开发服务器请求链
+
+浏览器请求 /src/main.ts 后，服务器通常依次定位模块、解析 import、运行 resolveId/load/transform、追加 source map，再更新模块图。开发端返回的内容可能不是磁盘上的最终文件，调试时比较浏览器响应和原始文件。
+
+## 生产构建输出
+
+常见产物包括入口 HTML、入口 JavaScript、异步 chunk、CSS、字体、图片、manifest 和 source map。带内容 hash 的资源适合长期缓存，HTML 需要短缓存或原子切换。
+
+```sh
+pnpm vite --host 0.0.0.0
+pnpm vite build --mode production
+pnpm vite preview
+```
+
+vite preview 只适合检查已生成的静态产物。部署到子路径时设置 base，否则动态 chunk 会请求错误的根路径。
+
+## 插件的最小边界
+
+```ts
+export function virtualConfig() {
+  const id = "`0virtual:config"
+  return {
+    name: "virtual-config",
+    resolveId(source: string) {
+      return source === "virtual:config" ? id : undefined
+    },
+    load(source: string) {
+      return source === id ? "export const version = 'dev'" : undefined
+    },
+  }
+}
+```
+
+虚拟模块使用内部 ID，避免和真实文件碰撞。插件返回 undefined 表示交给下一个插件，返回代码字符串才会终止 load 链。
+
+## 常见排障
+
+| 现象 | 先检查 |
+| --- | --- |
+| 开发端找不到包 | importer、alias、exports 条件、依赖预构建 |
+| 构建后刷新 404 | 静态服务器回退、base 和 trailing slash |
+| HMR 变整页刷新 | 模块是否接受更新、框架插件是否识别边界 |
+| 环境变量是 undefined | 文件名、模式、前缀和读取时机 |
+| 生产包很大 | 入口图、动态 import、重复依赖和压缩前后体积 |
+
+## 学习验证
+
+- [ ] 能区分开发请求转换和生产构建。
+- [ ] 能从 Network 找到一次模块请求对应的转换结果。
+- [ ] 能解释 base、alias、env 和 manifest 各自解决的问题。
+- [ ] 能写出一个虚拟模块插件并在构建中读取它。
+
+[Vite 配置参考](https://vite.dev/config/) · [Vite 插件 API](https://vite.dev/guide/api-plugin)

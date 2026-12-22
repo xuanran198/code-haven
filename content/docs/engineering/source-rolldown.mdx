@@ -1,0 +1,29 @@
+
+**Rolldown 是面向现代 bundler 的 Rust 实现，源码阅读可以围绕扫描、模块图、链接、chunk 和插件兼容层展开。**重点是理解它与传统 JavaScript bundler 的职责对应。
+
+## 构建主线
+
+```text
+配置
+  → resolver / plugin driver
+  → module scanner
+  → module graph
+  → tree shaking
+  → chunk planner
+  → code generation
+  → asset write
+```
+
+扫描阶段建立模块节点和边，链接阶段决定符号与 chunk。插件兼容层要把 resolve、load、transform 等外部行为映射到 Rust 内部状态。
+
+## 需要关注的数据
+
+- 模块 ID 与规范化路径。
+- 静态和动态依赖边。
+- 导出绑定和副作用标记。
+- chunk 之间的入口与共享关系。
+- 生成代码、map 和资源的关联。
+
+## 源码方法
+
+先选一个稳定标签，锁定入口文件。用一个带动态 import 的最小工程生成 debug 输出，再反向定位扫描和 chunk 计划的数据结构。遇到兼容插件时，分别记录 JavaScript 边界和 Rust 内部调用。

@@ -1,0 +1,22 @@
+
+前端工程化基础题要回答输入、阶段、输出和验证证据。只背工具名称不能解释故障。
+
+<Question id="q-eng-toolchain-model" related="engineering/build-pipeline" title="请描述一次前端构建从源码到浏览器的完整路径。" hot>
+先解析模块请求并形成模块图，再经过语法和资源转换，分析静态与动态依赖，链接和 tree shaking，生成 chunk、CSS、字体、图片、manifest 与 source map。浏览器加载 HTML 后按入口和动态 import 请求资源，运行时再执行模块。回答时要区分开发服务器按请求转换和生产构建生成完整产物。
+</Question>
+
+<Question id="q-eng-vite-webpack" related="engineering/vite" title="Vite 和 Webpack 的核心差异是什么？">
+Vite 开发阶段更强调原生 ESM 请求和按需转换，依赖预构建解决第三方包的请求成本，生产阶段仍需要完整 bundler。Webpack 从开发到生产都围绕模块图、loader、plugin 和 runtime。选择应看插件生态、资源类型、已有配置和迁移成本，不能只比较启动时间。
+</Question>
+
+<Question id="q-eng-loader-plugin" related="engineering/webpack" title="loader 和 plugin 分别解决什么问题？">
+loader 主要把一个模块从某种资源格式转换成模块内容，执行顺序和缓存依赖影响单个模块。plugin 参与完整构建生命周期，可以观察或修改模块、chunk、asset、runtime 和输出。loader 的输入输出边界更窄，plugin 需要选择正确 hook 阶段。
+</Question>
+
+<Question id="q-eng-rollup-library" related="engineering/rollup" title="为什么 Rollup 常用于库构建？">
+库通常以 ESM 静态图为基础，需要稳定的 tree shaking、external 宿主依赖和多格式输出。Rollup 的模块图和插件钩子适合控制入口、声明、CSS 和 source map。最终还要用真实消费项目验证 exports、ESM、CJS 和类型声明。
+</Question>
+
+<Question id="q-eng-transform-typecheck" related="engineering/typescript-build" title="为什么 TypeScript 转换成功不代表类型正确？">
+多数 bundler 只擦除类型并转换语法，不执行完整跨文件类型检查。类型错误可能在浏览器代码中保留下来，必须单独运行 tsc 或语言服务检查。CI 应把 typecheck 设为独立门禁，并让 alias、moduleResolution 和构建入口保持一致。
+</Question>

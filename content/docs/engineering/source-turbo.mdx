@@ -1,0 +1,23 @@
+
+**Turborepo 的源码可以用任务图和任务哈希两个问题切入。**任务图决定执行顺序，哈希决定能否恢复历史输出。
+
+## 任务图
+
+```text
+workspace package scripts
+  → discover tasks
+  → connect dependsOn edges
+  → topological scheduler
+  → run parallel tasks
+  → collect outputs
+```
+
+一个任务可以依赖同包的另一个脚本，也可以依赖依赖包的同名任务。调度器要处理并行、失败传播和资源限制。
+
+## 哈希组成
+
+通常需要输入文件、任务配置、依赖任务摘要、环境变量、锁文件和工具版本。忽略一个会影响结果的输入就会产生误命中。
+
+## 源码练习
+
+给两个包写 build 和 test 任务。修改源文件、配置、环境变量和上游包，观察任务图和 hash 变化。用相同输入在干净目录恢复输出，核对文件清单。

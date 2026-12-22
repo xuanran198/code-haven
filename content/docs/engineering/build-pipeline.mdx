@@ -1,0 +1,52 @@
+**前端构建把开发环境的源码和依赖变成目标运行环境能加载的文件。** 用 `main.ts` 导入 `math.ts`、样式和一张图片，就会同时经过解析、转换、分块和资源输出。
+
+## 从入口到产物
+
+```text
+入口 main.ts
+  → resolve：把请求字符串解析成具体模块 ID
+  → load：读取源码、虚拟模块或资源内容
+  → transform：转换 TS、JSX、CSS，逐步保留映射
+  → analyze：提取静态 import、动态 import 和导出
+  → link：解析绑定、分析副作用、确定模块包含范围
+  → split：根据入口和异步入口安排 chunk
+  → render / emit：生成 JavaScript、CSS、图片、map、manifest
+```
+
+真实工具常交错执行这些工作。对一个模块完成转换后，工具可以立即解析其导入并排队处理新模块。环形依赖需要复用已有模块记录来结束遍历。
+
+## 输入和输出的边界
+
+| 操作 | 示例输入 | 结果 |
+| --- | --- | --- |
+| 转译 | `const size: number = 2` | 去掉类型或转换目标运行环境不支持的语法 |
+| 类型检查 | 将字符串赋给 `number` | 诊断及退出码，可配 `--noEmit` |
+| 打包 | 两个入口和一组依赖 | 一个或多个 chunk，再加相关资源 |
+| 压缩 | 构建后的 JavaScript | 删除可证明冗余的代码、缩短局部名等 |
+| Polyfill | 老环境缺 `Promise` 或某内建方法 | 提供运行时实现，要匹配浏览器和项目边界 |
+
+`target` 主要约束输出语法。检验兼容性还要看 DOM、ECMAScript 内建 API、CSS 支持和浏览器实际版本。将近期语法降级后，可以继续遇到运行时 API 缺失。
+
+## 最小实验
+
+建 `index.html` 引用 `/src/main.ts`，在入口静态导入 `add`，按钮点击时动态导入报表。两个模块提供唯一文本，方便在产物中搜索。
+
+```ts
+import { add } from "./math"
+console.log(add(2, 3))
+
+document.querySelector("#report")?.addEventListener("click", async () => {
+  const { render } = await import("./report")
+  render()
+})
+```
+
+在 [Vite 最小工程](/docs/engineering/vite) 中运行。开发端观察 `main.ts` 的网络响应与原文件差异。生产端查看 `dist/index.html` 中的入口 URL、点击前后的请求、报表 chunk 与入口如何关联。用 `pnpm exec tsc --noEmit` 单独制造并捕获一个类型错误。
+
+## 三个诊断分支
+
+1. **入口请求可访问但模块解析失败**。查看请求字符串、请求者目录、扩展名、包条件和大小写。
+2. **构建成功但页面白屏**。先查 HTML 实际返回值、资源状态码和 MIME，再查控制台首个运行时异常。
+3. **启动慢但构建快**。分别计时依赖预构建、服务器启动和首屏请求转换。CI 的生产构建时间无法直接解释开发首屏。
+
+从 [模块解析](/docs/engineering/module-resolution) 继续，或结合 [手写打包器](/docs/engineering/source-mini-bundler) 验证模块图的形成。

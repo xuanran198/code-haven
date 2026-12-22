@@ -1,0 +1,35 @@
+
+**Webpack 的源码阅读从 Compiler 进入，经过 Compilation、Module、ChunkGraph，最后落到 runtime 和 asset。**每个对象都代表一次构建中的不同状态。
+
+## Compiler 与 Compilation
+
+Compiler 代表整个构建器实例和生命周期，负责配置、文件系统、watch 和 hooks。每次运行会创建 Compilation，它持有本次模块图、chunk、错误、警告和资产。
+
+## 主要调用链
+
+```text
+run / watch
+  → newCompilation
+  → addEntry
+  → factorize module
+  → build module
+  → process dependencies
+  → seal compilation
+  → optimize modules/chunks
+  → render assets
+  → emit assets
+```
+
+loader 执行发生在模块构建阶段。模块解析完成后，依赖被加入图。seal 之后进入优化和输出，插件可以在对应 hooks 观察或修改状态。
+
+## Module 与 Chunk
+
+Module 是一个源码资源和其依赖信息。Chunk 是根据入口和异步边界组织的输出集合。ChunkGraph 记录 module 到 chunk 的关系，runtime 依赖它生成模块表和异步加载代码。
+
+## 源码定位
+
+搜索 Compiler、Compilation、NormalModuleFactory、ModuleGraph、ChunkGraph、JavascriptModulesPlugin 和 RuntimeModules。先画对象关系，再阅读 hooks 的注册点。不要用文件名推断执行顺序，以调用链和 hook stage 为准。
+
+## 练习
+
+创建两个入口和一个动态 import，生成 stats。把入口、模块、chunk、asset 和 runtime 对应起来，再在 plugin 中输出 Compilation 的模块数量和 chunk 数量。

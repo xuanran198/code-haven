@@ -1,0 +1,61 @@
+
+**Babel、SWC 和 esbuild 都能处理 JavaScript，但它们优化的是不同边界。**Babel 的优势是可编排的 AST 插件生态，SWC 以 Rust 实现高性能转换，esbuild 把解析、转换和打包合并为高吞吐流水线。
+
+## AST 转换的共同模型
+
+```text
+源码
+  → tokenizer / parser
+  → AST
+  → visitor 或 transform pass
+  → generator / printer
+  → JavaScript 与 source map
+```
+
+转换器要处理语法版本、模块格式、JSX、装饰器、TypeScript 类型擦除和 source map。类型检查通常由 tsc 或语言服务单独完成，不能因为转换成功就认为类型正确。
+
+## Babel 的角色
+
+Babel 适合需要精细语法转换、社区插件或逐文件处理的项目。preset-env 按目标环境选择转换插件，transform-runtime 可以减少重复 helper。
+
+```json
+{
+  "presets": [["@babel/preset-env", { "targets": "> 0.5%, not dead" }]],
+  "plugins": [["@babel/plugin-transform-runtime", { "version": "^7.0.0" }]]
+}
+```
+
+## SWC 的角色
+
+SWC 适合框架构建、快速转译和压缩。迁移时逐项验证装饰器、JSX runtime、宏和 source map，而不是只比较构建时间。
+
+## esbuild 的角色
+
+esbuild 提供 JavaScript API、CLI 和 bundler，能快速完成常见 TS/JSX 转换与生产压缩，但不替代类型检查，也不自动兼容所有 Babel 插件语义。
+
+```ts
+import { build } from "esbuild"
+
+await build({
+  entryPoints: ["src/main.ts"],
+  bundle: true,
+  splitting: true,
+  format: "esm",
+  outdir: "dist",
+  sourcemap: true,
+  target: ["es2022"],
+})
+```
+
+## 选择矩阵
+
+| 需求 | 更适合 | 仍要补的工作 |
+| --- | --- | --- |
+| 复杂逐文件 AST 插件 | Babel | 速度、配置收敛和 map 检查 |
+| 框架默认快速编译 | SWC | 生态插件和差异验证 |
+| 独立 CLI 或快速 bundle | esbuild | 类型检查、特殊语法和库边界 |
+| 库的复杂发布转换 | Rollup + 插件 | 输出格式、声明和消费测试 |
+
+为每种工具准备同一组 fixture，覆盖 JSX、装饰器、动态 import、类字段、import.meta、CSS 导入和错误堆栈，比较语义、运行时、source map 和体积。
+
+[Babel handbook](https://babeljs.io/docs/) · [SWC documentation](https://swc.rs/docs/) · [esbuild API](https://esbuild.github.io/api/)

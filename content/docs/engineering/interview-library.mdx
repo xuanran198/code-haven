@@ -1,0 +1,22 @@
+
+库设计题要从消费端出发。仓库内部构建通过只是第一步。
+
+<Question id="q-eng-lib-exports" related="engineering/library-publishing" title="exports、main、module 和 types 应该如何组织？" hot>
+exports 是现代公共入口边界，可以为 import、require、types 和子路径分别指定文件。main、module、types 主要作为兼容字段保留，但不能和 exports 指向冲突实现。每个公开子路径都要有运行时文件、声明和消费测试。
+</Question>
+
+<Question id="q-eng-lib-peer" related="engineering/library-publishing" title="为什么 React 或 Vue 要放在 peerDependencies？">
+组件库需要使用宿主应用的框架实例，避免库和应用各自安装一份造成 context、hooks 或响应式系统不一致。构建器同时把它 external，发布包声明兼容范围，空白消费项目要验证安装结果。
+</Question>
+
+<Question id="q-eng-lib-sideeffects" related="engineering/tree-shaking" title="sideEffects 配错会造成什么问题？">
+把有副作用的 CSS、注册逻辑或 polyfill 标成无副作用，构建器可能删除它们，问题只在生产包出现。全部标成有副作用又会降低 tree shaking。应该列出真实副作用入口，并用实际消费项目对比产物和运行行为。
+</Question>
+
+<Question id="q-eng-lib-cjs-esm" related="engineering/rollup" title="双 ESM/CJS 输出需要测试什么？">
+分别测试 import、require、默认导出、命名导出、动态 import、类型声明和 CSS 子路径。检查两种入口是否产生两份单例，是否引用同一份资源，以及条件 exports 在 Node、bundler 和测试 runner 中是否一致。
+</Question>
+
+<Question id="q-eng-lib-tarball" related="engineering/library-publishing" title="为什么要安装 tarball 做消费测试？">
+仓库内 alias 或 workspace 链接可能掩盖 files、exports、声明、路径和构建输出问题。打包后安装最接近真实发布形态，可以验证 npm pack 内容、入口、类型、CSS、许可证和 README 示例。
+</Question>

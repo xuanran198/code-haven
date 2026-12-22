@@ -1,0 +1,31 @@
+
+**Rollup 源码的关键数据结构是 Graph、Module、Variable、Chunk 和插件容器。**阅读时要追踪一个导入绑定如何从解析阶段走到最终 chunk。
+
+## Graph 构建
+
+入口被解析为模块 ID，插件容器加载源码，Module 解析 import、export 和动态 import。Graph 保存模块之间的边以及每个模块的声明、变量和副作用信息。
+
+## 绑定与可达性
+
+```text
+entry export
+  → trace variable
+  → follow re-export
+  → mark included statements
+  → preserve side effects
+  → render included code
+```
+
+tree shaking 不是简单删除文件，而是对语句和变量进行包含标记。顶层副作用、执行顺序和 live binding 会影响最终结果。
+
+## Chunk 生成
+
+静态入口和动态入口形成不同的 chunk 约束。共享模块可以提升到公共 chunk，动态 import 的边界影响加载关系。最后根据输出格式生成 wrapper、导出代码和 source map。
+
+## 源码定位
+
+先看 pluginDriver，再看 Module 的解析和变量追踪，再看 Chunk 生成与 renderChunk。用一个导出未使用变量、一个副作用表达式和一个动态 import 的最小项目观察每一阶段的状态。
+
+## 练习
+
+实现一个只在 transform 阶段替换标志位的插件，再比较 moduleParsed、renderChunk 和 generateBundle 看到的代码是否相同。

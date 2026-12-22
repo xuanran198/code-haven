@@ -1,0 +1,31 @@
+
+**Vite HMR 源码的主线是文件变化、模块失效、边界计算和客户端消息。**不要把 watcher 事件等同于浏览器更新，更新还要经过模块图判断。
+
+## 文件变化
+
+watcher 发现文件变化后，服务器先根据真实路径找到模块节点，使自身 transform 缓存失效，再递归检查 importers。一个文件可能被多个 URL 或 query 形式引用，必须处理去重。
+
+## 边界计算
+
+```text
+changed module
+  → invalidate module
+  → find importers
+  → inspect accepted HMR handlers
+  → collect update boundaries
+  → if no boundary, full reload
+```
+
+边界集合需要记录接受者、变化模块和 path。框架插件可能返回自定义的边界，CSS 和 JSON 也有不同的更新处理。
+
+## 消息协议
+
+服务器向浏览器发送 connected、update、full-reload、error 和 custom 消息。update 包含模块 URL、时间戳和更新类型。客户端拿到消息后重新请求模块，并调用模块注册的 accept 回调。
+
+## 资源清理
+
+模块 dispose 回调是 HMR 正确性的关键。源码阅读时搜索 dispose、invalidate、handleHotUpdate 和 send，记录谁负责清理旧订阅，谁负责重新建立新状态。
+
+## 练习
+
+写一个模块注册定时器和 WebSocket。保存文件十次，观察计时器数量。补上 dispose 后再观察，验证 HMR 只替换代码不自动清理业务副作用。

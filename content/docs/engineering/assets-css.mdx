@@ -1,0 +1,55 @@
+
+**资源处理的核心是把 URL、内容、缓存和运行时路径保持一致。**图片和字体也会进入模块图，CSS 中的 url 可能产生额外输出文件。
+
+## 两种资源入口
+
+```ts
+import logoUrl from "./logo.svg?url"
+import logoText from "./logo.svg?raw"
+
+const image = new Image()
+image.src = logoUrl
+```
+
+通过 import 进入的资源会获得构建器管理的文件名、hash 和 public base。public 目录里的文件通常按原名复制，适合 robots、favicon 或固定 URL。两种入口不要混用同一语义。
+
+## CSS 处理链
+
+```text
+CSS / SCSS
+  → PostCSS 或预处理器
+  → CSS Modules 或原子化处理
+  → 合并、压缩、提取
+  → url 重写与资源输出
+```
+
+CSS Modules 用局部名称避免全局冲突。全局 reset、主题变量和第三方样式应明确入口。PostCSS 插件必须明确执行顺序，前一个插件改变语法后，后一个插件才有正确输入。
+
+## 字体和图片策略
+
+- 首屏字体只预加载实际使用的格式，并检查 crossorigin。
+- 图片按展示尺寸生成响应式变体，避免用原图填充小卡片。
+- SVG 作为组件时清理脚本和外部引用，作为 URL 时按静态资源缓存。
+- hash 文件适合长期缓存，HTML 和 manifest 需要与同一次发布绑定。
+
+## CSS 顺序问题
+
+CSS Modules 只隔离类名，不改变层叠规则。跨模块覆盖仍取决于来源、层、选择器权重和出现顺序。把 reset、base、组件和工具放入明确的 cascade layer，减少导入顺序依赖。
+
+```css
+@layer reset, base, components, utilities;
+
+@layer components {
+  .button { border-radius: .5rem; }
+}
+```
+
+## 排查清单
+
+| 问题 | 证据 |
+| --- | --- |
+| 图片 404 | 产物路径、base、CSS 中的 url 和服务器 MIME |
+| 字体不生效 | 字体格式、CORS、font-weight、预加载和实际请求 |
+| 生产样式缺失 | CSS 入口、按需扫描、动态 class、提取插件 |
+| 样式顺序改变 | import 顺序、layer、构建器合并顺序 |
+| CSS 很大 | 重复依赖、未使用规则、组件边界和压缩报告 |

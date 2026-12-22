@@ -1,0 +1,33 @@
+
+**Vite 开发服务器可以沿着 createServer、插件容器、模块图和中间件链阅读。**源码阅读的目标是解释一次浏览器模块请求如何变成响应。
+
+## 入口对象
+
+开发服务器创建时会合并用户配置，解析 root、base、resolve 和插件，再构造 watcher、moduleGraph、pluginContainer、transform middleware 和 HMR server。先记录每个对象的职责，不要一开始追所有插件。
+
+## 请求调用链
+
+```text
+HTTP GET /src/main.ts
+  → transformMiddleware
+  → moduleGraph.ensureEntryFromUrl
+  → pluginContainer.resolveId
+  → pluginContainer.load
+  → pluginContainer.transform
+  → updateModuleInfo
+  → send transformed code
+```
+
+resolveId 处理别名和虚拟模块，load 读取原始内容，transform 运行插件链。转换结果和依赖边被保存到模块图，下一次请求可以复用。
+
+## 模块图记录什么
+
+一个模块节点通常包含 URL、真实 ID、importers、importedModules、transform 结果、错误和 HMR 信息。URL 到 ID 的双向索引很重要，因为浏览器请求使用 URL，文件变化使用磁盘路径。
+
+## 缓存边界
+
+缓存不能只按 URL。配置、插件、时间戳和依赖变化都会影响转换结果。watch 模式下文件变更需要让节点失效，并沿 importers 找到 HMR 边界。
+
+## 源码阅读练习
+
+给一个 TypeScript 文件加静态 import、动态 import 和语法错误，分别查看模块图、响应内容、错误对象和 Network。再实现一个只转换特定虚拟模块的插件，观察 resolve、load 和 transform 的顺序。

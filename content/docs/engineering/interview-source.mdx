@@ -1,0 +1,22 @@
+
+源码题需要讲数据结构和调用顺序。回答“工具会优化”无法定位实现边界。
+
+<Question id="q-eng-source-module-graph" related="engineering/source-module-graph" title="模块图为什么要同时保存正向边和反向边？">
+正向边用于从入口递归扫描依赖和生成 chunk，反向边用于文件变化时向 importer 传播失效并寻找 HMR 边界。只有正向边的图每次更新都要全量扫描，只有反向边则无法从入口确定可达模块。
+</Question>
+
+<Question id="q-eng-source-vite-request" related="engineering/source-vite-serve" title="Vite 一次模块请求会经过哪些阶段？">
+中间件先把 URL 映射为模块节点，再由插件容器 resolve、load、transform。转换完成后更新模块节点的依赖和结果缓存，最后返回浏览器代码和 source map。缓存键必须考虑配置、插件、时间戳和依赖失效。
+</Question>
+
+<Question id="q-eng-source-webpack" related="engineering/source-webpack-compiler" title="Webpack Compiler 和 Compilation 的职责如何区分？">
+Compiler 是构建器实例和完整生命周期，负责配置、watch、文件系统和全局 hooks。Compilation 表示一次具体构建，保存本次模块、chunk、错误、警告和 asset。多次 watch 构建通常会创建新的 Compilation。
+</Question>
+
+<Question id="q-eng-source-rollup" related="engineering/source-rollup" title="Rollup 的 tree shaking 为什么需要 Variable 和 Statement 级别的数据？">
+只知道文件是否被引用无法判断某个导出是否使用。Rollup 需要追踪变量绑定、引用和语句副作用，才能标记要包含的语句，同时保持执行顺序和 live binding。动态访问和不透明调用会扩大保守保留范围。
+</Question>
+
+<Question id="q-eng-source-babel" related="engineering/source-babel" title="为什么 Babel 插件应该使用 scope API 重命名？">
+作用域中可能存在 shadowing，同名变量不一定是同一 binding。scope API 记录声明和引用，能同步修改所有引用并避免改错嵌套函数。直接替换字符串会破坏注释、属性名、字符串和局部遮蔽关系。
+</Question>

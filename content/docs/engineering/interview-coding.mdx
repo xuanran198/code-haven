@@ -1,0 +1,22 @@
+
+手写题要求先定义数据结构，再说明缓存、错误和边界。实现规模可以很小，但不能省略关键契约。
+
+<Question id="q-eng-code-graph" related="engineering/source-module-graph" title="手写一个带循环保护的模块图扫描器。" hot>
+先把模块放入 Map，再递归其静态 import，保存正向 imports 和反向 importers。解析到已存在的 ID 就返回，因而循环依赖不会无限递归。生产实现还要加入规范化路径、query、错误位置、动态入口和失效版本。
+</Question>
+
+<Question id="q-eng-code-loader" related="engineering/plugin-system" title="如何设计一个最小 loader 或 transform 插件容器？">
+容器维护有序插件列表，按请求依次调用 resolve、load 和 transform。插件返回 undefined 时继续，返回结果时更新 code 和 map。容器要收集插件名、错误阶段和 importer，并让缓存键包含插件配置和输入内容。
+</Question>
+
+<Question id="q-eng-code-scheduler" related="engineering/task-cache" title="如何手写一个带依赖的任务调度器？">
+把任务存成节点和依赖边，先做拓扑排序或维护未满足依赖数。依赖完成后把节点放入并发队列，失败时阻断下游并保留错误。若加入缓存，key 需要由输入、环境和上游摘要组成，命中时仍要恢复并校验输出。
+</Question>
+
+<Question id="q-eng-code-chunks" related="engineering/source-mini-bundler" title="如何把模块图分成初始 chunk 和动态 chunk？">
+把静态入口作为初始 roots，把动态 import 作为异步 roots。分别遍历可达模块，标记模块所属入口，再根据共享策略提升公共模块。实现时要输出入口到 chunk 的映射和动态请求 URL，处理循环和重复模块。
+</Question>
+
+<Question id="q-eng-code-budget" related="engineering/bundle-analysis" title="如何实现一个简单体积预算检查？">
+读取构建 manifest 和 asset 文件，按初始、异步、CSS 分类汇总字节数，与版本化预算比较。失败报告列出超限文件、与基线差值和来源提交。预算检查不能只看 gzip，至少要固定压缩方式并同时记录原始大小。
+</Question>

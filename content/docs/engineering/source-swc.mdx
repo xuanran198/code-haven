@@ -1,0 +1,28 @@
+
+**SWC 用 Rust AST 和转换 pass 处理解析、转换、压缩，并通过绑定暴露给 JavaScript 工具。**源码阅读重点是跨语言边界和 pass 的数据流。
+
+## 主要层次
+
+```text
+JavaScript API / CLI
+  → config normalization
+  → parser
+  → AST
+  → transform passes
+  → codegen
+  → source map
+```
+
+Rust AST 的所有权和可变遍历方式影响插件设计。配置先被规范化，再决定语法、目标、模块转换和压缩 pass。
+
+## 并行与缓存
+
+SWC 可以并行处理相互独立的文件。并行编译要求插件状态和诊断可安全隔离。缓存键要覆盖配置、版本、文件内容和目标环境，不能只按文件名复用。
+
+## 和 Babel 的差异
+
+两者的 AST 表示、插件 API、装饰器语义和 source map 细节不同。迁移时准备语义 fixture，比较运行结果，不要把同名配置当成同一实现。
+
+## 阅读路径
+
+先看 CLI 或 JavaScript binding，再定位 parser、transform 和 codegen。搜索一个语法特性在 AST、pass 和输出中的路径，能比从入口通读更快建立模型。

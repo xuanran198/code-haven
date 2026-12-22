@@ -1,0 +1,45 @@
+
+**Source Map 把生成代码的位置映射回原始文件。**它只在生成链条中的每一步都正确传递时才可靠。
+
+## map 的基本结构
+
+```json
+{
+  "version": 3,
+  "sources": ["../src/main.ts"],
+  "names": ["render"],
+  "mappings": "AAAA..."
+}
+```
+
+mappings 使用 VLQ 编码记录生成文件和原文件的分段映射。sourceRoot、sourcesContent 和相对路径决定调试器能否找到源文件。
+
+## 多阶段转换
+
+TypeScript → JSX 转换 → bundler → 压缩时，每一步都应接收上一步的 map 并生成新的 map。某个插件返回 map null 代表映射断开，最终错误可能落到 bundle 的错误列。
+
+```ts
+return {
+  code: transformed,
+  map: previousMap ? compose(previousMap, localMap) : localMap,
+}
+```
+
+## 发布决策
+
+| 方案 | 适合 |
+| --- | --- |
+| 不生成 map | 内部静态站点，不需要线上源码调试 |
+| 公开 map | 开源库或公开错误调试 |
+| 隐藏 map | 通过错误监控上传，浏览器不直接暴露 |
+| 关闭 sourcesContent | 不希望把完整源代码送到浏览器 |
+
+生产错误监控必须按 commit、构建目标和文件指纹上传 map。上传错版本会得到看似合理但实际错误的代码行。
+
+## 排障步骤
+
+1. 从错误堆栈记录 URL、文件 hash、列号和页面版本。
+2. 确认 map 的 file、sourceRoot 和 sources 路径。
+3. 在相同构建中验证一条故意抛出的堆栈。
+4. 检查每个转换插件是否保留前一阶段 map。
+5. 控制 map 访问权限并清理过期版本。

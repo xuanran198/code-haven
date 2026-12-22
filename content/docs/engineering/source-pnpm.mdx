@@ -1,0 +1,25 @@
+
+**pnpm 安装源码的核心是依赖解析、内容寻址存储、虚拟 store 和项目链接。**安装结果不是简单复制 node_modules，而是由锁文件和链接拓扑共同决定。
+
+## 安装主线
+
+```text
+manifest
+  → resolve package graph
+  → select versions and peers
+  → update lockfile
+  → fetch to content-addressable store
+  → import to virtual store
+  → link project dependencies
+  → run allowed lifecycle scripts
+```
+
+store 复用相同内容，虚拟 store 为每个依赖上下文建立目录，再通过链接让包能按声明的依赖解析。peer 依赖可能让同一包出现多个上下文。
+
+## 锁文件作用
+
+锁文件记录选择的版本、解析地址、完整性、依赖关系和 peer 结果。冻结安装要求 manifest 与锁文件一致，避免 CI 悄悄重新解析。
+
+## 源码排查
+
+遇到安装差异时，先比较 lockfile、Node、平台和配置，再看 resolve、fetch、link 阶段日志。原生包还要区分下载预编译文件和本地构建。

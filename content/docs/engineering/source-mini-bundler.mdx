@@ -1,0 +1,32 @@
+
+**迷你打包器练习分四步完成：扫描、作用域、输出和分块。**每一步都保留可打印的中间结构，便于解释结果。
+
+## 扫描模块
+
+```js
+function collect(id, graph) {
+  if (graph.has(id)) return
+  const code = readFile(id)
+  const imports = parseStaticImports(code)
+  graph.set(id, { code, imports })
+  for (const specifier of imports) collect(resolve(id, specifier), graph)
+}
+```
+
+扫描先处理静态 import。真实实现要处理字符串、注释、export from 和错误位置，不能只用一个简单正则作为生产解析器。
+
+## 作用域和导出
+
+最小实现可以把每个模块包装成函数和 exports 对象。更高质量的实现需要重写局部变量名，避免两个模块的 top-level 名称冲突，并维护 live binding。
+
+## 动态分块
+
+把动态 import 作为新的入口，从它遍历可达模块，生成异步 chunk。公共模块需要提升或复制，取决于缓存和执行顺序策略。
+
+## 练习验收
+
+- [ ] 两个模块能共享导出。
+- [ ] 循环依赖不会递归溢出。
+- [ ] 动态 import 产生可请求的 chunk。
+- [ ] 错误能指出文件和位置。
+- [ ] 至少有一层 source map 或明确说明未实现。

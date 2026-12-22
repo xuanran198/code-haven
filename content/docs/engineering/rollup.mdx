@@ -1,0 +1,63 @@
+
+**Rollup 适合把 ESM 模块图打成库或少量高质量产物。**它依赖静态 import/export 分析，将模块绑定到共享作用域，并在可证明安全时删除未使用代码。
+
+## 适合的输出
+
+```ts
+import { defineConfig } from "rollup"
+
+export default defineConfig({
+  input: { index: "src/index.ts", adapters: "src/adapters.ts" },
+  output: [
+    { dir: "dist/esm", format: "es", sourcemap: true },
+    { dir: "dist/cjs", format: "cjs", sourcemap: true, exports: "named" },
+  ],
+  external: ["react", "react-dom"],
+})
+```
+
+external 依赖不会被打进 bundle。组件库通常把宿主框架声明为 peer dependency，并在 Rollup 中 external，避免消费者得到第二份框架实例。
+
+## Tree Shaking 的前提
+
+静态 ESM 让工具可以判断导出是否被使用。顶层副作用、动态属性访问、CommonJS 和不透明函数调用会降低可证明范围。
+
+```ts
+export const used = 1
+export const unused = expensiveSetup()
+console.log(used)
+```
+
+即使 unused 没被导入，expensiveSetup 可能有副作用，工具不能随意删除。把初始化放在显式函数中，并准确声明副作用，结果更稳定。
+
+## 插件钩子
+
+常用钩子包括 options、buildStart、resolveId、load、transform、moduleParsed、renderChunk、generateBundle 和 writeBundle。
+
+```ts
+export function replaceBuildFlag() {
+  return {
+    name: "replace-build-flag",
+    transform(code: string, id: string) {
+      if (!id.endsWith(".ts")) return null
+      return { code: code.replaceAll("__DEV__", "false"), map: null }
+    },
+  }
+}
+```
+
+插件改变代码后却丢掉映射，会把错误堆栈推向错误的源文件位置。
+
+## preserveModules 与单包输出
+
+preserveModules 保留接近源码的结构，适合需要多个子路径入口的库，但会暴露更多内部文件。单 bundle 更方便消费，却可能引入较大的公共文件。先确定消费方需要的 exports 入口，再决定输出形态。
+
+## 验收清单
+
+- [ ] 宿主框架都在 external 和 peer dependency 中。
+- [ ] ESM 与 CJS 入口能被真实消费项目加载。
+- [ ] 类型声明的路径和运行时入口一一对应。
+- [ ] source map 能从压缩产物回到源码。
+- [ ] 对有副作用的入口做过实际构建对比。
+
+[Rollup configuration](https://rollupjs.org/configuration-options/) · [Rollup plugin development](https://rollupjs.org/plugin-development/)

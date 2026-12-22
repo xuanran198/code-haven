@@ -1,0 +1,28 @@
+
+**Babel 源码可以用 parse、traverse、transform 和 generator 四个阶段建立模型。**插件 visitor 通过 AST 节点路径读写语义，而不是用正则替换文本。
+
+## 转换调用链
+
+```text
+transformFile
+  → normalize options
+  → parser.parse
+  → plugin passes
+  → traversal
+  → generator
+  → result code + map
+```
+
+多个插件会被展开成 pass，visitor 按节点类型注册。路径对象提供 parent、scope、replaceWith、remove 和 error 等能力，确保修改能维护上下文。
+
+## scope 与 binding
+
+函数、块和模块会形成作用域。binding 记录声明、引用和常量信息。重命名必须使用 scope API，直接改 name 可能破坏 shadowing 或引用关系。
+
+## source map
+
+generator 使用 AST 位置信息和上游 map 生成新映射。插件新增节点时要给出合理位置或保留原节点位置，否则错误会落到生成代码的未知位置。
+
+## 源码练习
+
+写一个 visitor，把标记函数调用替换为字面量。测试嵌套作用域、注释、动态 import、错误位置和重复转换，确认插件幂等。

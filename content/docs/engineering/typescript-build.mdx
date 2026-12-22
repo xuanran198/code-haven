@@ -1,0 +1,50 @@
+**TS 项目通常并行做类型检查与 JS 构建。** `tsc` 解析类型和项目引用，Vite、Babel 或 SWC 按构建目标处理语法和资源。
+
+## 应用工程配置
+
+```json
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "noEmit": true,
+    "jsx": "react-jsx"
+  },
+  "include": ["src"]
+}
+```
+
+适用于 bundler 驱动的 React 应用。Node 直接运行或导出给 Node 时按 ESM 与 CJS 支持矩阵检查 `NodeNext` 等视角。配置里的 `target` 也影响 TypeScript 的默认库选择。bundler 自己的目标仍按其配置设置。
+
+## 构建能过而 `tsc` 报错
+
+```ts
+import type { User } from "./types"
+
+const user: User = { id: 1, name: "Ada" }
+const checked: number = user.name
+console.log(checked)
+```
+
+单文件转换会移除类型标注。这段代码在浏览器仍会打印字符串。`tsc --noEmit` 会报告不兼容的赋值。把检查加进 CI，并在 `isolatedModules` 下约束依赖跨文件类型信息的语法。显式 `import type` 也清楚表明边在生成 JavaScript 时是否消失。
+
+## 库的声明产物
+
+对库用构建配置生成 JS，再运行 `tsc -p tsconfig.types.json` 生成声明。若基于上面的应用配置，声明配置需要覆盖 `noEmit` 为 `false`，同时设置 `declaration`、`emitDeclarationOnly`、`rootDir` 和 `outDir`。如果同时发 ESM/CJS，为每个公开入口匹配模块形态和声明文件。详见 [库构建与发布](/docs/engineering/library-publishing)。
+
+## 大项目的增量与引用
+
+项目引用允许按引用顺序用 `tsc -b` 构建多个 TypeScript 项目。被引用的构建单元使用 `composite`、明确文件集合和声明边界。`.tsbuildinfo` 是增量状态，输出目录、TS 版本和输入配置变化要联动处理。CI 缓存只恢复状态文件却丢失产物时，应验证构建结果包含所需声明和 JS。
+
+## 本地和 CI 的验收
+
+- [ ] 应用能解析 CSS、图片和框架文件，对应类型声明已加载。
+- [ ] 类型导入、运行时导入和路径别名在类型检查、构建、测试中一致。
+- [ ] 构建任务对类型检查失败返回失败，声明文件可被空白消费项目读取。
+- [ ] 声明输出和 JS 输出分别记录构建负责人、目录和缓存策略。
+
+[TSConfig 参考](https://www.typescriptlang.org/tsconfig/) · [TypeScript Project References](https://www.typescriptlang.org/docs/handbook/project-references.html)

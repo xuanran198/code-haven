@@ -1,0 +1,52 @@
+
+**插件系统把构建器内部阶段暴露成可组合的扩展点。**好的插件只在自己负责的边界读取和修改数据，并且能说明顺序、缓存和 source map 责任。
+
+## 通用生命周期
+
+```text
+resolve 请求 → load 内容 → transform 代码
+       ↓
+analyze 模块 → render chunk → generate bundle → write
+```
+
+resolve 决定模块 ID，load 提供内容，transform 逐步转换。后半段才知道模块图、chunk 和最终 asset，不能在 transform 阶段假设自己能看到最终文件。
+
+## 插件设计原则
+
+- 给插件声明唯一名称，日志中能追踪来源。
+- 对不相关的 ID 快速返回，避免扫描整个 node_modules。
+- 所有影响输出的配置和文件都进入缓存键。
+- 转换源码时传递上游 source map。
+- 失败信息包含 importer、请求和构建阶段。
+- 不依赖插件注册顺序隐藏契约，必要时显式排序。
+
+## 一个虚拟模块插件
+
+```ts
+const virtualId = "`0virtual:flags"
+
+export function flagsPlugin(flags: Record<string, boolean>) {
+  return {
+    name: "flags",
+    resolveId(source: string) {
+      return source === "virtual:flags" ? virtualId : undefined
+    },
+    load(id: string) {
+      if (id !== virtualId) return undefined
+      return Object.entries(flags)
+        .map(([key, value]) => "export const " + key + " = " + value)
+        .join("`n")
+    },
+  }
+}
+```
+
+虚拟 ID 的内部前缀避免和文件系统路径冲突。插件测试要覆盖正常请求、未知请求、配置变化、错误栈和 watch 模式。
+
+## 运行时插件风险
+
+插件可以读文件、执行进程和访问网络。把第三方插件当成构建期代码审查，固定版本并记录权限。插件的输出也要经过 lint、类型和安全扫描。
+
+## 排查顺序
+
+先打印钩子名和模块 ID，再确认是否命中缓存，最后比较插件前后的代码和 map。不要在看到产物异常时直接调整压缩器。

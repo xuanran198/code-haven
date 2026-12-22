@@ -1,0 +1,22 @@
+
+Monorepo 和发布题要回答依赖关系、失败恢复和证据保存。
+
+<Question id="q-eng-ops-monorepo" related="engineering/monorepo" title="Monorepo 为什么还需要每个包声明自己的依赖？">
+工作区拓扑只决定包是否在同一仓库，不应替代 package manifest。未声明依赖可能因为根目录提升或本机残留而“能运行”，换成独立打包、不同安装布局或发布 tarball 就失败。每个包应按真实 import 声明 dependencies、peerDependencies 或 devDependencies。
+</Question>
+
+<Question id="q-eng-ops-cache" related="engineering/task-cache" title="构建缓存为什么会误命中？">
+任务 key 忽略了会影响输出的源码、配置、锁文件、环境变量、工具版本或上游产物。排查时比较 key 组成，删除缓存重建并对比文件清单。命中缓存后仍应验证产物版本和 manifest，避免把错误恢复当成成功。
+</Question>
+
+<Question id="q-eng-ops-release" related="engineering/release-deployment" title="如何避免新 HTML 加载不到旧动态 chunk？">
+把带 hash 的资源按版本目录保存，并在切换 HTML 前完成上传和探测。旧版本资源保留足够窗口，发生回滚时旧 HTML 仍能请求对应 chunk。CDN 的缓存、service worker 和多节点切换也要纳入验证。
+</Question>
+
+<Question id="q-eng-ops-ci" related="engineering/ci-cd-engineering" title="为什么部署阶段不应该重新构建？">
+重新构建可能因依赖、环境变量、时间或工具版本不同产生另一份产物，导致验证结果和实际部署不一致。CI 应在构建阶段生成不可变制品，部署只上传、切换和 smoke test，回滚时复用已验证的旧制品。
+</Question>
+
+<Question id="q-eng-ops-security" related="engineering/security-supply-chain" title="前端供应链安全应该把重点放在哪里？">
+锁文件和审计只是开始，还要审查安装脚本、原生依赖、CI token、构建容器、远程脚本、制品 hash 和发布权限。保留安装与构建证据，发生事件时才能定位受影响版本并快速回滚。
+</Question>

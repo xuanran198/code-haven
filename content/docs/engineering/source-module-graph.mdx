@@ -1,0 +1,38 @@
+
+**模块图是所有 bundler 的共同基础。**手写一个最小模块图能理解解析、缓存、循环依赖和动态入口，而不依赖某个工具的配置。
+
+## 节点和边
+
+```ts
+type Module = {
+  id: string
+  code: string
+  imports: string[]
+  importers: Set<string>
+}
+const modules = new Map<string, Module>()
+```
+
+节点用规范化 ID 唯一标识。静态 import 是普通边，动态 import 是异步边。反向 importers 让文件变化可以向上传播。
+
+## 递归扫描
+
+```ts
+async function visit(id: string) {
+  if (modules.has(id)) return modules.get(id)
+  const code = await load(id)
+  const module = { id, code, imports: parseImports(code), importers: new Set() }
+  modules.set(id, module)
+  for (const child of module.imports) {
+    const next = await visit(resolve(id, child))
+    next.importers.add(id)
+  }
+  return module
+}
+```
+
+先放入缓存再递归，才能在循环依赖中停止。真实工具还需要 query、条件入口、虚拟模块、错误位置和失效版本。
+
+## 练习
+
+加入动态 import、同一文件的两个 query、循环依赖和修改事件，输出图的正向边、反向边和失效集合。

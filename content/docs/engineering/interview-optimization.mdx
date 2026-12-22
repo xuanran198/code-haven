@@ -1,0 +1,22 @@
+
+优化题先要求候选人给出测量证据，再讨论配置。没有基线和相同环境，体积或耗时比较没有意义。
+
+<Question id="q-eng-opt-first-screen" related="engineering/code-splitting" title="首屏 JavaScript 很大，你会按什么顺序排查？" hot>
+先记录真实入口、初始 chunk、网络传输、解析编译和执行时间。再用产物分析确认大模块、重复依赖、错误公共 chunk、过宽 polyfill 和首屏误导入。最后按用户任务移动动态 import 边界，验证缓存命中、交互延迟和低端设备主线程时间。
+</Question>
+
+<Question id="q-eng-opt-treeshake" related="engineering/tree-shaking" title="为什么一个没有使用的导出仍然出现在产物里？">
+检查是否是 CommonJS、动态属性访问、模块顶层副作用、sideEffects 声明错误、preserve 配置或查看了未压缩中间产物。先用最小消费项目和 analyzer 证明原因，再决定改入口、改副作用声明还是重构初始化。
+</Question>
+
+<Question id="q-eng-opt-hmr" related="engineering/hmr" title="为什么修改一个文件后 HMR 变成整页刷新？">
+开发服务器沿 importers 向上查找接受更新的边界。没有模块或框架边界注册 accept，或者导出形状改变、插件无法判断安全更新时，会退回 full reload。还要检查重复真实路径和容器 watcher，因为它们会让模块图与文件变化脱节。
+</Question>
+
+<Question id="q-eng-opt-sourcemap" related="engineering/source-maps" title="线上错误堆栈如何确保能映射回正确源码？">
+按 commit、构建目标和文件 hash 生成并上传 source map。检查每一步转换是否合并上游 map，验证 map 的 sources、sourceRoot 和 sourcesContent。用同一构建故意抛错做回归，避免上传了相邻版本的 map。
+</Question>
+
+<Question id="q-eng-opt-build-slow" related="engineering/build-performance" title="构建从两分钟变成五分钟，如何定位？">
+把 install、依赖预构建、首次请求、模块转换、链接、分块和压缩分别计时。比较冷缓存和暖缓存、Node、锁文件和插件版本，再看模块数量和重复 AST 转换。优化最高占比阶段后，复测产物大小、source map 和错误率。
+</Question>

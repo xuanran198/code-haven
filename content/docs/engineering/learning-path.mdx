@@ -1,0 +1,39 @@
+**以一次发布为主线学习。** 先让应用的源码在本地运行，再观察构建产物和浏览器请求，最后把可复现的产物交给 CI 发布。开发、构建和部署故障通常出现在这三段之间。
+
+## 先读哪几篇
+
+| 目标 | 阅读顺序 | 完成标志 |
+| --- | --- | --- |
+| 半小时建立模型 | [构建流水线](/docs/engineering/build-pipeline) → [模块解析](/docs/engineering/module-resolution) → [知识地图](/docs/engineering/engineering-map) | 能描述从 `import` 到浏览器请求的路径 |
+| 搭建业务应用 | [Vite](/docs/engineering/vite) → [资源与 CSS](/docs/engineering/assets-css) → [环境与目标](/docs/engineering/env-targets) → [质量门禁](/docs/engineering/quality-gates) | 本地开发、类型检查和生产构建均可独立执行 |
+| 理解工具实现 | [Webpack](/docs/engineering/webpack) → [Rollup](/docs/engineering/rollup) → [源码入口](/docs/engineering/source-vite-serve) → [手写打包器](/docs/engineering/source-mini-bundler) | 能用模块图、chunk 图和变换链定位职责 |
+| 接手实际项目 | [包管理](/docs/engineering/package-management) → [Monorepo](/docs/engineering/monorepo) → [任务缓存](/docs/engineering/task-cache) → [发布与回滚](/docs/engineering/release-deployment) | 一次干净安装得到可部署产物，能从产物指纹追到提交 |
+| 面试与实战 | [综合实战](/docs/engineering/project-lab) → [构建基础题](/docs/engineering/interview-toolchain) → [性能题](/docs/engineering/interview-optimization) → [源码题](/docs/engineering/interview-source) → [手写题](/docs/engineering/interview-coding) | 能复现并解释成功路径和失败路径 |
+
+上手示例使用 Node.js 24、Vite 8、Webpack 5、Rollup 4、Babel 8 和 pnpm 10 作为学习环境。源码篇各自固定到具体标签。实际项目按锁文件和各工具的 `engines` 约束对照。
+
+## 一次构建的三个图
+
+```text
+源码 import     → 模块图 → 解析、转换、可达性分析
+入口与异步入口  → chunk 图 → 拆分、生成 URL、浏览器加载
+工作区脚本      → 任务图 → 顺序、并行、命中缓存、恢复产物
+```
+
+依赖没装好先查安装图。模块找不到先查解析。产物中有意外代码先查模块图。资源下载顺序异常先查 chunk 图和实际网络瀑布。CI 恢复错文件时检查任务输入、输出和环境变量。
+
+## 用一个小应用贯穿练习
+
+做一个有列表和报表的管理台。列表放首屏，报表用 `import()` 在点击时加载，图标走静态资源管线。为共享函数加测试，为报表包设体积预算。开发时分别修改组件、CSS 和共享模块，记录页面状态是否保留。生产构建时记录入口、动态 chunk、CSS、资源路径和产物体积。
+
+第二轮把共享函数抽成 workspace 包，设置构建依赖并验证缓存失效。第三轮部署到带子路径的静态站点，在安装、构建和部署分别留日志。发布时保留两个版本的指纹资源，用旧页面验证懒加载，再练习回滚入口页面。完整步骤见 [从空项目到可回滚发布](/docs/engineering/project-lab)。
+
+## 自测清单
+
+- [ ] 能区分依赖解析、语法转换、类型检查、压缩和打包。
+- [ ] 能说明 Vite 8 与旧版 Vite 的构建器分工，并定位依赖优化产物。
+- [ ] 能解释「没用到的导出为何仍在产物里」并用最小项目验证。
+- [ ] 能沿源码读懂一次 HMR、loader 执行、chunk 请求和缓存命中。
+- [ ] 能选择合适的拆包边界、定位 source map 偏移、避免上传错版本。
+- [ ] 能手写依赖图与模块缓存，验证公共依赖只初始化一次。
+- [ ] 能处理锁文件漂移、工作区缓存误命中和部署后异步 chunk 丢失。

@@ -1,0 +1,29 @@
+
+**esbuild 的源码重点是快速扫描、符号表、链接和并行任务。**它把解析与打包组织成高吞吐的内部流水线。
+
+## 扫描阶段
+
+入口文件被解析成 AST，同时收集 import、export、顶层声明和语法特征。符号表记录声明和引用，后续链接阶段能判断哪些符号需要保留或重命名。
+
+## 链接阶段
+
+```text
+入口
+  → parse files
+  → resolve paths
+  → scan imports
+  → build symbol tables
+  → mark reachable symbols
+  → create chunks
+  → print code
+```
+
+链接时需要处理 live binding、循环依赖、CommonJS 包装、动态 import、代码分割和格式 wrapper。符号重命名不能破坏跨文件引用。
+
+## 并行模型
+
+文件解析和转换可以并行，最终链接和输出需要按模块图协调。源码阅读时区分并行 worker 任务和共享图状态，关注锁、缓存和错误收集。
+
+## 练习
+
+创建一个有循环依赖、CommonJS、动态 import 和同名变量的项目。对比 bundle、split 输出和错误信息，沿符号表追踪一个变量。

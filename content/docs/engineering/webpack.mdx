@@ -1,0 +1,84 @@
+
+**Webpack 的核心是围绕 Compilation 构建模块图，再把模块图组织成可运行的 chunk 和 runtime。**loader 负责单个资源转换，plugin 负责跨模块、跨阶段行为。
+
+## 配置骨架
+
+```js
+const path = require("node:path")
+
+module.exports = {
+  mode: "production",
+  entry: { app: "./src/main.ts", admin: "./src/admin.ts" },
+  output: {
+    path: path.resolve(__dirname, "dist"),
+    filename: "[name].[contenthash].js",
+    chunkFilename: "chunks/[name].[contenthash].js",
+    clean: true,
+  },
+  module: {
+    rules: [
+      { test: /`.tsx?$/, use: "swc-loader", exclude: /node_modules/ },
+      { test: /`.css$/, use: ["style-loader", "css-loader"] },
+    ],
+  },
+  optimization: { splitChunks: { chunks: "all" }, runtimeChunk: "single" },
+}
+```
+
+entry 是图的起点，module.rules 按请求匹配 loader，output 决定文件命名和公共路径。mode 提供默认优化，大型项目应把关键行为显式写在配置和脚本里。
+
+## loader 的执行模型
+
+loader 从右向左执行，最后一个 loader 先读取原始内容，前一个 loader 接收上一个 loader 的结果。它可以返回字符串、Buffer 或 Promise。
+
+```js
+module.exports = function addBanner(source) {
+  const callback = this.async()
+  callback(null, "/* generated */`n" + source)
+}
+```
+
+需要缓存时使用 loader context 的能力，并把会影响输出的文件加入依赖。否则修改配置后可能仍命中旧结果。
+
+## plugin 的阶段边界
+
+插件通过 compiler.hooks 监听一次构建生命周期，通过 compilation.hooks 访问当前编译。常见职责包括注册资源类型、修改 module/chunk/asset、生成 manifest、输出统计和诊断。
+
+```js
+class BuildInfoPlugin {
+  apply(compiler) {
+    compiler.hooks.done.tap("BuildInfoPlugin", (stats) => {
+      const json = stats.toJson({ all: false, assets: true, errors: true })
+      console.log(json.assets.map((asset) => asset.name))
+    })
+  }
+}
+```
+
+插件应该明确自己依赖哪个阶段。过早读取 asset 可能看不到最终内容，过晚修改内容可能破坏 hash 或 source map。
+
+## runtime 与 chunk
+
+Webpack runtime 负责维护模块表、加载异步 chunk、执行模块缓存和处理公共路径。runtimeChunk single 让多个入口复用 runtime，但入口 HTML 需要同时引入它。动态 import 会产生异步 chunk，运行时根据 chunk ID 和 public path 计算 URL。
+
+## 排障工具
+
+```sh
+pnpm webpack --profile --json=stats.json
+pnpm webpack --stats-error-details
+```
+
+stats 分析时关注模块真实路径、重复版本、初始 chunk、异步 chunk 和 asset 关系。只看压缩文件大小无法解释哪个依赖被重复引入。
+
+## 速查
+
+| 角色 | 负责 |
+| --- | --- |
+| loader | 转换单个模块 |
+| plugin | 参与完整构建生命周期 |
+| Module | 模块图中的源码节点 |
+| Chunk | 需要共同输出或加载的模块集合 |
+| runtime | 浏览器端加载与模块执行代码 |
+| Compilation | 一次构建的状态和产物集合 |
+
+[Webpack Concepts](https://webpack.js.org/concepts/) · [Compiler hooks](https://webpack.js.org/api/compiler-hooks/)

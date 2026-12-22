@@ -1,0 +1,29 @@
+
+**前端 CI/CD 是从提交到可验证制品的流水线。**安装、检查、构建和部署之间要有明确制品边界，失败时能重跑单个阶段。
+
+## 推荐阶段
+
+```text
+checkout
+  → frozen install
+  → format / lint / typecheck / test
+  → production build
+  → artifact verification
+  → upload
+  → deploy
+  → smoke test
+```
+
+依赖缓存只加速安装，不应代替冻结安装。构建结果上传为不可变制品，部署阶段不要重新运行有可能得到不同结果的构建。
+
+## 并行与依赖
+
+独立的 lint、类型和单元测试可以并行。构建依赖检查结果，部署依赖构建和审核。Monorepo 只运行受影响包时，仍要运行共享配置和公共包的消费测试。
+
+## 部署验收
+
+检查 HTML 状态码、JS/CSS/MIME、动态 chunk、路由回退、API 地址、source map 上传和版本标识。对核心路径运行最小浏览器 smoke test，确认不是“上传成功但页面白屏”。
+
+## 可观测性
+
+每个阶段记录提交、流水线 ID、Node、包管理器、锁文件 hash、产物 hash 和耗时。失败日志保留原始错误，不要只输出最终 exit code。
