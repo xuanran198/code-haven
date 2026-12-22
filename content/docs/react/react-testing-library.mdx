@@ -1,0 +1,33 @@
+
+**React Testing Library 把用户可观察行为作为测试边界。**测试应通过角色、文本、标签和用户操作验证结果，只有稳定的公共边界才直接调用内部 API。
+
+## 查询优先级
+
+优先使用 getByRole、getByLabelText、getByText 和 getByPlaceholderText。data-testid 适合没有语义的稳定节点，不要把 class 或实现层级作为主要定位方式。
+
+## 用户操作
+
+user-event 模拟更接近真实交互，点击、输入、键盘和 tab 应通过用户事件完成。每次交互后断言用户能看到的结果，而不是组件内部 state。
+
+## 异步与 act
+
+findBy 和 waitFor 适合等待异步 UI。waitFor 回调必须在失败时抛出断言，避免空回调快速通过。库会在更新边界使用 act，测试仍要正确 await 用户事件和异步请求。
+
+```tsx
+render(<LoginForm />)
+await user.type(screen.getByRole("textbox", { name: "邮箱" }), "a@example.com")
+await user.click(screen.getByRole("button", { name: "登录" }))
+expect(await screen.findByText("登录成功")).toBeVisible()
+```
+
+## Provider 包装
+
+测试 Router、QueryClient、Redux store 和主题时，写一个可配置 renderWithProviders。每个测试创建新的 store 和 QueryClient，避免缓存、订阅和用户状态泄漏。
+
+## Mock 边界
+
+网络请求优先在 HTTP 层拦截，保留组件真实数据流。只 mock 时间、随机数、浏览器 API 或不可控第三方。mock 内部模块会让测试无法发现真实集成问题。
+
+## 可维护性
+
+不要给每个实现细节写快照。测试 loading、success、empty、error、权限和键盘路径。组件重构后只要用户契约不变，测试应尽量保持稳定。

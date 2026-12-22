@@ -1,0 +1,31 @@
+
+**React Hook Form 源码的关键是字段 registry、Subject 通知和 proxy formState。**它不让每个输入变化都触发顶层组件渲染，而是按订阅范围通知。
+
+## 控制器状态
+
+控制器通常保存 fields、formValues、defaultValues、errors、dirtyFields、touchedFields、isSubmitting 和 isValid。字段注册时写入 ref、name、规则和卸载策略。
+
+## register 调用链
+
+```text
+register(name, options)
+  → field registry
+  → return name/ref/onChange/onBlur
+  → native event updates formValues
+  → validate if needed
+  → notify matching subjects
+```
+
+输入事件先更新内部值，再根据 mode 和 reValidateMode 决定校验。只有订阅了相关 formState 的组件才收到更新。
+
+## proxy formState
+
+formState 使用代理记录组件读取过哪些字段。组件读取 errors 后才订阅 errors 变化，读取 isDirty 后才订阅 dirty 变化。这种按属性订阅避免大对象每次变化都让所有消费者重渲染。
+
+## Subject 通知
+
+values、array、state 等 subject 把通知分域。useWatch 订阅 values，useFormState 订阅 state，FieldArray 订阅 array。源码阅读要确认每个变更只发送到所需 subject。
+
+## 校验和卸载
+
+resolver 返回字段路径到错误的映射。字段卸载时按 shouldUnregister 决定是否删除值和状态。动态数组要用稳定 id，避免 registry 和错误状态错位。

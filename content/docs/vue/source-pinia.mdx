@@ -1,0 +1,35 @@
+
+**Pinia 源码建立在 Vue effectScope、reactive state、computed getters 和 action 包装之上。**它把 store 做成可被组件、插件和 SSR 使用的统一实例。
+
+## defineStore
+
+```text
+defineStore(id, options)
+  → create store definition
+  → useStore(pinia)
+  → get existing store or create
+  → register in pinia store map
+  → return reactive store
+```
+
+useStore 以 Pinia 实例为作用域。相同 id 在同一个 Pinia 中只创建一个 store，不同请求或测试可以通过不同 Pinia 实例隔离。
+
+## Options Store
+
+state 工厂返回初始对象，getters 转成 computed，actions 绑定到 store。state 必须是工厂而不是共享对象，SSR 时每次创建新状态。
+
+## Setup Store
+
+setup store 直接执行 setup 函数，ref/reactive 被识别为 state，computed 被识别为 getter，函数被识别为 action。源码需要区分用户显式返回和内部标记，避免把临时变量暴露成状态。
+
+## $patch 与订阅
+
+$patch 可以接收部分对象或函数，函数形式适合批量修改并生成一次订阅事件。$subscribe 监听 state 变化，插件可以扩展 store、记录 mutation 或接入持久化。订阅清理绑定到当前 scope。
+
+## SSR 与插件
+
+Pinia state 在服务端序列化，客户端创建相同 id 的 store 并恢复。插件通过 pinia.use 注册，在 store 创建时注入属性和钩子。插件不能把请求用户信息写到模块级变量。
+
+## 阅读练习
+
+搜索 createPinia、defineStore、createSetupStore、scope.run、$patch 和 subscriptions。做一个持久化插件，验证版本迁移、卸载清理和多 Pinia 实例隔离。

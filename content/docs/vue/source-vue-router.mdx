@@ -1,0 +1,43 @@
+
+**Vue Router 源码可以拆成 matcher、history、router state 和导航管线。**路由记录树描述配置，匹配器把 URL 转成 matched records 和 params，导航管线再执行守卫和异步组件。
+
+## matcher
+
+```text
+route location
+  → normalize path
+  → tokenize segments
+  → insert route record
+  → rank branches
+  → match pathname
+  → params + matched records
+```
+
+动态参数、可选参数、重复参数和通配符会产生不同 score。嵌套路由的 matched 数组同时用于渲染 RouterView 和加载对应数据。
+
+## history
+
+createWebHistory、createWebHashHistory 和 memory history 提供 location、push、replace、go 和监听。Router 不直接依赖浏览器 API，而是通过 history 抽象支持 SSR 和测试。
+
+## 导航管线
+
+```text
+beforeRouteLeave
+  → global beforeEach
+  → per-route beforeEnter
+  → async component resolve
+  → in-component beforeRouteUpdate
+  → global beforeResolve
+  → commit currentRoute
+  → afterEach
+```
+
+守卫可以返回 false、重定向或 Promise。导航失败要区分取消、重复、重定向和异常，不能全部当成网络错误。
+
+## RouterView 与 RouterLink
+
+RouterView 根据 matched record 和 depth 选择组件，RouterLink 通过 router.resolve 生成 href，并监听当前 route 判断 active class。懒加载组件在导航阶段解析，失败应进入路由错误处理。
+
+## 练习
+
+实现一个只支持静态和动态段的 matcher，再加入 history、守卫队列和取消旧导航，观察 currentRoute 何时提交。

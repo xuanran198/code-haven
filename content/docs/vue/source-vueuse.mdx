@@ -1,0 +1,30 @@
+
+**VueUse 源码的共同模式是把副作用绑定到 effect scope，并把输入统一成 MaybeRefOrGetter。**一个 composable 的质量取决于清理、SSR 和响应式输入，而不是函数名数量。
+
+## 输入归一化
+
+toValue 或 unref 把普通值、ref 和 getter 转为当前值。watch 参数变化时重新执行副作用，返回的 ref 要保持稳定身份，避免消费者丢失订阅。
+
+## effect scope
+
+```text
+getCurrentScope
+  → register onScopeDispose(cleanup)
+  → create listener / watcher
+  → stop scope
+  → cleanup listener / timer / request
+```
+
+组件 setup 中运行时自动绑定当前 scope。脱离组件使用时，调用方要保存 stop 函数或创建独立 scope。
+
+## 浏览器与 SSR
+
+composable 先判断 window、document、navigator 和 storage 是否存在。SSR 返回稳定默认值，客户端 mounted 后再读取浏览器环境。监听媒体查询和窗口时，旧浏览器或 API 不存在要有降级分支。
+
+## 异步 composable
+
+useFetch 一类函数要维护执行 ID、AbortController、data、error 和状态。新执行开始时取消旧执行，finally 只能更新当前执行的状态。卸载时停止 watcher 并 abort。
+
+## 插件化习惯
+
+composable 可以接收配置对象、事件目标和自定义注入。默认不要创建全局单例，测试时要能替换时钟、storage 和 fetch。源码阅读搜索 tryOnScopeDispose、useEventListener、watchWithFilter 和 pausable。

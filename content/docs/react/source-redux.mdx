@@ -1,0 +1,42 @@
+
+**Redux 源码可以沿 createStore、dispatch、subscribe 和 middleware 组合阅读。**它的核心不是 React，而是一个同步、可订阅、可替换 reducer 的状态容器。
+
+## Store 的最小状态
+
+```text
+currentState
+currentReducer
+currentListeners
+isDispatching
+```
+
+createStore 保存当前状态、reducer 和监听器快照。初始化时 dispatch 一个内部 action，让 reducer 为每个 slice 生成初始状态。
+
+## dispatch 调用链
+
+```text
+dispatch(action)
+  → 校验 action 可序列化形态
+  → 防止 reducer 内嵌套 dispatch
+  → currentReducer(state, action)
+  → 释放 isDispatching
+  → 遍历监听器快照
+```
+
+reducer 执行期间不能调用 getState、subscribe 或 dispatch，避免状态树更新过程中被观察到中间状态。通知使用监听器快照，订阅回调中增删监听不会破坏当前遍历。
+
+## subscribe 与快照
+
+subscribe 返回 unsubscribe。Redux 只保证 dispatch 完成后监听器被通知，不保证每个监听器只执行一次或携带变化字段。React-Redux 在外层使用 selector 和外部 store 订阅，把 store 快照转换为组件更新。
+
+## middleware
+
+middleware 通过 compose 形成从外到内的 dispatch 链。每层都可以在 next 前后记录、阻断或派发 action。middleware 不改变 reducer 的纯函数契约，异步逻辑最终仍应 dispatch 可记录事件。
+
+## Redux Toolkit 的源码边界
+
+createSlice 生成 action creator 和 reducer，Immer 在 reducer 内记录 draft 变化，configureStore 组合默认 middleware 和 DevTools，RTK Query 在 store 上建立 endpoint、缓存和订阅。阅读时把 Redux core、Toolkit 和 React-Redux 分开。
+
+## 练习
+
+手写一个只支持 plain object action 的 store，再加入 subscribe 快照、middleware compose 和 replaceReducer。最后用 useSyncExternalStore 接入 React。

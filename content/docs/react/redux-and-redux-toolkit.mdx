@@ -1,0 +1,59 @@
+
+**Redux 把状态变化建模为可记录的 action 事件，reducer 负责从旧状态计算新状态。**Redux Toolkit 在此基础上提供 slice、Immer、middleware、异步 thunk 和 RTK Query，减少手写样板。
+
+## 核心数据流
+
+```text
+dispatch(action)
+  → middleware chain
+  → root reducer
+  → new state
+  → store listeners
+  → React-Redux selector
+  → component render
+```
+
+Redux store 只保存一个状态树和当前 reducer。组件不应直接修改状态对象。reducer 必须是纯函数，middleware 可以观察或改变 dispatch 流。
+
+## Toolkit 的 slice
+
+```ts
+const todos = createSlice({
+  name: "todos",
+  initialState: { items: [] as Todo[] },
+  reducers: {
+    added(state, action: PayloadAction<Todo>) {
+      state.items.push(action.payload)
+    },
+    removed(state, action: PayloadAction<string>) {
+      state.items = state.items.filter((item) => item.id !== action.payload)
+    },
+  },
+})
+```
+
+这里的可变写法由 Immer 代理记录，最终生成不可变新对象。它不是允许 reducer 直接改变真实 state。要注意不可序列化值、原生 class、File 和 AbortController 的边界。
+
+## selector 与重渲染
+
+React-Redux 通过 selector 读取 store。selector 应返回稳定、最小的结果，组合对象时使用记忆化或 shallow equality。把整个 state 返回给组件会让任何 action 都触发渲染。
+
+## middleware
+
+middleware 是包裹 dispatch 的函数，可以做日志、异步、权限和错误上报。它不应把网络缓存和业务 reducer 混成不可追踪的副作用。异步请求需要 requestId、取消和过期响应处理。
+
+## RTK Query
+
+RTK Query 为 endpoint 生成 query、mutation、缓存 key、订阅和失效逻辑。列表更新通常通过标签失效或乐观更新完成，不需要在多个 slice 中复制服务器数据。
+
+## 适用边界
+
+Redux 适合事件流复杂、需要可审计和调试回放的业务。简单的开关状态使用 Redux 会引入不必要的事件和 reducer。选择时比较状态更新频率、团队规范、DevTools 和 SSR 方案。
+
+## 排错清单
+
+- reducer 是否改变了输入或返回同一引用。
+- selector 是否返回每次都新建的对象。
+- middleware 是否重复 dispatch 或吞掉错误。
+- store 是否按请求创建，避免 SSR 用户串状态。
+- persist 数据是否有版本迁移和敏感字段过滤。

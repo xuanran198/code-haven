@@ -1,0 +1,28 @@
+
+**MobX React 集成把 MobX Reaction 连接到 React render。**MobX 负责 observable 依赖图，React 绑定负责在依赖变化时安排组件更新和清理 Reaction。
+
+## observer 过程
+
+```text
+observer(Component)
+  → create Reaction
+  → track Component render
+  → observable getter records Reaction
+  → observable change schedules Reaction
+  → force external update
+  → React render again
+```
+
+Reaction 在 render 期间收集依赖，不能在 render 外提前读取，否则组件不会订阅正确字段。React 绑定需要处理 render 被放弃、Strict Mode 重复和卸载清理。
+
+## action 与批处理
+
+action 修改 observable 时，MobX 延迟 reaction 到 action 完成。多个字段变更可以合并为一次 reaction。React 绑定再把这次变化交给 React 调度，不能假设同步 commit。
+
+## computed
+
+computed 记录自己的依赖，并在没有观察者时可以休眠。读取 computed 时可能触发其上游 observable，组件只订阅最终访问链。
+
+## 排错
+
+检查 Reaction 是否重复创建、dispose 是否执行、组件是否读取 observable、异步 action 是否使用正确边界。测试中清理所有 reaction，避免一个用例影响下一个。

@@ -1,0 +1,40 @@
+
+**MobX 用 observable 数据、computed 派生值和 reaction 副作用建立自动追踪图。**React 集成的关键是让 observer 组件在 render 期间记录读取的 observable，并在变化时重新调度。
+
+## 核心对象
+
+```ts
+class CartStore {
+  items = observable.array<Item>([])
+
+  get total() {
+    return this.items.reduce((sum, item) => sum + item.price, 0)
+  }
+
+  add(item: Item) {
+    runInAction(() => this.items.push(item))
+  }
+}
+```
+
+observable 记录属性读取和写入，computed 缓存依赖结果，action 标记批量修改边界。状态方法应在明确的 action 中修改，避免异步回调绕过事务边界。
+
+## observer 组件
+
+observer 包装组件后，render 期间读取的 observable 会被 Reaction 记录。只有读取了某字段的组件会在字段变化时重渲染。把 observable 拆成普通对象或提前解构到 render 外，会丢失追踪。
+
+## reaction 与 autorun
+
+autorun 立即运行并追踪所有读取，reaction 显式指定 data 函数和 effect。副作用要在组件或 store 生命周期中清理。服务端渲染时禁止把用户状态放入模块级单例。
+
+## React 并发边界
+
+React 可能重复或放弃 render。observable 的读取不能在 render 中产生副作用，外部 store 需要保证快照一致。使用官方 React 绑定提供的 observer 机制，不要手写一个只调用 forceUpdate 的包装器。
+
+## 与 Redux、Zustand 比较
+
+MobX 强调可变模型和自动追踪，Redux 强调事件和纯 reducer，Zustand 强调 selector 订阅。选择取决于团队是否接受隐式依赖和调试方式，而不是单纯比较代码量。
+
+## 排错
+
+检查 observable 是否真正被装饰，observer 是否包裹了读取组件，action 是否丢失，reaction 是否重复创建，以及 hot reload 或测试中是否留下旧 reaction。

@@ -1,0 +1,41 @@
+
+**React Hook Form 通过非受控输入和字段订阅降低表单重渲染。**表单控制器保存字段 registry、值、错误、dirty、touched 和提交状态，组件按需订阅。
+
+## 基础注册
+
+```tsx
+const form = useForm<FormValues>({
+  defaultValues: { email: "", tags: [] },
+})
+
+<input {...form.register("email", {
+  required: "请输入邮箱",
+  pattern: /^[^@]+@[^@]+$/,
+})} />
+```
+
+register 把 ref、name、事件处理器和约束交给输入元素。defaultValues 是初始快照，异步数据到达后用 reset 更新，不要在每个输入 render 中重建默认值。
+
+## 字段订阅
+
+watch、useWatch、useFormState 和 Controller 订阅不同范围的数据。把 formState 整体传到大组件会扩大订阅，字段组件应只读取自己的 error、value 或 dirty 状态。
+
+## 受控组件
+
+第三方 UI 组件没有标准 ref 或 value 事件时用 Controller。Controller 负责把外部 value/onChange 映射到表单 registry。不要同时让组件内部 state 和 RHF value 作为两个权威来源。
+
+## Resolver
+
+resolver 适合把 Zod、Yup 或自定义 schema 接入表单。校验应返回字段路径和消息，异步校验要处理取消和旧结果。提交时区分客户端 schema 错误、服务端业务错误和网络错误。
+
+## Field Array
+
+动态字段必须有稳定 id。使用 index 作为长期 key 会让删除和插入时错误信息、dirty 状态与字段错位。服务端返回数组后先规范化 id，再调用 replace 或 reset。
+
+## 性能与排错
+
+- 避免把整个 watch 结果传入顶层组件。
+- 用 DevTools 找出无关字段重渲染。
+- reset 时明确保留 dirty 或 error 的策略。
+- 卸载字段时决定是否保留值。
+- SSR 中确保 defaultValues 与首个客户端 render 一致。

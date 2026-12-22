@@ -1,0 +1,29 @@
+
+**Vue Query 把服务器数据建模为 QueryCache 中的查询，再通过 observer 将结果转换成 Vue 响应式状态。**组件不负责复制、合并和手动同步所有请求结果。
+
+## queryKey
+
+```ts
+const projects = useQuery({
+  queryKey: ["projects", { page, filter }],
+  queryFn: ({ signal }) => fetchProjects(page, filter, signal),
+})
+```
+
+queryKey 必须包含影响响应的参数，并保持可序列化。分页、筛选、用户身份和租户不能漏在 key 外，否则不同页面会共享错误结果。
+
+## stale 和缓存
+
+staleTime 决定什么时候需要重新验证，gcTime 决定无观察者后保留多久。窗口聚焦、重新连接和重新挂载可能触发 refetch。缓存存在不等于数据永远正确，需要明确失效策略。
+
+## mutation
+
+mutation 成功后可以 invalidate 相关 key，或者用返回结果精确更新缓存。乐观更新要保存快照、立即写入、失败回滚，并处理多个 mutation 的顺序。
+
+## Vue 适配
+
+observer 结果通过 refs、computed 和 watch 连接组件。响应式参数变化会更新 observer options，组件卸载时取消订阅。不要把整个 query result 解构成非响应式普通值。
+
+## SSR
+
+服务端预取并 dehydrate，客户端 hydrate 同一个 QueryClient。每请求创建客户端实例，不能把用户数据放到全局 singleton。请求函数接收 AbortSignal，路由离开或 key 变化时取消旧请求。

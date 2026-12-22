@@ -1,0 +1,51 @@
+
+**Zustand 是一个基于外部 store 的状态管理方案。**组件通过 selector 订阅自己需要的切片，更新时不需要经过 Redux 风格的 action 和 reducer。
+
+## 最小 store
+
+```ts
+type CartState = {
+  items: Item[]
+  add: (item: Item) => void
+  remove: (id: string) => void
+}
+
+const useCart = create<CartState>((set) => ({
+  items: [],
+  add: (item) => set((state) => ({ items: [...state.items, item] })),
+  remove: (id) => set((state) => ({
+    items: state.items.filter((item) => item.id !== id),
+  })),
+}))
+```
+
+set 接收对象或函数。函数形式适合依赖前一个状态的更新。动作可以放在 store 中，但网络请求应有明确的 loading、error、取消和过期策略。
+
+## selector 订阅
+
+```tsx
+const count = useCart((state) => state.items.length)
+const add = useCart((state) => state.add)
+```
+
+组件只订阅 selector 的返回值。返回新对象时需要 shallow 比较或拆成多个 selector，否则每次 store 更新都会触发该组件。
+
+## 中间件
+
+常见中间件负责 persist、devtools、immer 和 subscribeWithSelector。persist 需要版本号、迁移函数、存储失败处理和敏感字段过滤。把整个 store 持久化会把临时状态、请求状态和旧 schema 一起保存。
+
+## React 并发安全
+
+React 集成应使用 useSyncExternalStore 读取快照和订阅，保证 render 期间读取到一致值。直接在 render 中读取可变全局对象会造成 tearing。SSR 时每个请求需要创建独立 store，客户端 hydration 使用同一份初始快照。
+
+## 与 Context 的边界
+
+Context 适合低频依赖注入和稳定配置。Zustand 适合高频共享状态和 selector 订阅。两者可以组合，Provider 只负责注入 store 实例，不要把高频整个 state 放进 Context value。
+
+## 常见故障
+
+- selector 返回新对象导致无意义重渲染。
+- persist 版本变化后读取旧结构。
+- 多个 store 实例导致组件订阅不同对象。
+- 服务端模块级 store 造成用户数据泄露。
+- action 中捕获旧参数，异步返回覆盖新操作。

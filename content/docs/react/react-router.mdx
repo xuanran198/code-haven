@@ -1,0 +1,36 @@
+
+**React Router 把 URL、路由匹配、数据加载和导航状态放进同一个模型。**数据路由让 loader 和 action 成为路由记录的一部分，避免页面组件各自重复请求。
+
+## 路由树
+
+```ts
+const router = createBrowserRouter([
+  {
+    path: "/projects",
+    loader: projectsLoader,
+    element: <ProjectsLayout />,
+    children: [
+      { index: true, element: <ProjectList /> },
+      { path: ":id", loader: projectLoader, element: <ProjectDetail /> },
+    ],
+  },
+])
+```
+
+嵌套路由共享父级布局和数据。参数变化时匹配器决定哪些 loader 需要重新运行。路由级错误边界可以隔离加载失败，而不是让整个应用白屏。
+
+## loader、action 与导航
+
+loader 读取数据，action 处理表单提交，导航状态表达 loading、submitting 和 idle。提交完成后相关 loader 可以重新验证。表单和链接通过路由层传递意图，组件不必手工维护多个请求标志。
+
+## URL 状态
+
+筛选、排序和分页放入 URL 后可以分享、刷新和回退。解析 URL 时要处理默认值、非法值和编码。不要把所有临时输入都同步到 URL，否则会产生过多导航。
+
+## 懒加载与错误
+
+路由可以懒加载组件、loader 和 action。失败时需要 ErrorBoundary、重试和返回入口。动态 chunk 版本错配时要配合发布系统保留旧资源。
+
+## 与 Query 的组合
+
+路由 loader 适合路由进入时的关键数据，TanStack Query 适合跨页面缓存、后台刷新和细粒度 observer。两者组合时避免同一请求在 loader 和组件中各自发送一遍。

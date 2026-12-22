@@ -259,6 +259,42 @@
     "57a5b24fdb26a367",
     "2026-12-22T23:36:33+08:00"
   ],
+  "react/react-ecosystem-map": [
+    "bf2b5caca2d960c9",
+    "2026-12-22T18:03:08.545Z"
+  ],
+  "react/redux-and-redux-toolkit": [
+    "ce748e1db541f33c",
+    "2026-12-22T18:03:08.547Z"
+  ],
+  "react/zustand-state": [
+    "d66aed90128598f7",
+    "2026-12-22T18:03:08.549Z"
+  ],
+  "react/jotai-state": [
+    "dd6d80bb6b9e6c9c",
+    "2026-12-22T18:03:08.550Z"
+  ],
+  "react/tanstack-query": [
+    "832004b036064c9a",
+    "2026-12-22T18:03:08.552Z"
+  ],
+  "react/react-router": [
+    "714351ceaa58e86a",
+    "2026-12-22T18:03:08.554Z"
+  ],
+  "react/react-hook-form": [
+    "8825d059ca0128a7",
+    "2026-12-22T18:03:52.885Z"
+  ],
+  "react/mobx-react": [
+    "ade3640af4d4fa1c",
+    "2026-12-22T18:03:52.889Z"
+  ],
+  "react/react-testing-library": [
+    "45a3188fd5d8b36b",
+    "2026-12-22T18:03:52.893Z"
+  ],
   "react/source-architecture": [
     "59a476f64d648e70",
     "2026-12-22T23:36:33+08:00"
@@ -331,6 +367,38 @@
     "d8fa8bb21003fcee",
     "2026-12-22T23:36:33+08:00"
   ],
+  "react/source-redux": [
+    "9d398351853bb9f8",
+    "2026-12-22T18:04:55.122Z"
+  ],
+  "react/source-zustand": [
+    "924b3bfea13e0c04",
+    "2026-12-22T18:04:55.126Z"
+  ],
+  "react/source-jotai": [
+    "901aa658b1643da2",
+    "2026-12-22T18:04:55.129Z"
+  ],
+  "react/source-tanstack-query": [
+    "31c8629f469ecd10",
+    "2026-12-22T18:04:55.133Z"
+  ],
+  "react/source-react-router": [
+    "af0f4bb91a1bad91",
+    "2026-12-22T18:04:55.135Z"
+  ],
+  "react/source-react-hook-form": [
+    "b85fe80b6d9bac1e",
+    "2026-12-22T18:04:55.138Z"
+  ],
+  "react/source-mobx-react": [
+    "6d21760480d7973d",
+    "2026-12-22T18:04:55.141Z"
+  ],
+  "react/source-react-testing-library": [
+    "59709cf6d835697e",
+    "2026-12-22T18:04:55.143Z"
+  ],
   "react/interview-react-core": [
     "b414dc35ba2d4509",
     "2026-12-22T23:36:33+08:00"
@@ -358,6 +426,10 @@
   "react/interview-react-output": [
     "33e26dc9444a8421",
     "2026-12-22T23:36:33+08:00"
+  ],
+  "react/interview-react-ecosystem": [
+    "f7308c1dc7d79a8d",
+    "2026-12-22T18:05:17.410Z"
   ],
   "vue/learning-path": [
     "8ec6c14cbfac6cb5",
@@ -443,6 +515,18 @@
     "ff53e51302810ab3",
     "2026-12-23T00:58:38+08:00"
   ],
+  "vue/vue-ecosystem-map": [
+    "dc78a9095d5e9965",
+    "2026-12-22T18:05:51.544Z"
+  ],
+  "vue/vue-query-state": [
+    "6e3596b383a048b9",
+    "2026-12-22T18:05:51.550Z"
+  ],
+  "vue/vueuse-composables": [
+    "48d48283ff03c40c",
+    "2026-12-22T18:05:51.554Z"
+  ],
   "vue/source-architecture": [
     "002f76bc17179800",
     "2026-12-23T00:58:38+08:00"
@@ -483,6 +567,26 @@
     "6c1d5d57feb5b04c",
     "2026-12-23T00:58:38+08:00"
   ],
+  "vue/source-pinia": [
+    "c71c69456a768cff",
+    "2026-12-22T18:06:36.393Z"
+  ],
+  "vue/source-vue-router": [
+    "172f963d61d3a70e",
+    "2026-12-22T18:06:36.397Z"
+  ],
+  "vue/source-vueuse": [
+    "9f00518f73375317",
+    "2026-12-22T18:06:36.401Z"
+  ],
+  "vue/source-vue-query": [
+    "6384ef1410568198",
+    "2026-12-22T18:06:36.404Z"
+  ],
+  "vue/source-vue-test-utils": [
+    "7dcaad9404d872b4",
+    "2026-12-22T18:06:36.407Z"
+  ],
   "vue/interview-vue-core": [
     "8d59b6104fa4170d",
     "2026-12-23T00:58:38+08:00"
@@ -503,205 +607,209 @@
     "acdca1ec76307039",
     "2026-12-23T00:58:38+08:00"
   ],
+  "vue/interview-vue-ecosystem": [
+    "13f11b03d16c57ce",
+    "2026-12-22T18:06:55.764Z"
+  ],
   "engineering/learning-path": [
     "039f97f17e3c1508",
-    "2026-12-22T17:22:55.013Z"
+    "2026-12-23T01:42:57+08:00"
   ],
   "engineering/engineering-map": [
     "4d57af19e68a3cc0",
-    "2026-12-22T17:40:53.296Z"
+    "2026-12-23T01:42:57+08:00"
   ],
   "engineering/build-pipeline": [
     "4ecb01c8ede2e899",
-    "2026-12-22T17:22:55.013Z"
+    "2026-12-23T01:42:57+08:00"
   ],
   "engineering/module-resolution": [
     "488e850698699fce",
-    "2026-12-22T17:22:55.013Z"
+    "2026-12-23T01:42:57+08:00"
   ],
   "engineering/package-management": [
     "10e0d09a1b7739ca",
-    "2026-12-22T17:22:55.013Z"
+    "2026-12-23T01:42:57+08:00"
   ],
   "engineering/typescript-build": [
     "1f1b3e4ff8ba9407",
-    "2026-12-22T17:22:55.013Z"
+    "2026-12-23T01:42:57+08:00"
   ],
   "engineering/vite": [
     "1617979f53f05389",
-    "2026-12-22T17:32:21.773Z"
+    "2026-12-23T01:42:57+08:00"
   ],
   "engineering/webpack": [
     "fa324ff9cde47ca4",
-    "2026-12-22T17:32:21.776Z"
+    "2026-12-23T01:42:57+08:00"
   ],
   "engineering/rollup": [
     "7d1612cc98b9e310",
-    "2026-12-22T17:32:21.779Z"
+    "2026-12-23T01:42:57+08:00"
   ],
   "engineering/babel-swc-esbuild": [
     "5d2470a8d2023049",
-    "2026-12-22T17:32:21.781Z"
+    "2026-12-23T01:42:57+08:00"
   ],
   "engineering/assets-css": [
     "bc84907a98319fff",
-    "2026-12-22T17:33:44.516Z"
+    "2026-12-23T01:42:57+08:00"
   ],
   "engineering/env-targets": [
     "a155961b95066201",
-    "2026-12-22T17:33:44.521Z"
+    "2026-12-23T01:42:57+08:00"
   ],
   "engineering/hmr": [
     "d0f233858c991f6b",
-    "2026-12-22T17:33:44.525Z"
+    "2026-12-23T01:42:57+08:00"
   ],
   "engineering/code-splitting": [
     "1d0a6f491f1858a3",
-    "2026-12-22T17:33:44.528Z"
+    "2026-12-23T01:42:57+08:00"
   ],
   "engineering/tree-shaking": [
     "191e3dc7115bab7b",
-    "2026-12-22T17:33:44.531Z"
+    "2026-12-23T01:42:57+08:00"
   ],
   "engineering/source-maps": [
     "617193de3e9e485f",
-    "2026-12-22T17:33:44.536Z"
+    "2026-12-23T01:42:57+08:00"
   ],
   "engineering/quality-gates": [
     "4eb41ad21f48b1a4",
-    "2026-12-22T17:33:44.539Z"
+    "2026-12-23T01:42:57+08:00"
   ],
   "engineering/library-publishing": [
     "22fca6a18d25c92b",
-    "2026-12-22T17:33:44.541Z"
+    "2026-12-23T01:42:57+08:00"
   ],
   "engineering/plugin-system": [
     "43d0a73f7911e9cd",
-    "2026-12-22T17:36:36.599Z"
+    "2026-12-23T01:42:57+08:00"
   ],
   "engineering/dependency-prebundle": [
     "aca38ade1b1187df",
-    "2026-12-22T17:36:36.613Z"
+    "2026-12-23T01:42:57+08:00"
   ],
   "engineering/css-pipeline": [
     "b570b73242e33659",
-    "2026-12-22T17:36:36.617Z"
+    "2026-12-23T01:42:57+08:00"
   ],
   "engineering/server-rendering-build": [
     "b2b016e41b0c34d4",
-    "2026-12-22T17:37:26.109Z"
+    "2026-12-23T01:42:57+08:00"
   ],
   "engineering/module-federation": [
     "77195056852c7f8a",
-    "2026-12-22T17:36:36.620Z"
+    "2026-12-23T01:42:57+08:00"
   ],
   "engineering/monorepo": [
     "c07dc9d39b0e53ed",
-    "2026-12-22T17:36:36.622Z"
+    "2026-12-23T01:42:57+08:00"
   ],
   "engineering/workspace-design": [
     "bcc7c6b482083c54",
-    "2026-12-22T17:36:36.625Z"
+    "2026-12-23T01:42:57+08:00"
   ],
   "engineering/task-cache": [
     "4f325570bc86107d",
-    "2026-12-22T17:36:36.628Z"
+    "2026-12-23T01:42:57+08:00"
   ],
   "engineering/build-performance": [
     "a5acd6021d23d41a",
-    "2026-12-22T17:36:36.630Z"
+    "2026-12-23T01:42:57+08:00"
   ],
   "engineering/bundle-analysis": [
     "6e7b3b3cfe5d4634",
-    "2026-12-22T17:37:26.115Z"
+    "2026-12-23T01:42:57+08:00"
   ],
   "engineering/security-supply-chain": [
     "5d0c87a6bbabd313",
-    "2026-12-22T17:37:26.118Z"
+    "2026-12-23T01:42:57+08:00"
   ],
   "engineering/ci-cd-engineering": [
     "1c45bf23e78d64f8",
-    "2026-12-22T17:37:26.122Z"
+    "2026-12-23T01:42:57+08:00"
   ],
   "engineering/release-deployment": [
     "7bc5e342333e4d5e",
-    "2026-12-22T17:37:26.124Z"
+    "2026-12-23T01:42:57+08:00"
   ],
   "engineering/project-lab": [
     "9681b4b4f89accc6",
-    "2026-12-22T17:37:26.127Z"
+    "2026-12-23T01:42:57+08:00"
   ],
   "engineering/source-vite-serve": [
     "36944d729a7ebeab",
-    "2026-12-22T17:38:13.290Z"
+    "2026-12-23T01:42:57+08:00"
   ],
   "engineering/source-vite-hmr": [
     "4f2fe19dd7cc6a85",
-    "2026-12-22T17:38:13.292Z"
+    "2026-12-23T01:42:57+08:00"
   ],
   "engineering/source-webpack-compiler": [
     "c08f5d45db97062e",
-    "2026-12-22T17:38:13.294Z"
+    "2026-12-23T01:42:57+08:00"
   ],
   "engineering/source-rollup": [
     "cc401fdae4b1a7f6",
-    "2026-12-22T17:38:13.296Z"
+    "2026-12-23T01:42:57+08:00"
   ],
   "engineering/source-babel": [
     "40a53ee416eaa10a",
-    "2026-12-22T17:38:13.298Z"
+    "2026-12-23T01:42:57+08:00"
   ],
   "engineering/source-swc": [
     "f244e56177834f55",
-    "2026-12-22T17:38:13.300Z"
+    "2026-12-23T01:42:57+08:00"
   ],
   "engineering/source-esbuild": [
     "6598f938c66050ac",
-    "2026-12-22T17:38:55.345Z"
+    "2026-12-23T01:42:57+08:00"
   ],
   "engineering/source-rolldown": [
     "771105940900ee7b",
-    "2026-12-22T17:38:55.347Z"
+    "2026-12-23T01:42:57+08:00"
   ],
   "engineering/source-pnpm": [
     "9c8a172525b5982d",
-    "2026-12-22T17:38:55.349Z"
+    "2026-12-23T01:42:57+08:00"
   ],
   "engineering/source-turbo": [
     "c31b6cb85a0c913d",
-    "2026-12-22T17:38:55.351Z"
+    "2026-12-23T01:42:57+08:00"
   ],
   "engineering/source-module-graph": [
     "37ad936cc65bd36c",
-    "2026-12-22T17:38:55.352Z"
+    "2026-12-23T01:42:57+08:00"
   ],
   "engineering/source-mini-bundler": [
     "30c738f5b6db5887",
-    "2026-12-22T17:38:55.354Z"
+    "2026-12-23T01:42:57+08:00"
   ],
   "engineering/interview-toolchain": [
     "d4db31a4f6863789",
-    "2026-12-22T17:40:04.148Z"
+    "2026-12-23T01:42:57+08:00"
   ],
   "engineering/interview-optimization": [
     "6c70922080cdc8f3",
-    "2026-12-22T17:40:04.151Z"
+    "2026-12-23T01:42:57+08:00"
   ],
   "engineering/interview-source": [
     "a5a64dc4c4f53de6",
-    "2026-12-22T17:40:04.153Z"
+    "2026-12-23T01:42:57+08:00"
   ],
   "engineering/interview-operations": [
     "0d7b8499d0de2934",
-    "2026-12-22T17:40:04.155Z"
+    "2026-12-23T01:42:57+08:00"
   ],
   "engineering/interview-library": [
     "9fa79631b2c02ba9",
-    "2026-12-22T17:40:04.157Z"
+    "2026-12-23T01:42:57+08:00"
   ],
   "engineering/interview-coding": [
     "a6ca8679af1f5414",
-    "2026-12-22T17:40:04.159Z"
+    "2026-12-23T01:42:57+08:00"
   ],
   "javascript/variables-and-scope": [
     "379d2aa992574f0a",

@@ -1,0 +1,31 @@
+
+**TanStack Query 源码的主线是 Query、QueryCache、QueryObserver 和 notifyManager。**React hook 只是把 observer 结果订阅到组件，缓存和请求生命周期在核心包中完成。
+
+## Query 状态
+
+Query 保存 queryKey、queryFn、data、error、status、fetchStatus、updatedAt、失效标记和观察者集合。一个 query key 对应一个缓存实体，key hash 决定查找和复用。
+
+## Observer
+
+```text
+useQuery
+  → QueryClient.getQueryCache
+  → QueryObserver.setOptions
+  → QueryObserver.getOptimisticResult
+  → useSyncExternalStore(subscribe, getSnapshot)
+  → fetch if needed
+```
+
+observer 根据 enabled、stale、select、placeholder 和 suspense 选项生成面向组件的结果。多个 observer 可以观察同一个 Query，结果选项不必相同。
+
+## fetch 与失效
+
+fetch 状态由 Query 管理，重复请求可以复用 promise。invalidateQueries 标记匹配 query stale，并根据是否有 observer 决定是否立即 refetch。AbortSignal 传给 queryFn，取消时更新 fetch 状态和重试边界。
+
+## notifyManager
+
+状态变化不会直接同步触发所有 React 组件。notifyManager 批量安排 listener 通知，让一轮 query 更新减少重复 render。源码阅读时要追踪 batch、schedule 和 observer listener。
+
+## SSR
+
+dehydrate 把可序列化 Query 状态输出，hydrate 在客户端恢复。QueryClient 必须按请求创建，不能让服务端缓存跨用户共享。序列化前要过滤不可传输值。

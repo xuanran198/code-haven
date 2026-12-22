@@ -1,0 +1,31 @@
+
+**Jotai 源码可以看成一个按 atom 组织的依赖图运行时。**store 记录 atom 状态、依赖、监听者和挂载关系，React 适配层只负责读取和订阅。
+
+## Atom 节点
+
+primitive atom 保存 value 和 write 行为。derived atom 保存 read 函数，每次读取会访问其他 atom，store 根据 get 调用记录依赖边。写入一个节点后，沿依赖图找到受影响的派生节点。
+
+## 读取流程
+
+```text
+useAtom(atom)
+  → store.get(atom)
+  → read atom
+  → track dependencies
+  → mount atom if needed
+  → subscribe component
+```
+
+读取可能返回值、Promise 或抛出错误。Promise 状态需要和 Suspense 约定配合，错误需要由错误边界处理。
+
+## 写入流程
+
+write atom 接收 get、set 和参数。set primitive atom 更新值，随后标记依赖节点失效并通知挂载的监听者。批量写入必须避免中间状态触发多次无意义更新。
+
+## mount 与 unmount
+
+第一个监听者到来时挂载 atom，订阅依赖。最后一个监听者离开时递归卸载没有其他依赖的节点，并执行 onMount 清理。这个生命周期决定异步资源和订阅是否会泄漏。
+
+## 练习
+
+手写一个只支持同步 atom 的 store，加入 derived atom、依赖边和最后订阅者卸载。再扩展 Promise 状态和错误状态。

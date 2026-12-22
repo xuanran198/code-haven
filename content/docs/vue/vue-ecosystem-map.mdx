@@ -1,0 +1,28 @@
+
+**Vue 生态的核心边界是响应式状态、路由状态、服务端状态、组件复用和测试适配。**Pinia 解决应用状态，Vue Router 解决 URL 与导航，VueUse 提供可组合的浏览器能力，Vue Query 管理服务端缓存。
+
+## 工具职责
+
+| 工具 | 管理对象 | 关键问题 |
+| --- | --- | --- |
+| Pinia | 客户端共享状态 | store、action、插件、持久化和 SSR 隔离 |
+| Vue Router | URL 和导航 | matcher、history、守卫、异步组件 |
+| Vue Query | 服务端状态 | query key、缓存、observer、失效和预取 |
+| VueUse | 可复用组合逻辑 | 生命周期、事件、存储、SSR 和清理 |
+| Vue Test Utils | 组件测试适配 | mount、wrapper、事件、异步更新和卸载 |
+
+## 状态分类
+
+局部交互用 ref/reactive，跨组件业务状态用 Pinia，筛选和分页优先放 URL，服务器返回的数据交给 Vue Query。不要把所有数据都放到 Pinia，也不要让 composable 在多个组件里各自复制一份请求缓存。
+
+## 组合方式
+
+路由进入时可以预取 Query，页面组件订阅 query observer。Pinia 保存用户选择和 mutation 意图，成功后让 Query 失效。VueUse 负责监听网络、窗口和存储，并在组件 scope 销毁时清理。
+
+## SSR 约束
+
+每个请求创建独立 Pinia 和 QueryClient。序列化 state 时只传输可公开、可恢复的数据。服务端不能共享模块级 store，客户端 hydration 必须使用服务端同一份初始快照。
+
+## 学习顺序
+
+先读 [Pinia 状态管理](/docs/vue/pinia-state) 和 [Vue Router](/docs/vue/vue-router)，再读 [Vue Query](/docs/vue/vue-query-state) 与 [VueUse](/docs/vue/vueuse-composables)，最后进入 [Pinia 源码](/docs/vue/source-pinia) 和 [Vue Router 源码](/docs/vue/source-vue-router)。

@@ -1,0 +1,50 @@
+
+**React 生态的状态管理首先要按状态来源分类。**工具选择取决于状态的生命周期、读取者数量、更新频率、是否需要持久化，以及是否由服务器拥有真实来源。
+
+## 五种状态
+
+| 状态 | 例子 | 首选边界 |
+| --- | --- | --- |
+| 局部 UI 状态 | 是否展开、输入框焦点、当前 tab | useState / useReducer |
+| 跨组件客户端状态 | 用户偏好、购物车、编辑器状态 | Context、外部 store |
+| 服务端状态 | 列表、详情、分页、缓存、刷新 | TanStack Query 等 query cache |
+| URL 状态 | 筛选、分页、排序、分享链接 | React Router / URLSearchParams |
+| 表单状态 | 字段值、错误、dirty、提交状态 | React Hook Form 或局部 reducer |
+
+把服务器返回的数据复制到 Redux 或 Context，通常会制造过期副本。服务端状态应由 query key、缓存时间、失效策略和请求状态共同管理。
+
+## 工具对照
+
+| 工具 | 核心模型 | 适合 |
+| --- | --- | --- |
+| Redux Toolkit | 单一 store、action、reducer、middleware | 复杂业务、审计和严格事件流 |
+| Zustand | 外部 store、selector、监听器 | 轻量共享状态和局部订阅 |
+| Jotai | atom 依赖图 | 细粒度状态和派生状态 |
+| MobX | observable、computed、reaction | 面向对象模型和自动追踪 |
+| TanStack Query | query cache、observer | 服务端数据和异步生命周期 |
+| React Router | 路由匹配、loader、URL | 路由级数据和导航状态 |
+| React Hook Form | 非受控字段 registry | 大型表单和低渲染成本 |
+
+## 选择顺序
+
+1. 先问状态是否能从 props、URL 或服务器缓存派生。
+2. 再判断读取范围是一个组件、一个 feature 还是整个应用。
+3. 选择更新模型，是事件 reducer、直接 set、atom 写入还是服务器 mutation。
+4. 明确持久化、撤销重做、时间旅行、SSR 和跨标签页需求。
+5. 用真实交互测量重渲染和调试成本。
+
+## 组合边界
+
+一个页面可以同时使用局部 state、Router loader、TanStack Query 和一个外部 store。组合时保证每类状态只有一个权威来源。Store 保存 query key 或用户意图即可，不要复制 query data。表单提交后通过 mutation 失效 query，而不是手工修改所有列表副本。
+
+## 常见误区
+
+- 用 Context 传递高频变化的大对象，导致整棵子树重渲染。
+- 用全局 store 保存每个输入框的临时值。
+- 为了避免请求而长期保留没有失效策略的缓存。
+- 只按库大小选型，不看 selector 和调试工具。
+- 忽略 Strict Mode、并发渲染和 SSR 请求隔离。
+
+## 学习顺序
+
+先读 [状态管理选型](/docs/react/state-management)，再分别学习 [Redux](/docs/react/redux-and-redux-toolkit)、[Zustand](/docs/react/zustand-state)、[Jotai](/docs/react/jotai-state) 和 [TanStack Query](/docs/react/tanstack-query)。需要理解内部机制时继续读对应源码篇。

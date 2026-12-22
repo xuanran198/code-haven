@@ -1,0 +1,31 @@
+
+**React Router 源码可以拆成 matcher、history、router state 和 data strategy 四层。**路由配置是静态描述，运行时 state 保存当前位置、匹配结果、loader 数据和导航状态。
+
+## 匹配器
+
+```text
+location.pathname
+  → flatten route branches
+  → score branches
+  → match segments
+  → params
+  → matched route objects
+```
+
+嵌套路由会展开成分支并按静态段、动态段、splat 和 index 计算分数。匹配结果携带 params 和 route id，loader 数据用 id 关联而不是只用路径。
+
+## History 与导航
+
+history 负责 location、push、replace 和 pop。router 把导航请求转成 loading state，计算新匹配，运行 loaders/actions，再提交新 location、data、errors 和 blockers。
+
+## data strategy
+
+loader 可能并行运行，也可能受重定向和错误边界中断。action 完成后相关 loader 重新验证。defer 或懒加载会把未完成数据与 UI 边界连接。
+
+## React 适配
+
+RouterProvider 订阅 router state，navigation、matches 和 loader data 转换成 context。组件 hook 读取 context，不直接修改 router 内部状态。
+
+## 练习
+
+实现一个静态路由匹配器，再加入动态参数、嵌套分支和分数排序。最后为 loader 增加取消和错误边界。

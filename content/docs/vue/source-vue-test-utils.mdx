@@ -1,0 +1,31 @@
+
+**Vue Test Utils 是 Vue 运行时和测试断言之间的适配层。**它通过 mount 创建 app、容器和 wrapper，再把组件实例、DOM、事件和异步更新暴露给测试。
+
+## mount 流程
+
+```text
+mount(component, options)
+  → create Vue app
+  → apply global plugins / provide / mocks
+  → create container
+  → app.mount(container)
+  → create wrapper
+```
+
+global.plugins 负责 Router、Pinia 和自定义插件，global.provide 负责注入依赖。每个测试都应创建新的 app 和 store，避免插件和响应式状态跨用例泄漏。
+
+## Wrapper
+
+wrapper 提供 find、get、findComponent、props、emitted、trigger、setValue、html 和 unmount。它既能访问 DOM，也能访问组件实例。测试应优先使用 DOM 和用户行为，只有需要验证组件契约时才读取 props 或 emitted。
+
+## 异步更新
+
+trigger、setValue 和组件事件可能触发 Vue scheduler。测试要 await wrapper.trigger、nextTick 或 flushPromises，区分 DOM 更新完成和网络 Promise 完成。
+
+## Router 与 Pinia
+
+测试路由时使用 memory history，等待 router.isReady。测试 Pinia 时创建 createTestingPinia 或独立 Pinia，并对 action 是否真实执行做明确选择。
+
+## 源码阅读
+
+搜索 mount、createInstance、VueWrapper、DOMWrapper、flushPromises 和 cleanup。实现一个最小 mount，验证插件注入、事件触发、unmount 后 effect 清理。

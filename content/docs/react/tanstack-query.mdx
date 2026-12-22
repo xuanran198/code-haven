@@ -1,0 +1,33 @@
+
+**TanStack Query 管理的是服务端状态，不是所有 React 状态。**核心对象是 query key、缓存中的 Query、观察者 Observer 和请求生命周期。
+
+## Query key
+
+```ts
+const query = useQuery({
+  queryKey: ["projects", { page, filter }],
+  queryFn: ({ signal }) => fetchProjects({ page, filter, signal }),
+})
+```
+
+query key 必须包含决定响应结果的参数，结构要稳定、可序列化。把用户身份、筛选、分页漏在 key 外，会把不同结果错误合并。
+
+## 缓存与观察者
+
+QueryCache 保存共享数据、状态、时间戳、失败信息和重试信息。组件通过 QueryObserver 订阅一个 query 的结果。多个组件使用相同 key 时共享请求和缓存，但各自可以有不同的 select、enabled 和 stale 设置。
+
+## stale 与 garbage
+
+staleTime 决定数据何时需要重新验证，gcTime 决定没有观察者后缓存保留多久。stale 不等于立即删除，fresh 也不等于永远可信。窗口聚焦、重新连接和挂载可以触发后台 refetch。
+
+## Mutation 与失效
+
+mutation 成功后根据领域关系 invalidate 相关 key，或用返回值做精确 setQueryData。乐观更新必须保存 previous data，在失败时回滚，并处理并发 mutation 的顺序。
+
+## 取消和竞态
+
+queryFn 接收 AbortSignal，应把 signal 传给 fetch。组件卸载、key 变化和新请求可能取消旧请求。不能只在 finally 设置 loading，否则旧请求会覆盖新状态。
+
+## SSR 与持久化
+
+服务端预取后需要 dehydrate，客户端 hydrate 到同一 QueryClient。每个请求创建独立 QueryClient，不能把用户数据放在模块级单例。持久化缓存要有版本和过期策略。

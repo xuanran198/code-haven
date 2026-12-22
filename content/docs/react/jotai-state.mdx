@@ -1,0 +1,34 @@
+
+**Jotai 把状态拆成 atom 节点，把派生关系组织成依赖图。**组件读取 atom 时只订阅相关节点，适合细粒度更新和组合式状态。
+
+## Primitive 与 derived atom
+
+```ts
+const countAtom = atom(0)
+const doubledAtom = atom((get) => get(countAtom) * 2)
+const incrementAtom = atom(null, (get, set) => {
+  set(countAtom, get(countAtom) + 1)
+})
+```
+
+读 atom 通过 get 建立依赖。写 atom 可以更新一个或多个 atom，derived atom 不必复制原始值。循环依赖要在设计阶段避免。
+
+## 生命周期
+
+Provider 维护 atom 到 value 的 store。组件首次读取时挂载 atom，记录依赖和监听器，最后一个订阅者卸载后可清理。没有 Provider 时使用默认 store，测试和多实例应用应显式创建 Provider 隔离状态。
+
+## 异步 atom
+
+异步读 atom 可以返回 Promise。Suspense 负责等待，错误边界负责错误。异步 atom 需要处理参数变化、取消和旧 Promise 结果，不能让过期请求覆盖当前值。
+
+## 写入与批量
+
+写 atom 时可能触发一组依赖更新。多个 atom 的一致性依赖 store 的通知批次。把跨域业务流程封装成 write atom 或 action atom，避免组件中散落多个 set。
+
+## 适用场景
+
+Jotai 适合编辑器字段、复杂表单、局部 feature 和派生图。需要严格事件审计、时间旅行或复杂中间件生态时，要比较 Redux。服务端数据仍应交给 query cache，而不是长期存进 atom。
+
+## 排错
+
+打印 atom 标识、读取链和写入链。检查同名 atom 是否在模块热更新中被重复创建，Provider 是否覆盖了预期范围，派生 atom 是否在读取时产生副作用。

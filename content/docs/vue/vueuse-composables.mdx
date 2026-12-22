@@ -1,0 +1,28 @@
+
+**VueUse 的价值在于把浏览器副作用封装成可组合、可清理、可 SSR 判断的函数。**学习时重点看输入类型、返回的 refs、生命周期和停止机制。
+
+## useEventListener
+
+```ts
+const stop = useEventListener(window, "resize", () => {
+  width.value = window.innerWidth
+})
+```
+
+事件监听应在当前 effect scope 中注册，组件卸载时自动清理，也应返回 stop 供手动停止。目标可以是 ref，目标变化时需要重新绑定。
+
+## useStorage
+
+存储 composable 要处理序列化、默认值、跨标签页变化、写入失败和 schema 迁移。不要把 token、密码等敏感信息无条件写入 localStorage。SSR 环境下应延迟访问 window 和 storage。
+
+## useFetch
+
+请求组合函数需要暴露 data、error、status、isFetching 和 abort。URL 或参数变化时取消旧请求，使用 requestId 防止旧结果覆盖新结果。组件 scope 销毁时停止请求和 watcher。
+
+## SSR 分支
+
+浏览器 API 使用前判断当前环境。服务端返回稳定的初始值，客户端挂载后再读取窗口、媒体查询和存储。否则首个 hydration render 会与服务端 HTML 不一致。
+
+## 组合规则
+
+composable 不要偷偷创建全局 singleton，除非文档明确说明。输入可以接受 ref、getter 或普通值，内部用 toValue 统一读取。返回值保持 ref 形态，避免调用方失去响应式。

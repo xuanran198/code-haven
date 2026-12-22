@@ -1,0 +1,32 @@
+
+**Vue Query 的核心包管理 QueryCache 和 QueryObserver，Vue 适配层把 observer result 转成响应式 refs。**缓存逻辑与 UI 框架解耦是它可复用的原因。
+
+## QueryClient 与 QueryCache
+
+QueryClient 持有默认 options、QueryCache 和 MutationCache。query key 经 hash 后定位 Query。Query 保存 data、error、status、fetch 状态、时间戳、失效标记和 observer 集合。
+
+## Observer 流程
+
+```text
+useQuery options
+  → computed options
+  → QueryObserver.setOptions
+  → get optimistic result
+  → subscribe observer
+  → update refs on result
+  → unsubscribe on scope dispose
+```
+
+Vue 适配层要让 reactive queryKey 和 enabled 变化重新设置 options。结果更新时只触发读取了对应 ref 的组件。
+
+## 失效与 refetch
+
+invalidateQueries 标记匹配 Query 失效，有活跃 observer 时可以后台 refetch。窗口聚焦、网络恢复和手动 refetch 走同一 Query fetch 状态。失败重试要受 retry、取消和错误边界约束。
+
+## SSR
+
+服务端预取 Query 后 dehydrate，HTML 或脚本携带可序列化状态，客户端 hydrate 到请求级 QueryClient。不能跨请求共享 QueryClient 或缓存用户数据。
+
+## 阅读练习
+
+追踪 QueryObserver.setOptions、onSubscribe、updateResult、notifyManager 和 Vue scope cleanup。写一个动态 queryKey，验证 key 变化会取消旧请求并显示新数据。

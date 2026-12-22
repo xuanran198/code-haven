@@ -1,0 +1,30 @@
+
+React 生态题要先区分客户端状态、服务端状态、路由状态和表单状态，再解释工具内部的订阅模型。
+
+<Question id="q-react-eco-redux-zustand" related="react/redux-and-redux-toolkit" title="Redux 和 Zustand 的核心差异是什么？" hot>
+Redux 以 action、reducer、middleware 和单一 store 建模事件流，适合需要审计、回放和团队约束的复杂业务。Zustand 是外部 store 加 selector 订阅，API 更小，适合轻量共享状态。两者都要处理 selector 稳定性、SSR 请求隔离和异步竞态。
+</Question>
+
+<Question id="q-react-eco-jotai" related="react/jotai-state" title="Jotai 的 atom 和 Redux 的 slice 有什么不同？">
+slice 按领域组织 reducer 和状态树，更新经过 action 事件。atom 是状态图节点，派生 atom 通过读取建立依赖，组件按 atom 订阅。Jotai 更细粒度，Redux 更强调事件流和统一状态入口，不能只按代码量比较。
+</Question>
+
+<Question id="q-react-eco-query" related="react/tanstack-query" title="为什么 TanStack Query 不应该被当成 Redux 的替代品？">
+TanStack Query 管理服务器拥有的异步数据、缓存、失效、observer 和后台刷新。Redux 管理客户端事件和本地业务状态。两者可以组合，Redux 保存筛选意图或 UI 状态，Query 保存请求结果，避免复制同一份服务器数据。
+</Question>
+
+<Question id="q-react-eco-router" related="react/react-router" title="React Router 的 loader 与组件内 useEffect 请求有什么区别？">
+loader 属于路由数据生命周期，导航时可以统一加载、取消、重验证和错误边界。组件内 effect 只知道组件自身挂载，容易出现瀑布请求、竞态和离开页面后仍更新。非路由级数据仍可由 query cache 管理。
+</Question>
+
+<Question id="q-react-eco-form" related="react/react-hook-form" title="React Hook Form 为什么能减少表单重渲染？">
+它把输入值和字段 registry 放在外部控制器，输入通常是非受控的。组件通过 useWatch 或 useFormState 订阅特定字段和状态，proxy formState 还会记录读取过的属性。订阅越宽，重渲染越多。
+</Question>
+
+<Question id="q-react-eco-source" related="react/source-zustand" title="外部 store 接入 React 时为什么推荐 useSyncExternalStore？">
+React 可能并发读取、重复 render 或放弃一次 render。useSyncExternalStore 规定 subscribe、getSnapshot 和 server snapshot，让 React 能判断快照是否稳定并避免 tearing。直接在 render 中读取可变全局对象无法提供这个契约。
+</Question>
+
+<Question id="q-react-eco-optimistic" related="react/source-tanstack-query" title="乐观更新如何避免旧请求覆盖新状态？">
+先保存当前缓存快照，再立即写入乐观结果。提交 mutation 时使用 AbortSignal 或 requestId 标记当前请求，失败只回滚仍对应的快照，成功用服务器结果或失效重新获取。finally 不能无条件覆盖当前 loading 和 data。
+</Question>

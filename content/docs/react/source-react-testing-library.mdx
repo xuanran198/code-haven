@@ -1,0 +1,22 @@
+
+**React Testing Library 源码不是一个渲染器，而是 DOM Testing Library、React act 适配和用户事件的组合。**它把底层实现封装成用户视角的查询和等待。
+
+## render
+
+render 创建容器、调用 ReactDOM root、包装可选 wrapper，并记录 rerender、unmount 和 container。测试结束时 cleanup 移除容器，避免监听器和 React root 留在文档中。
+
+## 查询
+
+getBy、queryBy 和 findBy 共享 matcher，但失败行为不同。getBy 立即抛错，queryBy 返回 null，findBy 在 waitFor 中重试。查询应基于可访问角色和名称，而不是 DOM class。
+
+## waitFor
+
+waitFor 先立即执行回调，失败后根据 interval 或 MutationObserver 重试，直到 timeout。回调必须在条件不满足时抛错，否则它会被认为成功。异步 user-event 需要 await，避免断言跑在事件完成之前。
+
+## act 适配
+
+React 更新需要在 act 边界内完成。RTL 把 render、fireEvent 和部分异步等待包入 act，但测试代码仍需等待 Promise、定时器和用户事件。未处理的 act warning 通常说明测试没有等待真实更新。
+
+## 练习
+
+实现一个简化 render、getByRole 和 waitFor，分别验证容器生命周期、查询失败信息和 MutationObserver 触发的重试。

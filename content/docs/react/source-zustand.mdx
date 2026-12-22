@@ -1,0 +1,30 @@
+
+**Zustand 源码的核心是 vanilla store 加 React 订阅适配。**先读 createStore，再读 selector、equality 和 middleware 包装，不要从 React hook 入口跳过外部 store。
+
+## vanilla store
+
+```text
+state
+listeners: Set
+setState(partial, replace)
+getState()
+subscribe(listener)
+```
+
+setState 计算 next state，按 replace 选项替换或合并，再比较引用。状态变化后遍历 listeners。subscribe 返回移除函数，重复订阅和卸载清理是关键边界。
+
+## React 适配
+
+React hook 通过 useSyncExternalStore 提供 subscribe、getSnapshot 和可选的 server snapshot。selector 把完整 state 转换为组件所需值，equalityFn 决定是否需要重渲染。
+
+## 中间件包装
+
+persist、devtools、immer 和 subscribeWithSelector 都是对 set、get 或 subscribe 的包装。源码阅读要关注包装顺序：先 persist 再 immer 与先 immer 再 persist 可能得到不同的序列化和更新行为。
+
+## 并发安全
+
+getSnapshot 必须在状态不变时返回相同引用，否则 React 会反复读取并重渲染。外部 store 不能在 render 期间偷偷修改状态。SSR 需要 server snapshot 和请求级 store，避免服务器共享用户状态。
+
+## 练习
+
+实现 createStore、subscribeWithSelector 和一个 useStore hook。加入 selector 返回新对象的 shallow equality，再用 Strict Mode 验证订阅清理是否成对执行。

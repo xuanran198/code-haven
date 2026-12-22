@@ -1,0 +1,26 @@
+
+Vue 生态题要同时说明响应式、工具实例和请求/路由生命周期。
+
+<Question id="q-vue-eco-pinia" related="vue/source-pinia" title="Pinia 与直接使用 reactive 对象有什么区别？" hot>
+reactive 对象只提供响应式读写。Pinia 额外提供 store 身份、state/getters/actions 约定、插件、订阅、Devtools 集成、SSR 序列化和跨组件复用。简单局部状态不需要 Pinia，跨 feature 的业务状态才需要明确 store 边界。
+</Question>
+
+<Question id="q-vue-eco-router" related="vue/source-vue-router" title="Vue Router 的导航守卫执行顺序为什么重要？">
+守卫可能取消、重定向或异步等待。离开守卫、全局守卫、路由守卫、异步组件解析和 beforeResolve 的顺序决定了旧页面是否仍可访问、新页面数据是否开始请求，以及失败如何回滚。回答要区分导航失败类型。
+</Question>
+
+<Question id="q-vue-eco-query" related="vue/vue-query-state" title="Vue Query 和 Pinia 如何分工？">
+Pinia 保存客户端业务状态和用户意图，Vue Query 保存服务端数据、缓存、失效、重试和后台刷新。不要把同一份 API 列表复制到 Pinia，否则需要手动同步 loading、error、过期和 mutation 结果。
+</Question>
+
+<Question id="q-vue-eco-vueuse" related="vue/source-vueuse" title="组合式函数如何保证组件卸载后没有副作用？">
+监听器、watch、定时器和请求要注册到当前 effect scope，使用 onScopeDispose 清理，或者返回 stop/abort 给调用方。脱离组件 scope 使用时必须显式管理生命周期，不能依赖全局变量。
+</Question>
+
+<Question id="q-vue-eco-ssr" related="vue/source-pinia" title="Pinia 在 SSR 中为什么要每请求创建实例？">
+模块级 singleton 会让不同请求共享 state，造成用户数据串线。服务端为每个请求创建 Pinia，执行应用并序列化公开状态，客户端用相同初始值 hydrate。插件和持久化也要遵守请求边界。
+</Question>
+
+<Question id="q-vue-eco-testing" related="vue/source-vue-test-utils" title="Vue 组件测试中什么时候使用 wrapper.vm？">
+优先测试文本、角色、属性、用户事件和 emitted payload。wrapper.vm 会绑定实现细节，只有验证稳定的组件公开实例契约、暴露方法或复杂测试适配时使用。测试内部私有变量会让重构产生无价值失败。
+</Question>

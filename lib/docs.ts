@@ -484,6 +484,57 @@ export const techs: Tech[] = [
         ],
       },
       {
+        title: "React 生态与状态管理",
+        level: "advanced",
+        items: [
+          {
+            slug: "react-ecosystem-map",
+            title: "React 生态与状态管理地图",
+            description: "区分 UI 状态、客户端状态、服务端缓存、URL 状态和表单状态，建立 Redux、Zustand、Jotai、TanStack Query 等工具的选型边界。",
+          },
+          {
+            slug: "redux-and-redux-toolkit",
+            title: "Redux 与 Redux Toolkit",
+            description: "Store、reducer、action、middleware、Immer、slice、RTK Query 和大型应用状态分层。",
+          },
+          {
+            slug: "zustand-state",
+            title: "Zustand 状态管理",
+            description: "基于外部 store 的 selector、订阅、浅比较、中间件、持久化和 React 并发安全边界。",
+          },
+          {
+            slug: "jotai-state",
+            title: "Jotai 原子状态",
+            description: "atom、派生 atom、异步 atom、依赖图、Provider 隔离和组件级订阅粒度。",
+          },
+          {
+            slug: "tanstack-query",
+            title: "TanStack Query 服务端状态",
+            description: "Query、Mutation、缓存键、失效、observer、后台刷新、乐观更新和请求竞态。",
+          },
+          {
+            slug: "react-router",
+            title: "React Router 与数据路由",
+            description: "路由匹配、loader、action、navigation state、嵌套数据、错误边界和懒加载。",
+          },
+          {
+            slug: "react-hook-form",
+            title: "React Hook Form 表单状态",
+            description: "非受控输入、注册、字段订阅、校验 resolver、Field Array 和表单性能。",
+          },
+          {
+            slug: "mobx-react",
+            title: "MobX 与 React 集成",
+            description: "observable、action、computed、reaction、自动追踪和 observer 组件更新边界。",
+          },
+          {
+            slug: "react-testing-library",
+            title: "React Testing Library 实践",
+            description: "用户行为查询、act、异步等待、Provider 包装、Mock 边界和可维护组件测试。",
+          },
+        ],
+      },
+      {
         title: "源码原理",
         kind: "source",
         level: "advanced",
@@ -578,6 +629,46 @@ export const techs: Tech[] = [
             title: "手写 Mini React：从 element 到 Hooks",
             description: "分阶段实现 createElement、Fiber、协调、commit、useState 和调度器。",
           },
+          {
+            slug: "source-redux",
+            title: "Redux 源码：Store、Dispatch 与 Middleware",
+            description: "createStore、订阅快照、dispatch 约束、中间件组合和 reducer 替换的实现链路。",
+          },
+          {
+            slug: "source-zustand",
+            title: "Zustand 源码：外部 Store 与 React 订阅",
+            description: "createStore、监听器、selector、useSyncExternalStore 和中间件包装的调用链。",
+          },
+          {
+            slug: "source-jotai",
+            title: "Jotai 源码：Atom 依赖图与异步状态",
+            description: "atom 状态节点、依赖传播、挂载卸载、读写函数和 Promise 状态的实现模型。",
+          },
+          {
+            slug: "source-tanstack-query",
+            title: "TanStack Query 源码：QueryCache 与 Observer",
+            description: "Query、QueryCache、QueryObserver、notifyManager、失效和后台重新获取。",
+          },
+          {
+            slug: "source-react-router",
+            title: "React Router 源码：匹配器与数据路由",
+            description: "路由树展开、分支排名、匹配参数、loader/action 调度和导航状态更新。",
+          },
+          {
+            slug: "source-react-hook-form",
+            title: "React Hook Form 源码：字段注册与订阅",
+            description: "字段 registry、表单控制器、Subject 通知、proxy formState 和校验触发。",
+          },
+          {
+            slug: "source-mobx-react",
+            title: "MobX React 源码：Reaction 与 observer",
+            description: "可观察对象、Reaction 追踪、组件渲染订阅和批量更新的集成边界。",
+          },
+          {
+            slug: "source-react-testing-library",
+            title: "React Testing Library 源码：查询与 act",
+            description: "DOM 查询优先级、waitFor 重试、act 封装和测试库如何保持用户行为边界。",
+          },
         ],
       },
       {
@@ -618,6 +709,11 @@ export const techs: Tech[] = [
             slug: "interview-react-output",
             title: "React 看代码说输出",
             description: "state 快照、批量更新、effect 顺序、闭包和 key 导致的状态变化题。",
+          },
+          {
+            slug: "interview-react-ecosystem",
+            title: "React 生态与状态管理面试题",
+            description: "Redux、Zustand、Jotai、TanStack Query、React Router、React Hook Form 和外部 store 高频题。",
           },
         ],
       },
@@ -758,6 +854,21 @@ export const techs: Tech[] = [
             title: "SSR 与 Hydration",
             description: "服务端渲染、客户端接管、状态序列化、跨请求隔离、随机数据和 hydration 不一致排查。",
           },
+          {
+            slug: "vue-ecosystem-map",
+            title: "Vue 生态与状态管理地图",
+            description: "梳理 Pinia、Vue Router、VueUse、Vue Query、组件测试和 SSR 工具的职责边界。",
+          },
+          {
+            slug: "vue-query-state",
+            title: "Vue Query 服务端状态",
+            description: "查询缓存、queryKey、observer、失效、预取、乐观更新和 Vue 响应式适配。",
+          },
+          {
+            slug: "vueuse-composables",
+            title: "VueUse Composables 工具体系",
+            description: "从 useEventListener、useStorage、useFetch 到生命周期清理和 SSR 安全。",
+          },
         ],
       },
       {
@@ -815,6 +926,31 @@ export const techs: Tech[] = [
             title: "SSR Renderer 与 Hydration 源码",
             description: "服务端 VNode 序列化、流式输出、客户端节点匹配、事件绑定和不一致恢复。",
           },
+          {
+            slug: "source-pinia",
+            title: "Pinia 源码：Store、EffectScope 与插件",
+            description: "defineStore、state、getters、actions、$patch、订阅、插件和 SSR 隔离的实现链路。",
+          },
+          {
+            slug: "source-vue-router",
+            title: "Vue Router 源码：Matcher、History 与导航",
+            description: "路由记录树、路径排名、history 抽象、导航队列、守卫执行和异步组件解析。",
+          },
+          {
+            slug: "source-vueuse",
+            title: "VueUse 源码：Composable 设计与清理",
+            description: "组合式函数的输入规范、事件监听、可暂停控制、作用域清理和 SSR 分支。",
+          },
+          {
+            slug: "source-vue-query",
+            title: "Vue Query 源码：QueryObserver 与响应式绑定",
+            description: "查询缓存、observer 通知、ref 参数适配、失效和组件卸载清理。",
+          },
+          {
+            slug: "source-vue-test-utils",
+            title: "Vue Test Utils 源码：挂载器与 Wrapper",
+            description: "mount、虚拟 DOM 容器、组件 wrapper、事件触发和异步更新的测试适配层。",
+          },
         ],
       },
       {
@@ -845,6 +981,11 @@ export const techs: Tech[] = [
             slug: "interview-vue-coding",
             title: "Vue 手写与实战场景题",
             description: "手写迷你响应式、useFetch、表格筛选、跨层状态和组件设计的实现题。",
+          },
+          {
+            slug: "interview-vue-ecosystem",
+            title: "Vue 生态与状态管理面试题",
+            description: "Pinia、Vue Router、VueUse、Vue Query、组件测试和 SSR 状态隔离的高频题。",
           },
         ],
       },
