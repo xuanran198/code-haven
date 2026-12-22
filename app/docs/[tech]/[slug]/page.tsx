@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, CalendarDays, ChevronRight } from "lucide-react";
 
 import { HashScroller } from "@/components/docs/hash-scroller";
+import { DocLearningPanel } from "@/components/docs/doc-learning-panel";
 import { LevelBadge } from "@/components/docs/level-badge";
 import { Toc } from "@/components/docs/toc";
 import { type DocEntry, allDocs, getAdjacentDocs, getDoc } from "@/lib/docs";
@@ -78,6 +79,8 @@ async function DocContent({ params }: { params: PageProps<"/docs/[tech]/[slug]">
           {doc.title}
         </h1>
         <p className="mt-3 text-lg text-muted-foreground">{doc.description}</p>
+
+        <DocLearningPanel doc={doc} />
 
         <div className="mt-5 xl:hidden">
           <Toc key={doc.key} articleId={articleId} compact />

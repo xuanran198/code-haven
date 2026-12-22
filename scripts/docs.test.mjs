@@ -8,6 +8,7 @@ import { createHash } from "node:crypto";
 import { allDocs, getDoc, getAdjacentDocs, getTechsByCategory, techForPath } from "../lib/docs.ts";
 import { searchIndex, tokenize } from "../lib/search.ts";
 import { docDates } from "./doc-dates.mjs";
+import docsMeta from "../lib/generated/docs-meta.json" with { type: "json" };
 
 const index = JSON.parse(readFileSync(new URL("../public/search-index.json", import.meta.url)));
 const first = (q, scope) => searchIndex(index, tokenize(q), scope)[0]?.items[0]?.href;
@@ -41,6 +42,19 @@ test("面试题搜索结果定位到原文中的对应题目", () => {
     assert.ok(q.id.startsWith(q.href + "#q-"));
     assert.equal(getDoc(q.href.slice("/docs/".length)).kind, "interview");
     assert.equal(first(q.heading), q.id, q.heading);
+  }
+});
+
+test("每篇文章都有可展示的知识点统计和有效关联文章", () => {
+  for (const doc of allDocs) {
+    const content = docsMeta[doc.key]?.content;
+    assert.ok(content, doc.key);
+    assert.ok(content.wordCount > 0, doc.key);
+    assert.ok(content.readingMinutes >= 1, doc.key);
+    assert.ok(content.headings.length > 0, doc.key);
+    for (const related of content.related) {
+      assert.ok(getDoc(related), `${doc.key} -> ${related}`);
+    }
   }
 });
 

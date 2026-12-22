@@ -25,6 +25,17 @@ function textOf(node) {
   return toString(node).replace(/\s+/g, " ").trim();
 }
 
+function countWords(text) {
+  const cjk = text.match(/[\u3400-\u9fff]/g)?.length ?? 0;
+  const latin = text.match(/[A-Za-z0-9]+/g)?.length ?? 0;
+  return cjk + latin;
+}
+
+function walk(node, visit) {
+  visit(node);
+  node.children?.forEach((child) => walk(child, visit));
+}
+
 function collectLinks(node, doc, links) {
   if (node.type === "link" && (node.url.startsWith("/docs/") || node.url.startsWith("#"))) {
     const href = node.url.startsWith("#") ? doc.href + node.url : node.url;
@@ -48,7 +59,36 @@ async function build() {
     const tree = processor.parse(source);
     collectLinks(tree, doc, links);
     const lastUpdated = dates.lastUpdated(key, source);
-    meta[key] = { lastUpdated };
+    const headings = [];
+    const related = new Set();
+    let codeBlockCount = 0;
+    let tableCount = 0;
+    let questionCount = 0;
+
+    walk(tree, (node) => {
+      if (node.type === "code") codeBlockCount += 1;
+      if (node.type === "table") tableCount += 1;
+      if (node.type === "mdxJsxFlowElement" && node.name === "Question") {
+        questionCount += 1;
+        const attributes = Object.fromEntries(
+          node.attributes.map((attribute) => [attribute.name, attribute.value ?? true])
+        );
+        if (typeof attributes.related === "string") related.add(attributes.related);
+      }
+    });
+
+    meta[key] = {
+      lastUpdated,
+      content: {
+        headings,
+        related: [],
+        wordCount: countWords(textOf(tree)),
+        readingMinutes: 1,
+        codeBlockCount,
+        tableCount,
+        questionCount,
+      },
+    };
 
     function entry(level, heading, anchor, text) {
       const url = anchor ? `${href}#${anchor}` : href;
@@ -67,6 +107,7 @@ async function build() {
         text,
       };
       entries.push(item);
+      if (level >= 2) headings.push({ id: anchor, text: heading, level });
       return item;
     }
 
@@ -96,6 +137,13 @@ async function build() {
         if (text) part.text = [part.text, text].filter(Boolean).join(" ");
       }
     }
+
+    meta[key].content.headings = headings;
+    meta[key].content.related = [...related];
+    meta[key].content.readingMinutes = Math.max(
+      1,
+      Math.ceil(meta[key].content.wordCount / 320)
+    );
   }
   for (const file of readdirSync(contentDir, { recursive: true })) {
     if (file.endsWith(".mdx") && !getDoc(file.split(path.sep).join("/").slice(0, -4))) {

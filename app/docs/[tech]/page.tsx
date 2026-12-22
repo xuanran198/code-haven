@@ -6,8 +6,10 @@ import { ChevronRight } from "lucide-react";
 
 import { HashScroller } from "@/components/docs/hash-scroller";
 import { LevelBadge } from "@/components/docs/level-badge";
+import { TechLearningOverview } from "@/components/docs/tech-learning-overview";
 import { TechBadge } from "@/components/docs/tech-badge";
 import { countDocs, docKey, getCategory, getLevelGroups, getTech, levels, techs } from "@/lib/docs";
+import { getDocContentMeta } from "@/lib/docs-meta";
 
 export const dynamicParams = false;
 
@@ -98,6 +100,8 @@ async function TechContent({ params }: { params: PageProps<"/docs/[tech]">["para
         <p className="text-lg text-muted-foreground">{tech.description}</p>
       </div>
 
+      <TechLearningOverview tech={tech} />
+
       <HashScroller key={slug} />
       {tech.sections.length > 1 && (
         <nav aria-label="分组直达" className="flex flex-wrap gap-2 text-sm">
@@ -141,19 +145,26 @@ async function TechContent({ params }: { params: PageProps<"/docs/[tech]">["para
                 <ChevronRight className="ml-auto size-4 transition-transform group-open:rotate-90" />
               </summary>
               <div className="mt-2 grid gap-x-6 sm:grid-cols-2">
-                {section.items.map((doc) => (
-                  <Link
-                    key={doc.slug}
-                    href={`/docs/${docKey(tech, section, doc)}`}
-                    prefetch={false}
-                    className="flex flex-col gap-1 rounded-lg px-2 py-3 hover:bg-muted/60"
-                  >
-                    <span className="font-medium">{doc.title}</span>
-                    <span className="line-clamp-2 text-sm text-muted-foreground">
-                      {doc.description}
-                    </span>
-                  </Link>
-                ))}
+                {section.items.map((doc) => {
+                  const key = docKey(tech, section, doc);
+                  const content = getDocContentMeta(key);
+                  return (
+                    <Link
+                      key={doc.slug}
+                      href={`/docs/${key}`}
+                      prefetch={false}
+                      className="flex flex-col gap-1 rounded-lg px-2 py-3 hover:bg-muted/60"
+                    >
+                      <span className="font-medium">{doc.title}</span>
+                      <span className="line-clamp-2 text-sm text-muted-foreground">
+                        {doc.description}
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {content.headings.length} 个知识点 · 约 {content.readingMinutes} 分钟
+                      </span>
+                    </Link>
+                  );
+                })}
               </div>
             </details>
           ))}

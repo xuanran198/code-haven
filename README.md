@@ -19,6 +19,7 @@ pnpm dev
 
 - `lib/docs.ts` 维护方向、主题和分组。`level` 表示难度，`kind` 区分源码和面试题集。调整归属时保留 `sourceTech` 可沿用已有文章路径。
 - 面试题的 `id` 和 `related` 写在 MDX 中，示例见 [异步和事件循环](content/docs/javascript/interview-async.mdx)。
+- 文章页会在构建时从 MDX 自动生成章节知识点、预计阅读时长、代码块、表格和面试题统计，并展示学习路线与关联阅读，无需额外维护一份文章元数据。
 - `pnpm test` 检查目录、关联文章、题目锚点、全文搜索排序和日期回退。`pnpm lint` 检查代码。
 - 修改 MDX 后在完整仓库执行 `pnpm docs:dates`，将生成的 `content/last-updated.json` 随正文提交。完整历史下优先用 Git 提交时间，未提交的本地改动用修改时间。浅克隆或缺少 Git 时，只使用内容指纹匹配的记录，无法确认的日期会隐藏。
 
