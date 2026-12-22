@@ -619,7 +619,7 @@ export const techs: Tech[] = [
   {
     slug: "javascript",
     title: "JavaScript",
-    description: "语法、原型、异步、引擎与运行时。",
+    description: "语法、原型、异步、引擎运行时、源码解析和面试题。",
     category: "language",
     badge: "JS",
     color: "bg-yellow-400 text-neutral-900",
@@ -811,7 +811,8 @@ export const techs: Tech[] = [
         ],
       },
       {
-        title: "引擎与运行时",
+        title: "源码解析",
+        kind: "source",
         level: "advanced",
         items: [
           {
@@ -918,6 +919,11 @@ export const techs: Tech[] = [
             slug: "interview-core",
             title: "作用域、闭包、this 和原型",
             description: "核心概念和看代码说输出题，以及模块和错误处理。",
+          },
+          {
+            slug: "interview-source",
+            title: "引擎、模块和运行时源码题",
+            description: "V8 执行流水线、垃圾回收、Promise 解析、ES Module 链接和 Node.js 事件循环。",
           },
           {
             slug: "interview-async",

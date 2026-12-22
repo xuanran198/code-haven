@@ -1,0 +1,88 @@
+**源码题要把“调用入口、状态变化、队列或数据结构、最终结果”说完整。**不要只背 V8 名词，先讲执行流程，再说明某个优化或状态为什么会被触发。
+
+## V8 执行流水线
+
+<Question id="q-v8-pipeline" related="javascript/v8-engine" title="一段 JavaScript 代码在 V8 里大致怎么执行？" hot>
+源码先经过词法和语法分析，函数可能先做懒解析。需要执行时，Ignition 生成并执行字节码，同时把调用时观察到的类型和对象形状记录进反馈向量。热点代码会经过 Sparkplug、Maglev 或 TurboFan 的分层编译，生成更快的机器码。类型假设失效时，V8 会反优化回到字节码路径，再根据新的反馈重新优化。
+</Question>
+
+<Question id="q-lazy-bytecode" related="javascript/v8-engine" title="为什么 V8 不一开始就把所有函数编译成机器码？">
+页面里的很多函数可能永远不会被调用，全部编译会增加启动时间、内存和编译线程的压力。V8 通常先用预解析检查语法并记录外层变量，真正调用时才完整解析并生成字节码。短时间运行的代码留在解释器里更划算，只有持续变热的代码才值得付出优化编译成本。
+</Question>
+
+<Question id="q-hidden-class" related="javascript/v8-engine" title="隐藏类和内联缓存为什么能加快对象属性访问？" hot>
+V8 用隐藏类记录对象的属性布局，属性名和偏移稳定时，读取 `user.name` 可以直接按偏移取值。内联缓存会记住这个访问位置见过的隐藏类和属性位置。只见过一种形状是单态，少量形状是多态，形状过多后会退回通用查找。因此构造对象时按相同顺序初始化属性，通常比运行中随意增删属性更稳定。
+</Question>
+
+<Question id="q-deopt" related="javascript/v8-engine" title="什么情况下会发生反优化？反优化一定说明代码有问题吗？">
+优化代码会把反馈当成假设，例如一个加法位置一直只接收小整数。之后传入字符串、不同对象形状或改变原型，假设失效时就必须退出优化机器码，回到能处理更多情况的字节码路径。偶尔反优化是动态语言的正常成本，持续在多种类型之间切换才会让优化和反优化反复发生，应该用真实性能分析确认热点后再调整代码。
+</Question>
+
+## 垃圾回收
+
+<Question id="q-gc-generations" related="javascript/memory-and-gc" title="V8 为什么要分新生代和老生代？">
+对象大多在创建后很快失效，少数对象会长期存活，这叫分代假说。新生代空间小，回收时把存活对象复制到另一半区域，成本主要取决于存活对象。多次回收仍存活的对象晋升到老生代，老生代使用标记、清除和整理，避免复制大量长期对象。这样可以用频繁的短暂停顿处理大多数短命对象。
+</Question>
+
+<Question id="q-write-barrier" related="javascript/memory-and-gc" title="写屏障解决什么问题？">
+垃圾回收期间给对象写入引用会改变回收器看到的图。老生代对象指向新生代对象时，写屏障把这条跨代引用记入记忆集，让新生代回收不必扫描整个老生代。并发或增量标记时，如果黑对象又指向白对象，写屏障还要把白对象重新标灰，避免对象已经不可达的错误判断。
+</Question>
+
+## Promise 和异步运行时
+
+<Question id="q-promise-resolve" related="javascript/promise" title="Promise 的 resolve 为什么不等于立刻 fulfilled？" hot>
+`resolve(value)` 先执行 Promise Resolution Procedure。普通值会让状态变成 fulfilled，但如果 `value` 是当前 Promise 本身要 reject，如果是 thenable 就要读取它的 `then`，并通过一次性保护保证对方只决定一次，随后递归跟随它的最终状态。也就是说，resolve 负责“采用一个结果”，fulfilled 是整个解析过程结束后的最终状态。
+</Question>
+
+<Question id="q-promise-reaction" related="javascript/handwritten-promise" title="then 为什么必须返回新的 Promise？">
+每次 `then` 都会创建一个新的 Promise，并把前一个 Promise 的处理函数包装成 reaction。前一个 Promise settle 后，运行时把 reaction 放进 Job Queue，回调的返回值会 resolve 新 Promise，回调抛出的错误会 reject 新 Promise。这样链式调用才能把值或错误继续传给下一个 `then`，也能让同一个 Promise 注册多条彼此独立的链。
+</Question>
+
+<Question id="q-thenable" related="javascript/handwritten-promise" title="为什么 Promise 要特别处理 thenable？">
+JavaScript 允许任何对象通过一个名为 `then` 的方法表现得像 Promise。解析时必须先安全读取 `then`，读取或调用过程抛错就 reject，并用 `called` 标记防止 thenable 同时调用 resolve 和 reject。这个过程让原生 Promise 可以和不同库实现的 Promise 互操作，也是手写 Promise 最容易遗漏的边界。
+</Question>
+
+## ES Module 加载
+
+<Question id="q-module-linking" related="javascript/module-loading" title="ES Module 的构建、链接和执行分别做什么？" hot>
+构建阶段从入口解析模块地址并递归建立依赖图。链接阶段为每个模块创建环境，解析导入导出关系，把导入绑定连接到导出位置。执行阶段按依赖优先、深度优先的顺序运行顶层代码，每个模块地址通常只执行一次。导入方拿到的是实时绑定，所以导出方修改变量后，导入方读取到的值也会更新。
+</Question>
+
+<Question id="q-module-cycle" related="javascript/module-loading" title="ES Module 循环依赖为什么有时能工作，有时会抛 TDZ 错误？">
+循环依赖建立的是一组互相连接的绑定，并不会简单复制一个当前值。模块执行时，如果顶层代码读取了还没初始化的 `let`、`const` 或 `class` 导出，就会触发暂时性死区并抛出 `ReferenceError`。如果循环中的访问被放进函数，等所有模块执行完成后再调用，就可能正常工作。处理循环依赖时应拆出公共模块，减少顶层读取。
+</Question>
+
+## Node.js 运行时
+
+<Question id="q-node-phases" related="javascript/node-event-loop" title="Node.js 事件循环的六个阶段分别做什么？">
+一轮循环依次经过 timers、pending callbacks、idle/prepare、poll、check 和 close callbacks。定时器在 timers 阶段处理，文件和网络 I/O 回调大多在 poll，`setImmediate` 在 check，连接关闭回调在 close callbacks。poll 没有可处理的 I/O 时可能等待，或者进入下一阶段。说题时还要补充，文件、DNS、加密和压缩等工作可能交给 libuv 线程池。
+</Question>
+
+<Question id="q-nexttick-microtask" related="javascript/node-event-loop" title="process.nextTick 和 Promise 微任务谁先执行？">
+在 CommonJS 的典型回调中，当前回调返回后 Node 会先清空 `process.nextTick` 队列，再清空 Promise 和 `queueMicrotask` 队列，然后才进入下一阶段。`nextTick` 递归添加自己会一直占住这次清空过程，让 I/O 饥饿。ES Module 顶层执行本身有额外的异步边界，所以不要脱离模块类型和具体位置死背一条输出顺序。
+</Question>
+
+## ECMAScript 对象模型
+
+<Question id="q-execution-context" related="javascript/execution-context" title="执行上下文、环境记录和调用栈是什么关系？">
+执行上下文保存一段代码执行所需的状态，包括词法环境、变量环境、私有环境和当前函数相关信息。环境记录负责把标识符映射到绑定，并通过外部环境引用组成作用域链。调用函数时创建新的函数执行上下文并压入调用栈，返回后弹出，但被闭包引用的环境记录仍可以继续存活。
+</Question>
+
+<Question id="q-proxy-invariants" related="javascript/proxy-and-reflect" title="Proxy 为什么不能随意伪造所有对象操作？">
+Proxy 的拦截器必须遵守目标对象的不可配置属性、不可写数据属性和不可扩展状态等不变量。例如目标上有不可配置且不可写的数据属性时，`get` 不能返回另一个值，目标不可扩展时 `ownKeys` 不能凭空增加键。Reflect 方法提供默认的目标操作语义，通常在拦截器里先调用 Reflect，再按需增加响应式或校验逻辑。
+</Question>
+
+## 源码题答题顺序
+
+1. 先指出入口，比如函数调用、Promise resolve、模块加载或一次 I/O 回调。
+2. 再说明关键状态，比如执行上下文、Promise 状态、模块绑定、隐藏类或 GC 代际。
+3. 接着讲队列、调用栈、依赖图或回收阶段如何推进。
+4. 最后补充边界条件，例如 thenable、循环依赖、反优化、`nextTick` 饥饿和 Proxy 不变量。
+
+| 题目类型 | 先画什么 |
+| --- | --- |
+| V8 执行 | 源码 → 字节码 → 反馈 → 优化/反优化 |
+| Promise | resolve → thenable → reaction job → 新 Promise |
+| ES Module | 依赖图 → 链接绑定 → 依赖优先执行 |
+| Node 事件循环 | 当前回调 → nextTick → 微任务 → 阶段推进 |
+| 垃圾回收 | GC 根 → 可达对象 → 代际回收 → 写屏障 |
