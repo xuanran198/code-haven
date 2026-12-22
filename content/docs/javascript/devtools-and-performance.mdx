@@ -1,4 +1,4 @@
-**排查问题先定位再动手：不知道代码在哪就打断点，慢就用 Performance 面板找红三角的长任务，线上体验看 LCP、INP、CLS 三个指标。**
+**Chrome DevTools 是浏览器内置的调试、网络分析、性能分析和存储检查工具。** 排查问题时先确定现象，再选择对应面板。变量值异常看 Sources 和 Console，请求异常看 Network，页面卡顿看 Performance，内存持续增长看 Memory，缓存和 Service Worker 看 Application。
 
 | 问题 | 用什么 |
 | --- | --- |
@@ -9,6 +9,69 @@
 | 页面卡 | Performance 面板，4x 降速录制 |
 | 内存涨 | Memory 面板拍快照 |
 | 真实用户体验 | Web Vitals 上报 |
+
+## 打开 DevTools 和认识工作区
+
+常用入口如下。
+
+| 操作 | Windows / Linux | macOS |
+| --- | --- | --- |
+| 打开或关闭 DevTools | `F12` 或 `Ctrl + Shift + I` | `⌘ + ⌥ + I` |
+| 选择页面元素 | `Ctrl + Shift + C` | `⌘ + ⇧ + C` |
+| 打开命令菜单 | `Ctrl + Shift + P` | `⌘ + ⇧ + P` |
+| 刷新并保留 Network 记录 | 勾选 `Preserve log` 后刷新 | 同样操作 |
+
+打开后先确认三件事。
+
+1. DevTools 连接的是正确的页面、iframe 或 Worker。顶部目标选择器切换执行环境，Console 里可以查看当前 `top`、iframe 和 Worker 上下文。
+2. Network 的 `Preserve log`、`Disable cache` 和节流选项是否符合当前实验。`Disable cache` 只在 DevTools 打开期间生效。
+3. 当前是在普通页面、无痕窗口、手机模拟还是远程设备上调试。浏览器权限、缓存和存储范围会跟着目标页面变化。
+
+命令菜单可以搜索面板、布局、主题、截图、网络节流、传感器和实验功能。面板标签可以拖动排序，也可以切换底部停靠、右侧停靠、左侧停靠或独立窗口。
+
+## 面板总览
+
+| 面板 | 主要问题 | 常用入口 |
+| --- | --- | --- |
+| Elements | DOM 结构、CSS 样式、盒模型、事件和可访问性 | 选择元素、Styles、Computed、Event Listeners |
+| Console | JavaScript 输出、运行表达式、异常和日志 | Console API、实时表达式、上下文选择 |
+| Sources | 源码、Source Map、断点、调用栈、Snippets | Page、Overrides、Debugger、Watch |
+| Network | 请求、响应、缓存、时序、发起方和复现 | Headers、Payload、Preview、Timing、Initiator |
+| Performance | 长任务、掉帧、布局、绘制和交互延迟 | 录制、Main、Interactions、Bottom-up |
+| Memory | V8 堆、分配热点、Detached DOM 和内存泄漏 | Heap snapshot、Allocation sampling |
+| Application | Cookie、Storage、IndexedDB、Cache Storage 和 Service Worker | Storage、Clear storage、Service Workers |
+| Security | HTTPS、证书、混合内容和安全隔离 | Security overview、Origin details |
+| Lighthouse | 实验室性能、可访问性、最佳实践和 SEO | 分设备、分模式生成报告 |
+| Rendering | Paint flashing、布局偏移、层边界和媒体模拟 | More tools → Rendering |
+| Coverage | CSS 和 JavaScript 的使用覆盖率 | Start instrumenting coverage |
+| Recorder | 录制和回放用户操作流程 | 创建、编辑、重放录制 |
+
+面板名称和布局会随 Chrome 版本、窗口宽度和安装的扩展变化。先用命令菜单搜索面板名称，能够快速定位隐藏面板。
+
+## Elements：检查 DOM、CSS 和可访问性
+
+### 定位元素和查看样式
+
+点击左上角的元素选择器，再点击页面中的元素，Elements 会选中对应 DOM 节点。右键节点可以复制 selector、XPath、JavaScript path，或者添加 DOM 断点。
+
+- `Styles` 显示匹配的 CSS 规则、继承关系和被覆盖的声明。取消勾选属性可以快速验证某条规则的影响。
+- `Computed` 显示最终生效值。展开某个属性可以看到它来自哪条规则。
+- `Layout` 可以查看 Grid、Flex 和容器尺寸，部分版本还会显示网格线和 flex overlay。
+- `Box Model` 显示 margin、border、padding、内容区和实际尺寸。
+- `:hov` 可以强制 `:hover`、`:focus`、`:active` 等状态，`:cls` 可以临时添加 class。
+- `+` 可以添加样式规则，样式编辑结果只修改当前页面，持久化修改需要 Local Overrides 或 Workspace。
+
+选中元素后，Console 中的 `$0` 代表该节点。元素选中顺序会保存在 `$0` 到 `$4`，便于比较多个节点。
+
+### DOM 断点和事件监听
+
+右键元素选择 `Break on` 可以监听子树修改、属性修改和节点移除。程序修改 DOM 时，Sources 会暂停在触发修改的调用栈。
+
+Elements 的 `Event Listeners` 可以按事件类型展开监听器，点击文件名可以跳到源码。监听器来自框架代理层时，沿调用栈向上查看业务代码和 source map 映射位置。
+
+### 检查可访问性
+
+选中元素后查看 Accessibility 树，重点检查 role、name、description、键盘可达性和对比度提示。表单控件优先使用原生语义，动态组件需要同步可见状态、焦点和 ARIA 属性。
 
 ## Console
 
@@ -43,7 +106,13 @@ console.log("%c重要提示", "color: white; background: crimson; padding: 2px 6
 
 顶部的“眼睛”图标可以加实时表达式，比如 `document.activeElement`。
 
-## 断点
+## Sources：源码、Source Map 和断点
+
+Sources 左侧的 `Page` 按域名、Frame 和脚本类型组织资源。打包项目优先确认生产构建是否发布了正确的 `.map` 文件，这决定断点能否回到 TypeScript、JSX 或原始模块。source map 只改变调试映射，运行时仍执行编译后的代码。
+
+`Overrides` 可以把网络资源映射到本地目录，刷新页面继续使用本地修改。`Snippets` 适合保存一次性诊断脚本，运行前确认当前 Console 上下文和页面权限。`Workspace` 可以把本地项目目录和页面资源关联，适合需要反复修改和刷新验证的场景。
+
+### 断点类型
 
 | 类型 | 怎么设 | 适合 |
 | --- | --- | --- |
@@ -64,6 +133,16 @@ console.log("%c重要提示", "color: white; background: crimson; padding: 2px 6
 
 **跳过第三方代码**：右键文件 → Add script to ignore list。新版 Chrome 默认按 source map 跳过 `node_modules`。
 
+### 调试异步代码
+
+Promise、`fetch`、定时器和事件回调的调用栈会跨越多个任务。暂停后先看 `Call Stack` 的同步栈，再展开 `Async` 或 `Async stack traces` 查看触发它的事件、定时器和 Promise 链。调试复杂异步流程时，给关键任务增加 `console.trace()` 或 `performance.mark()`，再结合 Performance 时间线核对顺序。
+
+Sources 的 `Threads` 可以切换到 Worker 线程。页面主线程的断点、Scope 和 Console 上下文与 Worker 相互独立，Worker 的日志和堆也要在对应执行环境中查看。
+
+### 现场修改代码
+
+Sources 的编辑器可以临时修改脚本并按 `Ctrl + S` 保存到 Overrides。修改后的代码只影响当前浏览器调试环境，发布修复仍要回到项目源码。Live Edit 适合验证局部逻辑，模块初始化、闭包捕获和已经执行过的顶层代码可能需要刷新页面才能得到完整结果。
+
 ## Network
 
 - **过滤**：按类型或地址，`-domain:example.com` 排除某个域名
@@ -71,6 +150,27 @@ console.log("%c重要提示", "color: white; background: crimson; padding: 2px 6
 - **Disable cache**、**Throttling**（模拟 Slow 4G）
 - **右键请求**：Copy as fetch / cURL 复现；Block request URL 看失败时的表现
 - **Initiator**：哪行代码发起的
+
+### 读取一条请求
+
+选中请求后按这个顺序查看。
+
+1. `Headers` 先确认 Request URL、Method、状态码、重定向、请求头和响应头。缓存问题重点看 `Cache-Control`、`ETag`、`Last-Modified`、`Age` 和 `Vary`。
+2. `Payload` 查看 query、form data 和 JSON body。敏感字段不要复制到公共工单或聊天记录。
+3. `Preview` 适合看 JSON、图片和文档的结构，`Response` 查看原始响应文本。
+4. `Cookies` 查看请求携带、设置或被浏览器拒绝的 Cookie，以及 SameSite、Secure、Domain 和 Path。
+5. `Timing` 判断排队、连接、服务端等待和下载分别占用了多少时间。
+6. `Initiator` 追踪调用脚本、堆栈和依赖链，判断请求是业务代码、预加载器、Service Worker 还是页面跳转触发的。
+
+### 过滤和复现
+
+过滤框支持按类型、域名、状态码、方法和关键词组合查询。常用方式包括 `domain:api.example.com`、`status-code:404`、`method:POST`、`larger-than:1M` 和 `-domain:cdn.example.com`。Network 面板支持按 `Fetch/XHR`、`Doc`、`JS`、`CSS`、`Img`、`Font`、`WS` 等资源类型过滤。
+
+右键请求可以 `Copy as fetch` 或 `Copy as cURL`。复制后检查 Cookie、Authorization、Referer 和 CSRF token，避免把带权限的命令直接发给其他人。`Replay XHR` 适合快速重复同一请求，`Block request URL` 可以模拟接口失败，`Override content` 可以验证返回内容变化。
+
+### Waterfall 和优先级
+
+Waterfall 能看出请求之间的依赖关系。HTML、CSS、字体和关键图片决定首屏，低优先级图片和分析脚本不应阻塞关键路径。请求很多时，先按 `Duration`、`Size`、`Priority` 和 `Initiator` 排序，再回到代码确认是否可以合并、延迟或取消。
 
 **Timing 看慢在哪：**
 
@@ -94,6 +194,52 @@ console.log("%c重要提示", "color: white; background: crimson; padding: 2px 6
    - **Layout shifts**：页面跳动的地方
 
 **其他面板**：Memory（堆快照）、Lighthouse（一键评分和建议）、Rendering（Paint flashing、Layout shift regions、模拟深色模式）、Application（Cookie、存储、Service Worker）。
+
+## Memory：定位堆对象和内存泄漏
+
+Memory 面板常用三种记录方式。
+
+| 方式 | 适合的问题 | 主要结果 |
+| --- | --- | --- |
+| Heap snapshot | 哪些对象被保留、谁持有引用 | Constructor、Distance、Retainers、比较快照 |
+| Allocation instrumentation on timeline | 某段操作期间持续分配了什么 | 时间范围内的对象分配和释放 |
+| Allocation sampling | 长时间运行时的分配热点 | 按调用栈汇总的分配大小 |
+
+排查泄漏时先固定操作步骤，执行一次操作后拍快照，再重复相同操作并拍第二张。比较快照时优先关注 `# Delta`、`Retained Size`、Detached DOM tree 和监听器、定时器、缓存、闭包等 retaining path。强制 GC 前后的对比可以区分暂时存活对象和长期保留对象。
+
+页面、Worker 和 Service Worker 的 JavaScript 堆需要分别选择对应的 JavaScript VM。V8 heap 之外还要关注渲染进程的 DOM、图片解码、字体、ArrayBuffer、GPU 纹理和浏览器缓存等原生内存。任务管理器里的 renderer memory 增长时，Heap snapshot 可能只解释其中一部分。
+
+## Application：存储、缓存和 Service Worker
+
+Application 面板按来源展示页面状态。
+
+| 区域 | 检查内容 | 常见操作 |
+| --- | --- | --- |
+| Local Storage | 同源键值数据 | 编辑、删除、清空、监听 Storage 变化 |
+| Session Storage | 当前标签页会话数据 | 检查刷新和跳转后的保留范围 |
+| Cookies | Cookie 属性和发送范围 | 查看 Domain、Path、Expires、SameSite、Secure |
+| IndexedDB | 数据库、对象仓库、索引和记录 | 查看记录、删除数据库、验证事务结果 |
+| Cache Storage | Service Worker 缓存条目 | 查看、删除和核对缓存版本 |
+| Service Workers | 注册、状态、脚本和控制关系 | Update、Unregister、Bypass for network |
+| Manifest | PWA 名称、图标、启动地址和显示模式 | 检查安装信息和图标资源 |
+
+`Clear storage` 可以按来源清理 Cookie、Local Storage、IndexedDB、Cache Storage、Service Worker 注册和其他站点数据。清理前先确认目标来源，避免把登录态和本地草稿一起删除。
+
+Service Worker 调试时可以临时勾选 `Update on reload`，每次刷新都更新脚本。需要判断请求是否经过 Service Worker 时，查看 Network 的 `Size`、`from ServiceWorker` 和 Initiator，再使用 `Bypass for network` 做对照。缓存策略修复后，要验证旧缓存删除、激活控制范围和新页面是否由正确版本接管。
+
+## Security、Lighthouse 和辅助工具
+
+Security 面板可以查看 HTTPS、证书、混合内容、来源安全状态和证书链。页面出现资源被阻止时，先看 Console 的安全错误，再从 Network 的请求状态和 Response Headers 判断是证书、CORS、CSP、Mixed Content 还是权限策略问题。
+
+Lighthouse 生成的是当前设备、网络和页面状态下的实验室报告。它适合建立可重复的基线和定位机会，真实用户体验还需要结合 RUM 数据和 Web Vitals。报告前关闭无关标签和扩展，选择正确的移动或桌面模式，并记录是否使用节流。
+
+More tools 里常用的工具如下。
+
+- `Rendering` 可以打开 Paint flashing、Layout Shift Regions、FPS meter、模拟视觉缺陷和强制深色模式。
+- `Coverage` 录制一段真实操作，查看 JavaScript 和 CSS 的使用字节数，区分初始加载未使用和交互后才使用的代码。
+- `Recorder` 录制登录、搜索、下单等操作，重放后结合 Performance 和 Network 比较版本差异。
+- `Issues` 汇总 Cookie、CORS、弃用 API、混合内容和其他浏览器诊断信息。
+- `Device Mode` 可以模拟视口、DPR、触摸、旋转、地理位置、传感器、用户代理和网络节流。它用于布局与交互验证，不能替代真实设备测试。
 
 ## Performance API
 
@@ -154,6 +300,43 @@ onLCP(report)
 
 Next.js 里可以用 `next/web-vitals` 的 `useReportWebVitals`。
 
+## 常用排查流程
+
+### 页面白屏或内容缺失
+
+1. Console 过滤 Error，确认是否有语法错误、模块加载错误或运行时异常。
+2. Network 查看文档、JS、CSS、字体和图片的状态码、响应类型、CORS 和 CSP。
+3. Elements 确认 DOM 是否已经生成，Computed 查看元素是否被 `display: none`、尺寸为零或被其他层遮挡。
+4. Sources 在异常位置加断点，沿 Call Stack 和 Scope 回到业务入口。
+
+### 点击后页面卡顿
+
+1. Performance 录制包含一次完整点击的操作，先看 Interaction 和 Main 轨道。
+2. 选中最宽的任务，在 Bottom-up 查看脚本、样式、布局和绘制的耗时来源。
+3. 如果出现大量 Layout，回到 Elements 和源码检查写样式后立即读取布局的代码。
+4. 如果主线程脚本占用时间长，拆分任务、减少对象分配，或把纯计算放到 Worker。
+
+### 接口失败或数据错误
+
+1. Network 过滤 `Fetch/XHR`，检查 URL、Method、状态码、Request Payload 和 Response。
+2. 查看 Timing 和 Initiator，判断问题来自排队、连接、服务端、下载还是业务调用。
+3. Copy as fetch 在当前页面上下文复现，结合 Console 查看解析和权限错误。
+4. 若响应正确但页面错误，Sources 给解析、转换和状态更新代码加断点，检查异步调用栈。
+
+### 内存持续增长
+
+1. 先记录固定操作和页面存活时间，避免把正常缓存预热当成泄漏。
+2. Memory 拍操作前、操作后和强制 GC 后的 Heap snapshot，比较对象数量与 Retained Size。
+3. 检查 Detached DOM、事件监听器、定时器、全局缓存、闭包和未终止的 Worker。
+4. 同时看浏览器任务管理器和 Application 存储，区分 V8 堆增长、原生内存增长和持久化数据增长。
+
+### 页面跳动或首屏慢
+
+1. Performance 查看 Layout shifts、LCP、Network 和主线程轨道。
+2. Network 检查首屏图片、字体、CSS 和第三方脚本的开始时间、优先级和响应大小。
+3. Elements 查看发生偏移的节点，确认图片、视频、广告和异步内容预留了尺寸。
+4. Lighthouse 用移动模式生成基线，再用真实用户的 LCP、INP、CLS 验证修复效果。
+
 ## 常见误区
 
 1. **`console.log` 一个对象，展开后的值不对**：展开时看到的是**展开那一刻**的值。要看打印时的快照用 `structuredClone(obj)` 再打印
@@ -210,3 +393,7 @@ Chrome 打开 `chrome://inspect` 点 inspect；或在 VS Code 的 JavaScript Deb
 | 找卡顿 | 4x 降速录制 + 红三角 + Bottom-up |
 | 打性能标记 | `performance.mark` / `measure` |
 | 上报体验 | `web-vitals` + `sendBeacon` |
+
+## 官方文档
+
+[Chrome DevTools 总览](https://developer.chrome.com/docs/devtools/overview) · [调试 JavaScript](https://developer.chrome.com/docs/devtools/javascript) · [Network 面板](https://developer.chrome.com/docs/devtools/network) · [Performance 面板](https://developer.chrome.com/docs/devtools/performance/overview) · [Memory 面板](https://developer.chrome.com/docs/devtools/memory-problems) · [Application 面板](https://developer.chrome.com/docs/devtools/application) · [Lighthouse](https://developer.chrome.com/docs/lighthouse/overview)

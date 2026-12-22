@@ -136,6 +136,11 @@ export const techs: Tech[] = [
             description: "完整的渲染流水线、分层和合成、重排重绘、关键渲染路径优化。",
           },
           {
+            slug: "devtools-and-performance",
+            title: "浏览器 DevTools 使用与性能分析",
+            description: "Elements、Console、Sources、Network、Performance、Memory、Application、Security、Lighthouse 和常用排查流程。",
+          },
+          {
             slug: "event-loop-spec",
             title: "事件循环的规范细节",
             description: "任务来源、微任务检查点、渲染时机，以及 Promise 和 await 的微任务轮次。",
@@ -1719,17 +1724,6 @@ export const techs: Tech[] = [
             slug: "blob-and-file",
             title: "Blob、File 和文件处理",
             description: "选择文件、预览、读取、下载导出、上传进度和大文件分片上传。",
-          },
-        ],
-      },
-      {
-        title: "调试和性能",
-        level: "advanced",
-        items: [
-          {
-            slug: "devtools-and-performance",
-            title: "调试和性能分析",
-            description: "断点、Console、Network 和 Performance 面板，Performance API 和 Web Vitals。",
           },
         ],
       },
