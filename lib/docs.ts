@@ -128,7 +128,7 @@ export const techs: Tech[] = [
           {
             slug: "browser-v8-engine",
             title: "浏览器中的 V8 引擎",
-            description: "连接 Chrome 渲染进程、Blink 宿主对象、V8 执行管线、微任务、JIT 和内存排查。",
+            description: "连接 Chrome 多进程架构、渲染进程、Blink 宿主对象、V8 执行管线、Worker、微任务、JIT 和内存排查。",
           },
           {
             slug: "browser-rendering",

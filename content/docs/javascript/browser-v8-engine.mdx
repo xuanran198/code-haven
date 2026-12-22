@@ -1,33 +1,103 @@
-**浏览器里的 JavaScript 不是直接在 DOM 上运行。** Chrome 的渲染进程把 JavaScript 交给 V8，把 DOM、事件、计时器和网络 API 交给 Blink 的宿主对象，再由调度器安排脚本、微任务和渲染帧。
+**浏览器里要同时看两层架构。** Chrome 通过多个操作系统进程组织浏览器能力，V8 作为 JavaScript 引擎嵌入到具体的执行环境中。页面脚本通常在渲染进程的 V8 Isolate 中执行，Blink 提供 DOM、事件、计时器和网络 API 的宿主实现，浏览器进程负责导航、权限和进程生命周期。
 
-## 浏览器中的执行边界
+## 浏览器的多进程架构和 V8 的位置
 
 ```text
-浏览器进程
-  └─ 渲染进程
-      ├─ Blink：DOM、CSS、Layout、事件目标、Web API
-      ├─ V8：解析、字节码、JIT、对象堆、垃圾回收
-      ├─ 主线程：JS、DOM、样式、布局、绘制任务
-      ├─ 合成线程：滚动、图层合成和部分动画
-      └─ Worker 线程：独立 V8 Isolate 和消息通信
+Chrome 浏览器
+├─ 浏览器进程
+│  ├─ 地址栏、窗口、导航、权限和进程管理
+│  └─ 通过 Mojo 与其他进程通信
+├─ 渲染进程 A：site-a.com
+│  ├─ Blink：DOM、CSS、布局、绘制和 Web API 宿主
+│  ├─ V8 Isolate：页面 JavaScript 的堆、调用栈和垃圾回收
+│  ├─ 主线程：脚本、解析、样式、布局和绘制任务
+│  ├─ 合成线程：输入、滚动和图层合成
+│  └─ Worker 执行环境：独立的全局对象和 V8 执行环境
+├─ 渲染进程 B：跨站 iframe 或另一个站点
+├─ GPU 进程：图形命令、光栅化协作和最终合成
+├─ 网络服务进程：连接、请求、响应和网络缓存等能力
+├─ 存储服务进程：部分 Cookie、Storage、IndexedDB 等存储能力
+└─ Utility、媒体、扩展等工具进程
 ```
 
-V8 只理解 ECMAScript、WebAssembly 和它自己的内置对象。`document`、`fetch`、`setTimeout` 和 `requestAnimationFrame` 是浏览器通过 V8 Embedder API 注入的宿主能力。调用 `document.querySelector()` 时，JavaScript 进入 Blink 的绑定层，Blink 查询 DOM，再把结果包装成 V8 可以访问的对象。
+V8 本身是一个可嵌入的引擎库。进程由 Chrome 的浏览器架构创建和管理，V8 负责某个执行环境中的 ECMAScript、WebAssembly、对象堆、字节码、JIT 和垃圾回收。网络服务、存储服务和工具服务在不同平台或内存策略下可能合并到其他进程，代码不能依赖固定的进程数量。
 
-同一个渲染进程可以包含多个 V8 Isolate。页面、Dedicated Worker 和部分其他执行环境有各自的全局对象、堆和执行上下文。跨环境不能直接共享普通 JavaScript 对象，要使用 `postMessage`、结构化克隆或 `SharedArrayBuffer` 配合 `Atomics`。
+| 进程或执行环境 | 主要职责 | 与页面 JavaScript 的关系 |
+| --- | --- | --- |
+| 浏览器进程 | 窗口、导航、权限、下载、进程生命周期和 IPC | 页面脚本通过导航、权限和宿主 API 间接使用 |
+| 渲染进程 | Blink、页面帧、页面脚本、样式、布局和绘制 | 页面脚本通常在这里的 V8 中执行 |
+| GPU 进程 | 接收图形命令、合成图层并提交显示 | 接收渲染进程提交的图形任务 |
+| 网络服务进程 | DNS、连接、HTTP、响应处理和部分缓存能力 | `fetch` 等宿主 API 通过它完成请求 |
+| 存储服务进程 | Cookie、Storage、IndexedDB 等存储后端 | 存储 API 通过它访问持久化数据 |
+| 工具或媒体进程 | 音视频、图片解码、打印和其他隔离能力 | 接收渲染进程发起的服务请求 |
+| 扩展执行环境 | 扩展页面、扩展 Service Worker 和扩展 API | 可以执行扩展脚本，归属由浏览器调度 |
 
-## 从脚本下载到执行
+### V8 到底在哪个进程
 
-1. HTML 解析器发现脚本并根据 `async`、`defer` 或 module 规则调度加载。
-2. Blink 将脚本文本交给 V8 的 Script 或 Module API。
-3. V8 做预解析，记录语法错误和闭包需要的外层绑定。
-4. 真正需要执行的函数完整解析，生成 AST 和 Ignition 字节码。
-5. 字节码执行时记录类型、对象形状、调用目标和分支反馈。
-6. 热点函数按分层策略进入 Sparkplug、Maglev 或 TurboFan。
-7. 优化假设失效时反优化，回到字节码路径并重新收集反馈。
-8. 一轮任务结束后，宿主执行微任务检查点，再根据帧预算安排渲染。
+- 普通页面脚本通常位于对应站点的渲染进程，并运行在这个执行环境的 V8 Isolate 中。
+- 跨站 iframe 在启用站点隔离时通常属于另一个渲染进程，因此它拥有独立的 Blink 文档和 V8 执行环境。同站 iframe 可能与父页面共享渲染进程，实际分配由浏览器策略决定。
+- Dedicated Worker、Shared Worker 和 Service Worker 拥有独立的全局对象、事件循环和 V8 执行环境。它们可能与页面共用渲染进程，也可能由浏览器放入其他类型的进程，进程归属属于浏览器实现细节。
+- 浏览器进程、GPU 进程和网络服务进程负责浏览器平台能力。页面中的 `const`、函数调用和 Promise reaction 仍由页面所属执行环境的 V8 处理。
 
-V8 的 JIT 优化只决定 JavaScript 计算如何执行，不能让 DOM 读写脱离浏览器主线程。一个循环本身可能被优化，但循环中频繁读取布局信息仍可能触发 Blink 的同步布局。
+### 渲染进程里的线程
+
+一个渲染进程内部还会有多类线程，数量会随版本、平台和页面负载变化。
+
+| 线程 | 典型职责 |
+| --- | --- |
+| 主线程 | 执行页面 JavaScript、解析 HTML、样式计算、布局、绘制记录和事件处理 |
+| 合成线程 | 接收输入、处理滚动、管理图层并提交合成帧 |
+| 栅格化线程 | 把绘制记录变成图块，常由线程池完成 |
+| Worker 线程 | 运行 Worker 的事件循环和对应的 V8 执行环境 |
+| IO 或服务通信线程 | 处理进程内外的资源和 IPC 回调 |
+
+“JavaScript 单线程”描述的是一个页面主执行环境一次只在一个线程上运行 JavaScript。它不表示浏览器只有一个线程，也不表示合成、栅格化、网络和其他页面的 JavaScript 都停在同一条线程上。
+
+## V8 的 Isolate、Context 和 Blink
+
+V8 只理解 ECMAScript、WebAssembly 以及它自己的内置对象。`document`、`fetch`、`setTimeout` 和 `requestAnimationFrame` 由浏览器通过 V8 Embedder API 注册为宿主能力。调用 `document.querySelector()` 时，JavaScript 先访问 Blink binding 暴露的 wrapper，绑定层再调用 Blink 的 DOM 实现并把结果包装回 V8 可访问的对象。
+
+这几个概念的边界要分清。
+
+| 概念 | 作用 | 内存边界 |
+| --- | --- | --- |
+| V8 Isolate | 一套相互隔离的 V8 运行时，包含堆、垃圾回收器和内置状态 | 一个 Isolate 拥有自己的 V8 堆 |
+| V8 Context | 给脚本提供全局对象、全局变量和内建对象的执行上下文 | Context 使用所属 Isolate 的堆，Context 之间不能直接共享普通对象 |
+| Blink DOM | 浏览器实现的文档、节点、样式和布局对象 | 主要位于渲染进程的原生内存，wrapper 可能被 V8 对象引用 |
+| Worker 全局环境 | Worker 的 `self`、事件循环和脚本入口 | 通常对应独立的执行环境，消息通过结构化克隆或 Transferable 传递 |
+
+一个渲染进程可以承载多个执行环境。页面主环境和 Worker 环境可以按独立的 V8 Isolate、全局对象和事件循环来理解，具体的进程归属由 Chrome 调度。V8 堆属于 Isolate，Context 主要定义脚本看到的全局对象和内建对象。
+
+跨环境不能直接共享普通 JavaScript 对象。`postMessage` 默认使用结构化克隆，`ArrayBuffer` 可以通过 Transferable 转移所有权，`SharedArrayBuffer` 需要满足跨源隔离条件并配合 `Atomics` 协同访问共享内存。
+
+## 从导航到 V8 执行
+
+一次页面脚本执行会经过浏览器进程、网络服务、渲染进程和 V8 之间的协作。
+
+1. 浏览器进程解析地址并创建导航请求。
+2. 网络服务完成 DNS、连接、TLS、请求和响应处理。
+3. 浏览器进程根据目标站点选择或启动渲染进程，并建立导航相关的 Mojo 通道。
+4. 渲染进程创建 Blink 的页面帧和 V8 执行环境，解析 HTML 时发现脚本资源。
+5. Blink 按 `async`、`defer` 和 module 规则加载脚本，并通过 V8 的 Script 或 Module API 交给 V8。
+6. V8 预解析脚本，真正执行时生成 AST 和 Ignition 字节码。
+7. 字节码执行收集类型、对象形状、调用目标和分支反馈，热点函数按分层策略进入 Sparkplug、Maglev 或 TurboFan。
+8. 一轮任务结束后，宿主执行微任务检查点，再由渲染调度器安排 `requestAnimationFrame`、样式、布局、绘制和合成。
+
+```text
+浏览器进程发起导航
+      ↓
+网络服务取得响应
+      ↓
+浏览器进程选择渲染进程
+      ↓
+Blink 创建文档和 Web API binding
+      ↓
+V8 Isolate / Context 执行脚本
+      ↓
+微任务检查点 → 样式 / 布局 / 绘制 → 合成线程 → GPU 进程
+```
+
+V8 的 JIT 优化只决定 JavaScript 计算如何执行。DOM 读写仍需要通过 Blink binding 进入浏览器实现，循环中频繁读取 `offsetWidth` 或 `getBoundingClientRect()` 仍可能触发同步布局。
 
 ## V8 对象和 Blink 对象
 
