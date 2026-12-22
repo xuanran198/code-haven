@@ -1,0 +1,28 @@
+## 高频题
+<Question id="q-next-perf-ttfb" related="nextjs/performance-optimization" title="TTFB 高应该先看哪里？" hot>
+先拆 CDN 是否命中、源站排队、路由渲染、数据库和上游 API。看请求 trace 与 response headers，区分等待首段和完整 HTML。可复用的 shell、并行独立查询、明确缓存生命周期和减少高层 layout 阻塞常能改善 TTFB。不要一开始只压缩客户端 JS，因为它主要影响后续下载和交互。
+</Question>
+
+<Question id="q-next-perf-client" related="nextjs/server-client-components" title="如何减少 Next.js 客户端 JavaScript？">
+把服务端读取和静态展示留在 Server Components，把 use client 下沉到需要交互的叶子组件。避免在根 Provider 里导入庞大库，使用动态 import 或按功能分包，清理无用 polyfill 和重复依赖。用生产构建的 client chunks 和真实网络瀑布验证结果，不能只看源代码行数。
+</Question>
+
+<Question id="q-next-perf-prefetch" related="nextjs/prefetch-navigation" title="预取越多越快吗？">
+不一定。预取增加服务器、网络、浏览器内存和缓存压力，也可能提前请求带权限或高基数数据。先用 Partial Prefetching 复用 App Shell，再针对高概率、低成本入口选择完整预取。记录可见链接数量、点击率、prefetch hit、导航等待和上游调用量后决定。
+</Question>
+
+<Question id="q-next-perf-suspense" related="nextjs/streaming-suspense" title="怎样用 Suspense 改善性能而不制造布局抖动？">
+把独立慢工作放进边界，fallback 保留接近最终内容的尺寸和语义。标题、主要操作和关键 LCP 内容尽量先出，评论、推荐和非关键状态可以延后。让边界层级对应用户可独立使用的区块，测量首段、fallback、内容完成、LCP 和 CLS。代理缓冲可能抵消流式收益。
+</Question>
+
+<Question id="q-next-perf-image" related="nextjs/image-font-script" title="next/image 优化的核心不是自动换成 Image 吗？">
+核心是让浏览器获得正确尺寸、候选源、加载优先级和安全的远程来源。静态导入提供尺寸，远程图片需 width/height 或 fill，sizes 要反映实际布局。LCP 图片按当前版本使用 preload 或合适 loading，检查图片质量、格式和传输字节。静态导出没有默认图片优化运行时，需使用外部 loader 或 unoptimized。
+</Question>
+
+<Question id="q-next-perf-observe" related="nextjs/instrumentation-observability" title="如何证明优化真正有效？">
+先固定生产构建、设备、网络、数据和缓存状态，记录 TTFB、LCP、INP、CLS、导航完成、JS 传输和上游调用。一次只改一项，保留请求 trace、bundle 对比、CDN 命中和真实用户数据。优化后回归权限、错误、可访问性、状态保留和长尾分位数。
+</Question>
+
+<Question id="q-next-perf-cache" related="nextjs/cache-components" title="缓存命中率高但用户体验变差可能为什么？">
+缓存可能保存了不适合共享的个人化结果，或者 stale 时间太长、失效关联不完整、CDN 返回了错误变体。检查 cache key、用户/locale 参数、Vary、tags、Router Cache 和静态 shell 组成。性能不能以跨用户数据隔离和业务新鲜度为代价。
+</Question>

@@ -1,0 +1,36 @@
+Turbopack 是一个基于 Rust 的增量任务图。Next.js 负责把项目约定转换成 Turbopack context、入口和转换，Turbopack core 负责解析、模块图、任务依赖、chunking 和输出。
+
+## 两层源码入口
+
+Next.js 侧从 `packages/next/src/build/turbopack-build/index.ts` 和 impl 文件开始，继续看 app page entry、client references、server component、metadata 和 route entry。Rust 侧先读 `crates/next-core` 的 project、context、next_app、next_client_reference、next_server_component，再进 `turbopack/crates/turbopack-core` 的 module graph、task、chunk 和 issue。
+
+## 增量任务模型
+
+```text
+project/config
+  → root project task
+  → resolve module task
+  → transform task
+  → module graph task
+  → entry/client/server reference task
+  → chunk group task
+  → asset emission
+```
+
+任务由输入决定输出并可复用。文件、配置、环境或依赖条件变化会让相应任务及其下游失效。开发模式通过细粒度 task 保持快速反馈，生产构建还要完成稳定的 chunk、manifest 和可部署资产。
+
+## Next 特殊转换
+
+- `'use client'` 文件生成客户端引用与服务端代理。
+- `'use server'` 文件生成 server reference 和 action manifest。
+- App 路由入口生成 layout/page/loading/error/not-found 的组件树入口。
+- CSS、字体、图片和 metadata 生成目标运行时资产。
+- Server Component、SSR 和浏览器入口按环境和条件 exports 分开解析。
+
+读源码时先问当前任务要产出何种 asset，再找它的上游输入和下游消费者。不要从一个 loader 名称推断整个编译过程。
+
+## 诊断实验
+
+建立包含 MDX、CSS Module、SVG loader、Server/Client 边界和动态 import 的最小项目。分别修改叶子文件、根 layout、next.config、环境变量和包的 exports。比较缓存命中、受影响的任务、客户端 chunk 和 manifest。清空缓存后重跑，验证结果仍正确。发生解析错误时保留最小输入、实际 bundler、配置和第一条诊断。
+
+[官方 Turbopack 参考](https://nextjs.org/docs/app/api-reference/turbopack) · [工程化文档](/docs/engineering/build-pipeline)

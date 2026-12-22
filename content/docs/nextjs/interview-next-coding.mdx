@@ -1,0 +1,28 @@
+## 手写题
+<Question id="q-next-code-route" related="nextjs/source-mini-next" title="手写一个带动态参数的路由匹配器" hot>
+先把 `/books/[slug]` 编译成固定前缀与单段捕获的正则，再返回 params。实现时按静态优先、动态、catch-all 排序，解码并校验 slug，未匹配返回 null。完整答案还要讨论 route group、basePath、rewrite、重复斜杠和恶意编码。测试固定段、动态段、空值、中文编码和未知路径。
+</Question>
+
+<Question id="q-next-code-cache" related="nextjs/source-cache" title="手写带 TTL 和标签失效的异步缓存">
+Map 保存 key 到 value、expireAt 和 tags，另一个 Map 保存 tag 到 keys。命中且未过期直接返回，过期或 miss 执行函数并写入。updateTag 立即删除相关 keys，revalidateTag 可把条目标为 stale。并发 miss 要缓存 in-flight Promise，失败时清理，生产实现还要考虑多实例和序列化。
+</Question>
+
+<Question id="q-next-code-action" related="nextjs/forms-server-actions" title="手写一个安全的表单 Action">
+从 FormData 读取字符串和数字，先做 schema、长度、枚举与业务范围校验。通过服务端 session 获取用户，再查询目标资源并校验所有权。事务内写入并使用唯一键或幂等键防重复，提交成功后调用对应 updateTag。返回可序列化状态，异常交给边界和日志，不能依赖客户端 disabled。
+</Question>
+
+<Question id="q-next-code-parallel" related="nextjs/data-fetching" title="手写并行数据获取，避免无意义瀑布">
+先列出依赖图。相互独立的请求在组件开始执行时立即创建 Promise，使用 Promise.all 或独立 Suspense 子组件并行等待。只有后一个请求依赖前一个结果时才串行。对失败恢复策略分开处理，给每个上游请求设置超时、取消和结果 schema。
+</Question>
+
+<Question id="q-next-code-optimistic" related="nextjs/forms-server-actions" title="设计一个乐观更新后可回滚的收藏按钮">
+客户端先把目标 ID 加入本地 optimistic state，提交带幂等键的 Action。成功后以服务端返回的规范状态收敛，失败或授权失效时回滚并显示可操作消息。并发点击需要按实体排队或合并，组件卸载要取消无关工作。服务端不能相信乐观状态，必须重新校验并持久化。
+</Question>
+
+<Question id="q-next-code-test" related="nextjs/testing" title="如何写一个覆盖 RSC 和导航的最小 E2E 用例？">
+用生产构建启动应用。先直接访问详情并断言标题和关键内容，再从列表点击 Link 断言共享布局状态、URL 和内容变化。补充刷新、后退、慢响应 fallback、Action 提交、权限拒绝和两个会话隔离。断言用户可见结果、请求方法和状态，不把 Flight 的内部 chunk 文本当成稳定 UI 契约。
+</Question>
+
+<Question id="q-next-code-debug" related="nextjs/source-architecture" title="给出一套线上页面旧数据排查步骤">
+记录请求 URL、方法、RSC/HTML 头、deployment ID、用户会话和 trace ID。确认 CDN 是否命中，再查 Router Cache/预取，随后检查路由输出、use cache 或 fetch 条目、tag/path 失效时间和数据库提交时间。用同 URL 新会话与硬刷新复现，最后在两个实例对照是否使用共享 handler。
+</Question>

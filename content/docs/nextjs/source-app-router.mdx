@@ -1,0 +1,41 @@
+App Router 客户端不是每次点击都重载整个文档。它维护当前的 router tree、缓存的 segment、History 状态和预取任务。服务器返回的 Flight 结果描述树的变化，reducer 将变化合并到可复用的布局和客户端状态中。
+
+## 主要入口
+
+从 `packages/next/src/client/components/app-router.tsx` 读 AppRouter、Router、HistoryUpdater 和错误处理。导航请求从 `client/components/router-reducer/fetch-server-response.ts` 发出。reducer 目录的 navigate、server-patch、refresh、restore 等动作更新状态。16 系列的 segment cache 代码位于 `client/components/segment-cache`，包含 cache、scheduler、prefetch task 和导航读取。
+
+## 状态形状
+
+```text
+router state
+  ├─ tree: 当前服务端段树和 parallel routes
+  ├─ cache: 已渲染的 layout/page segment
+  ├─ prefetchCache: 预取状态和可用结果
+  ├─ pushRef: push/replace 与 pending push
+  ├─ focusAndScrollRef: 导航后的焦点和滚动
+  └─ canonicalUrl / nextUrl
+```
+
+缓存节点保存 RSC data、子节点和可能的 loading、error、template 结构。共同布局的 cache node 能被下一个路由复用，因此其客户端 Provider 和输入状态可以保留。发生跨根布局或不可匹配的导航时，客户端回到完整文档级转换。
+
+## 一次 Link 导航
+
+1. Link 或 router.push 产生导航 intent。
+2. scheduler 选择已有预取、当前 cache 或发出 Flight 请求。
+3. fetchServerResponse 解码响应前缀和 RSC model。
+4. navigate reducer 找到 tree patch 与 cache 可复用部分。
+5. 合并新 segment，清理不再使用的节点。
+6. HistoryUpdater 写入 URL 和内部状态。
+7. React root 重新渲染，focus/scroll 按标记处理。
+
+Partial Prefetching 下，App Shell 可以按路由范式复用，URL 特定的 params 与 searchParams 需要导航时补齐。源码实验要同时观察 prefetch task 和实际 click request，不能只数网络请求总量。
+
+## History 与刷新
+
+popstate 恢复 History 中保存的 router tree 或触发相应请求。`router.refresh` 重新获取当前服务端输出，合并时尽量保留客户端状态，不等价于清除所有服务端缓存。Server Action 返回的更新可以触发当前树重渲染并清理相关预取。`updateTag`、`refresh` 和 `revalidateTag` 的客户端影响由 action 结果及缓存策略共同决定。
+
+## 调试实验
+
+建立共享 layout、详情动态段和一个带输入框的 Client Component。检查列表到详情、后退、刷新、query 变化、跨根布局和预取关闭六条路径。用 React DevTools 与网络面板记录 layout 是否复用，观察 cache node 和 RSC response 的关系。把同一请求在开发和生产模式重复测试。
+
+[App Router 参考](https://nextjs.org/docs/app) · [源码之 Flight](/docs/nextjs/source-rsc-flight)

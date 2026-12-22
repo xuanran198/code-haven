@@ -998,7 +998,372 @@ export const techs: Tech[] = [
     category: "frontend",
     badge: "N",
     color: "bg-neutral-900 text-white dark:bg-white dark:text-neutral-900",
-    sections: [],
+    sections: [
+          {
+                title: "学习路线与知识地图",
+                level: "basic",
+                items: [
+                      {
+                            slug: "learning-path",
+                            title: "Next.js 学习路线",
+                            description: "从第一个 App Router 页面走到服务端渲染、上线排障和源码调试，提供三种复习节奏和阶段验收。"
+                      },
+                      {
+                            slug: "next-map",
+                            title: "Next.js 知识地图",
+                            description: "用路由、模块边界、渲染、缓存、传输和部署六个维度定位知识点和故障。"
+                      },
+                      {
+                            slug: "installation-project-structure",
+                            title: "安装、目录结构与开发命令",
+                            description: "建立与课程版本一致的工程，识别构建产物、应用目录和框架约定。"
+                      },
+                      {
+                            slug: "app-router-routes",
+                            title: "App Router 文件约定与路径匹配",
+                            description: "建立目录段和真实 URL 的映射，掌握路由组、私有目录、入口文件和冲突判断。"
+                      },
+                      {
+                            slug: "layouts-pages",
+                            title: "Page、Layout 与 Template",
+                            description: "理解布局复用、动态参数范围、状态保留和错误边界层级。"
+                      },
+                      {
+                            slug: "dynamic-routes-navigation",
+                            title: "动态路由、查询参数与导航",
+                            description: "掌握异步 params、generateStaticParams、Link 和 URL 状态。"
+                      },
+                      {
+                            slug: "server-client-components",
+                            title: "Server Components 与 Client Components",
+                            description: "理解 RSC、SSR、客户端依赖图、序列化和嵌套组合。"
+                      },
+                      {
+                            slug: "use-client-use-server",
+                            title: "use client、use server 与模块边界",
+                            description: "对照两种编译指令、文件和函数粒度、第三方库包装与服务端引用限制。"
+                      },
+                      {
+                            slug: "data-fetching",
+                            title: "数据获取、并行查询与请求去重",
+                            description: "掌握服务端 fetch、数据库直读、React cache、客户端查询和数据瀑布诊断。"
+                      },
+                      {
+                            slug: "loading-error-not-found",
+                            title: "Loading、Error、Not Found 与恢复",
+                            description: "用约定文件和 Suspense 为慢请求、业务失败、异常和不存在资源设计独立反馈。"
+                      },
+                      {
+                            slug: "pages-router-migration",
+                            title: "Pages Router 与 App Router 迁移",
+                            description: "对照两套路由、数据获取、布局、API 和部署边界，制定可回滚的分阶段迁移方案。"
+                      }
+                ]
+          },
+          {
+                title: "界面与资源",
+                level: "basic",
+                items: [
+                      {
+                            slug: "metadata",
+                            title: "Metadata、SEO 与社交分享",
+                            description: "实现静态与动态元数据、canonical、sitemap、robots 和分享图，并验证抓取效果。"
+                      },
+                      {
+                            slug: "image-font-script",
+                            title: "图片、字体、脚本与静态资源",
+                            description: "合理使用 next/image、next/font、next/script 和 public，兼顾性能、可访问性和部署约束。"
+                      },
+                      {
+                            slug: "css-styling",
+                            title: "样式组织、CSS Modules 与 Tailwind",
+                            description: "规划全局样式、组件作用域和生产 CSS，处理主题与样式顺序。"
+                      }
+                ]
+          },
+          {
+                title: "路由进阶与服务端",
+                level: "advanced",
+                items: [
+                      {
+                            slug: "parallel-intercepting-routes",
+                            title: "并行路由、拦截路由与可分享弹窗",
+                            description: "理解 slot、相对段和硬刷新回退，用同一 URL 同时支持详情页与模态框。"
+                      },
+                      {
+                            slug: "route-handlers",
+                            title: "Route Handlers、BFF 与 Webhook",
+                            description: "设计基于 Web Request 和 Response 的端点，覆盖参数校验、错误码、缓存和调用边界。"
+                      },
+                      {
+                            slug: "proxy-middleware-boundary",
+                            title: "Proxy、重写、重定向与请求边界",
+                            description: "用 Proxy 完成轻量入口处理，掌握 matcher、执行顺序和鉴权职责。"
+                      },
+                      {
+                            slug: "forms-server-actions",
+                            title: "表单、Server Actions 与乐观更新",
+                            description: "实现输入验证、待处理状态、写入后读到新数据以及重复提交控制。"
+                      }
+                ]
+          },
+          {
+                title: "应用架构与类型",
+                level: "advanced",
+                items: [
+                      {
+                            slug: "authentication-security",
+                            title: "认证、授权与数据访问层",
+                            description: "把会话、资源权限、DTO、Cookie 和私有缓存约束落实到页面、Action 和 API。"
+                      },
+                      {
+                            slug: "client-state-and-data",
+                            title: "客户端状态、URL 与服务端数据",
+                            description: "区分交互状态、可分享状态、持久业务数据和浏览器查询缓存，处理服务端注水与更新。"
+                      },
+                      {
+                            slug: "typescript-next",
+                            title: "Next.js TypeScript 与路由类型",
+                            description: "运用 PageProps、LayoutProps、RouteContext、typedRoutes 和运行时校验。"
+                      },
+                      {
+                            slug: "internationalization",
+                            title: "国际化、语言路由与字典加载",
+                            description: "构建语言前缀、服务端翻译、区域格式化及多语言 SEO。"
+                      }
+                ]
+          },
+          {
+                title: "渲染、缓存与性能",
+                level: "advanced",
+                items: [
+                      {
+                            slug: "rendering-model",
+                            title: "RSC、SSR、SSG、ISR 与 CSR",
+                            description: "用执行位置、生成时机和发送产物区分容易混淆的渲染术语。"
+                      },
+                      {
+                            slug: "static-dynamic-rendering",
+                            title: "静态渲染、动态渲染与 ISR",
+                            description: "分清构建期、按请求和重新生成的关系，处理未知参数、动态 API 与构建验证。"
+                      },
+                      {
+                            slug: "cache-and-revalidation",
+                            title: "缓存层级、失效与重新验证",
+                            description: "逐层分析请求去重、Data Cache、路由输出、浏览器 Router 缓存与 CDN。"
+                      },
+                      {
+                            slug: "cache-components",
+                            title: "Cache Components、运行时数据与边界迁移",
+                            description: "配置新缓存模型，识别构建可用数据、动态洞、边界诊断和旧配置迁移。"
+                      },
+                      {
+                            slug: "use-cache",
+                            title: "use cache、cacheLife、cacheTag 与缓存键",
+                            description: "从缓存输入、生命周期和存储位置理解 use cache，并比较 remote 和 private。"
+                      },
+                      {
+                            slug: "streaming-suspense",
+                            title: "Streaming、Suspense 与流式错误处理",
+                            description: "设计逐块交付的页面，区分网络首字节、完整可见和 hydrate。"
+                      },
+                      {
+                            slug: "partial-prerendering",
+                            title: "PPR、静态外壳与请求时填充",
+                            description: "追踪同一路由中的 build-time shell、延后工作与服务端继续渲染。"
+                      },
+                      {
+                            slug: "prefetch-navigation",
+                            title: "Link 预取、Partial Prefetching 与导航缓存",
+                            description: "理解可见链接、App Shell、完整预取、History 和浏览器段缓存。"
+                      },
+                      {
+                            slug: "performance-optimization",
+                            title: "Next.js 性能诊断与优化顺序",
+                            description: "用指标定位慢首屏、资源过大、弱网导航和服务器负载，提供生产排查脚本。"
+                      }
+                ]
+          },
+          {
+                title: "工程化与部署",
+                level: "advanced",
+                items: [
+                      {
+                            slug: "environment-config",
+                            title: "环境变量、运行时和配置边界",
+                            description: "设计开发、构建、部署三种环境的变量读法，避免把私密值送进浏览器或静态产物。"
+                      },
+                      {
+                            slug: "testing",
+                            title: "测试 Next.js 路由、组件与浏览器行为",
+                            description: "建立单元、集成、端到端和构建回归的边界，避免只测实现细节。"
+                      },
+                      {
+                            slug: "instrumentation-observability",
+                            title: "instrumentation、日志、OpenTelemetry 与请求观测",
+                            description: "为构建、请求、Server Action 和上游依赖建立可关联的诊断数据。"
+                      },
+                      {
+                            slug: "assets-and-public",
+                            title: "静态资源、basePath 与 CDN 地址",
+                            description: "处理 public、静态导入、版本化和缓存响应。"
+                      },
+                      {
+                            slug: "bundling-turbopack",
+                            title: "Turbopack、模块图与构建诊断",
+                            description: "理解 Next.js 16 默认 bundler 的任务图、增量计算、规则和产物检查。"
+                      }
+                ]
+          },
+          {
+                title: "部署与综合实战",
+                level: "advanced",
+                items: [
+                      {
+                            slug: "self-hosting",
+                            title: "Node.js 自托管、standalone 与启动边界",
+                            description: "选择 Node、Docker 或适配器部署，检查文件追踪、缓存、图片和多进程一致性。"
+                      },
+                      {
+                            slug: "static-export",
+                            title: "静态导出、限制与替代设计",
+                            description: "评估 output export 能否满足路由、数据、图片、Proxy 和重新验证需求。"
+                      },
+                      {
+                            slug: "deployment-cdn",
+                            title: "CDN、缓存头与平台适配",
+                            description: "设计 HTML、Flight、静态资源和动态流量的缓存边界，避免版本和会话串线。"
+                      },
+                      {
+                            slug: "project-lab",
+                            title: "Next.js 综合项目实验",
+                            description: "用一个可回归的图书商店串起路由、RSC、缓存、写入、观测和部署。"
+                      }
+                ]
+          },
+          {
+                title: "源码解析",
+                kind: "source",
+                items: [
+                      {
+                            slug: "source-architecture",
+                            title: "Next.js 源码总架构与阅读方法",
+                            description: "以 CLI、构建器、服务器、客户端和 React 适配层为地图，建立能够逐层跟踪的源码入口。"
+                      },
+                      {
+                            slug: "source-route-matching",
+                            title: "路由扫描、正则和请求匹配源码",
+                            description: "追踪 App Router 与 Pages Router 从文件路径到可执行匹配器的转换。"
+                      },
+                      {
+                            slug: "source-app-router",
+                            title: "App Router 客户端源码：树、reducer 与段缓存",
+                            description: "解释客户端如何保存 router tree、发起导航、应用 Flight patch 和管理 prefetch。"
+                      },
+                      {
+                            slug: "source-server-client-boundary",
+                            title: "Server/Client 模块边界源码",
+                            description: "解释 use client、use server 如何变成 client reference、server reference 和两套模块图。"
+                      },
+                      {
+                            slug: "source-rsc-flight",
+                            title: "React Flight 请求与响应源码",
+                            description: "追踪 RSC payload 如何由服务端生成、编码、传输并在浏览器合并成 React 树。"
+                      },
+                      {
+                            slug: "source-rendering-pipeline",
+                            title: "Next.js 渲染流水线源码",
+                            description: "从请求上下文、组件树创建到 HTML、Flight、流和缓存响应，解释首访与导航的差异。"
+                      },
+                      {
+                            slug: "source-cache",
+                            title: "Next.js 缓存源码：fetch、use cache 与 Incremental Cache",
+                            description: "追踪缓存键、条目、读取、填充、过期和持久化适配器。"
+                      },
+                      {
+                            slug: "source-revalidation",
+                            title: "revalidateTag、updateTag 与 revalidatePath 源码",
+                            description: "对照标签索引、路径失效和客户端刷新，解释三种 API 的边界。"
+                      },
+                      {
+                            slug: "source-server-actions",
+                            title: "Server Actions 源码：引用、POST、参数和失效",
+                            description: "从编译生成的 server reference 追到 action-handler 执行、结果返回和页面更新。"
+                      },
+                      {
+                            slug: "source-streaming",
+                            title: "HTML、Flight 与 Suspense 流源码",
+                            description: "解释 Web Stream、React render stream、head 插入和代理缓冲对体验的影响。"
+                      },
+                      {
+                            slug: "source-turbopack",
+                            title: "Turbopack 与 Next.js 编译图源码",
+                            description: "从入口任务、模块转换、client reference 到 chunk 生成解释增量构建。"
+                      },
+                      {
+                            slug: "source-build-manifest",
+                            title: "构建清单与运行时连接",
+                            description: "解析 routes manifest、build manifest、app paths、client references 和 server references 的职责。"
+                      },
+                      {
+                            slug: "source-mini-next",
+                            title: "手写一个最小 Next.js：文件路由、RSC 和缓存骨架",
+                            description: "用可运行的伪实现复盘框架的最小职责边界，帮助面试时从原理落到代码。"
+                      }
+                ]
+          },
+          {
+                title: "面试题",
+                kind: "interview",
+                items: [
+                      {
+                            slug: "interview-next-core",
+                            title: "Next.js 核心架构面试题",
+                            description: "覆盖 App Router、RSC、生命周期、版本差异和工程选择，训练先讲执行时机再讲 API。"
+                      },
+                      {
+                            slug: "interview-next-routing",
+                            title: "Next.js 路由与导航面试题",
+                            description: "覆盖动态段、重写、并行拦截、Link 预取、History 和 Route Handler 冲突。"
+                      },
+                      {
+                            slug: "interview-next-rendering",
+                            title: "Next.js 渲染与边界面试题",
+                            description: "覆盖静态/动态判定、Suspense、PPR、错误处理和 metadata 流式生成。"
+                      },
+                      {
+                            slug: "interview-next-cache",
+                            title: "Next.js 缓存与重新验证面试题",
+                            description: "覆盖旧缓存模型、Cache Components、use cache、标签、路径、Router Cache 和一致性。"
+                      },
+                      {
+                            slug: "interview-next-rsc",
+                            title: "RSC、Flight 与 Server/Client 边界面试题",
+                            description: "覆盖协议、序列化、hydrate、客户端引用和服务端安全。"
+                      },
+                      {
+                            slug: "interview-next-server-actions",
+                            title: "Server Actions 与表单面试题",
+                            description: "覆盖编译引用、POST 执行、验证、并发、失效和渐进增强。"
+                      },
+                      {
+                            slug: "interview-next-performance",
+                            title: "Next.js 性能面试题",
+                            description: "覆盖 LCP、INP、CLS、bundle、预取、缓存、流式和可观测性优化。"
+                      },
+                      {
+                            slug: "interview-next-deployment",
+                            title: "Next.js 部署、CDN 与故障排查面试题",
+                            description: "覆盖 Node、standalone、静态导出、版本一致性、流式代理和环境变量。"
+                      },
+                      {
+                            slug: "interview-next-coding",
+                            title: "Next.js 手写与场景题",
+                            description: "用代码实现路由匹配、缓存、Action 校验、Suspense 分块、预取调度和可测试数据层。"
+                      }
+                ]
+          }
+    ],
   },
   {
     slug: "css",

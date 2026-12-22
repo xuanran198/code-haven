@@ -1,0 +1,34 @@
+Flight 是 React Server Components 的数据协议。它描述组件树中的服务端结果、客户端模块引用、序列化值和延后的模型。Next.js 负责选择渲染入口、附加请求上下文和缓存语义，React 负责具体的 RSC 编码与解码协议。
+
+## 请求类型
+
+首访通常同时生成 HTML 和 RSC 相关数据。软导航向当前页面发送带 Next.js RSC 请求头的请求，并附带 router tree、next-url 或预取信息。Server Action 的 POST 请求携带 action reference 和编码后的参数。相同页面在这三种请求下可能走不同 render target，却复用相同的路由和组件树创建逻辑。
+
+## 服务端入口
+
+从 `packages/next/src/server/app-render/app-render.tsx` 的动态、静态和预渲染函数开始，追到 `createComponentTree`。组件树创建阶段把 layout、page、loading、error、not-found、template、parallel slot 和 metadata 按段组装。React Server Renderer 输出 Flight stream，再按首访或导航需求转换为 HTML、RSC 或两者。
+
+`server/app-render/create-component-tree.tsx` 的重要职责是把 loader tree 变成 React 元素。它读取 segment、params、parallelRoutes、模块引用和边界文件。源码阅读时记录当前 segment 与 parent tree，不要只看最终 JSX。
+
+## 浏览器入口
+
+`packages/next/src/client/app-index.tsx` 接收服务端数据流，构建初始 root 或导航所需的 Flight response。`packages/next/src/client/components/router-reducer/fetch-server-response.ts` 负责发起导航请求、识别响应前缀、从 readable stream 解码 Flight，并把结果交给 router reducer。`app-router.tsx` 将 reducer 状态、History 和 React 渲染连接起来。
+
+```text
+fetchServerResponse
+  → decode response prefix
+  → createFromReadableStream / buffered decode
+  → serverData / tree patch
+  → reducer applies segment
+  → React reconciles existing tree
+```
+
+## 传输实验
+
+在开发和生产中分别抓取首访、Link 导航和表单提交。保存响应头、Content-Type、是否带 RSC 请求头、响应体前几段和结束时机。使用一个延迟 Server Component，让 fallback 和后续 Flight chunk 的抵达时间可见。给一个 Client Component 加 state，在同 layout 内导航，验证服务端 patch 不会无条件重置整个客户端树。
+
+## 序列化边界
+
+普通对象、数组、原始值和符合协议的引用可以传递。参数和返回值使用的序列化规则有差异。传输之前将领域对象映射为稳定 DTO。不要依赖对象 identity 跨网络保持，客户端用实体 ID 或 React key 建立本地身份。
+
+[React Server Components 参考](https://react.dev/reference/rsc/server-components) · [客户端导航源码](/docs/nextjs/source-app-router)

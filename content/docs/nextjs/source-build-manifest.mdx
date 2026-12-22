@@ -1,0 +1,30 @@
+Manifest 是构建期生成、运行时消费的契约。调试产物时先找到写入它的插件或 build 阶段，再找读取它的服务器模块。不要把不同 manifest 中同名字段当成同一概念。
+
+## 需要认识的清单
+
+| 清单 | 主要用途 |
+| --- | --- |
+| routes manifest | Pages、 redirects、headers、rewrites、静态与动态路径信息 |
+| app-build-manifest | App 页面依赖的静态 chunk |
+| build-manifest | 入口、CSS、JS 依赖 |
+| app-paths-manifest | App filesystem path 与 route path |
+| client-reference-manifest | Client Component 模块、导出和 chunks |
+| server-reference-manifest | Server Function ID 到模块/导出映射 |
+| prerender manifest | 预渲染路径、revalidate、fallback |
+| next-server / required server files | 运行时启动和部署所需输入 |
+
+插件入口可从 `packages/next/src/build/webpack/plugins` 与 Turbopack manifest 模块追踪。Flight manifest 由 client entry 处理与 app build 阶段配合生成。服务器根据清单决定如何加载模块和构造页面。
+
+## 典型故障
+
+HTML 引用了不存在的 chunk，通常是 HTML、静态资源和 manifest 来自不同部署版本。Server Action not found 可能是 server reference manifest 与服务端代码不一致。动态路径不匹配可能是 app paths、routes 或配置 rewrite 不一致。Standalone 缺文件可能是 output file tracing 没包含运行时依赖。
+
+## 产物实验
+
+对一个动态页面、Client Component、Action 和静态资源执行 build。保存所有 manifest 的 JSON。把每个 route 记录到 app path、入口 chunk、client reference 和 server reference。改变一个客户端 import 后重新 build，比较哪些文件和 ID 变化。模拟只部署 HTML 不部署静态 chunk，记录浏览器错误，再恢复正确的同版本目录。
+
+## 发布检查
+
+每个发布包要绑定一个唯一 build/deployment ID。HTML、Flight、Action 和静态文件必须来自兼容版本。CDN 允许旧资源存活时，保留旧 chunk 或使用版本化路径。构建完成后对深链、软导航、预取、Action 和图片各跑一次 smoke test。
+
+[构建 API](https://nextjs.org/docs/app/api-reference) · [源码之自托管](/docs/nextjs/self-hosting)

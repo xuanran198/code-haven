@@ -1,0 +1,36 @@
+`route.ts` 用命名导出实现 HTTP 方法。它适合浏览器客户端、第三方回调和对外 API。Server Component 与 Handler 共用数据层可减少回环请求和网络依赖。
+
+## 给客户端提供稳定 JSON 契约
+
+```ts filename="app/api/catalog/[slug]/route.ts"
+import { getPublicBook } from '@/lib/catalog'
+
+export async function GET(
+  _request: Request,
+  { params }: RouteContext<'/api/catalog/[slug]'>
+) {
+  const { slug } = await params
+  if (!/^[a-z0-9-]{1,80}$/.test(slug)) {
+    return Response.json({ error: 'invalid_slug' }, { status: 400 })
+  }
+
+  const book = await getPublicBook(slug)
+  if (!book) return Response.json({ error: 'not_found' }, { status: 404 })
+  return Response.json({ book })
+}
+```
+
+支持 `GET`、`POST`、`PUT`、`PATCH`、`DELETE`、`HEAD`、`OPTIONS`。`NextRequest` 提供 `nextUrl` 等扩展，`NextResponse` 可设置 Cookie 和处理重定向。Handler 自己定义响应，与页面不共享 layout、loading 和 error UI。同 URL 的同段 `page.tsx` 与 `route.ts` 会竞争端点。
+
+## 缓存和写入
+
+- 旧缓存模型下 GET 默认不采用静态 Handler 缓存，需要时显式启用。启用 Cache Components 后，GET 遵循对应预渲染模型，确定性结果可能被预渲染，依赖请求的数据留在运行时；可缓存的读取可提取进带 `use cache` 的 helper。写方法始终按请求执行。
+- 对外 POST 校验 Content-Type、请求大小与 schema。认证和授权在进入业务事务前完成，失败映射成稳定错误码。多次提交用幂等业务键和持久化约束处理。
+- Webhook 先用提供方的 SDK 和原始请求体校验来源，然后验证事件类型和事件 ID，持久化去重后执行业务操作。响应与失效策略要考虑提供方重试。
+- 浏览器跨域才涉及 CORS。明确允许的源、方法和 header。需要预检时验证 `OPTIONS` 与实际响应的 header。会话 Cookie 和敏感数据还要单独考虑认证与缓存策略。
+
+## 小练习
+
+分别对非法 slug、无记录和存在记录断言 `400`、`404` 和 `200`。为 CMS 更新处理器模拟相同事件两次，验证消息去重和更新后的目录读。响应大的端点记录序列化大小和超时。
+
+[官方 Route Handlers](https://nextjs.org/docs/app/getting-started/route-handlers) · [BFF 指南](https://nextjs.org/docs/app/guides/backend-for-frontend)

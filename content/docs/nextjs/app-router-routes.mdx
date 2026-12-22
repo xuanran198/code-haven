@@ -1,0 +1,33 @@
+App Router 把目录树映射为路由段树，每层可以拥有布局、加载态、错误边界和多个并行出口。浏览器路径由公开段组合，具体端点由约定文件提供。
+
+## 从文件推导 URL
+
+| 文件 | 结果 |
+| --- | --- |
+| `app/page.tsx` | `/`，HTML 页面 |
+| `app/(store)/books/page.tsx` | `/books`，路由组可以提供专属布局 |
+| `app/(store)/books/[slug]/page.tsx` | `/books/clean-code` 等详情页 |
+| `app/docs/[...parts]/page.tsx` | `/docs/a` 或 `/docs/a/b` |
+| `app/help/[[...parts]]/page.tsx` | `/help` 和其余下级路径 |
+| `app/books/_parts/card.tsx` | 私有目录内的实现文件 |
+| `app/api/catalog/route.ts` | `/api/catalog`，HTTP 端点 |
+| `app/books/layout.tsx` | `books` 子树的共享布局 |
+
+路由组和并行 slot 名不占 URL 位置。不同组产出相同有效 URL 会冲突。以 `_` 开头的文件夹参与私有目录约定，需要真实 URL 段以 `_` 开头时参照官方文档的编码目录写法。
+
+## 特殊文件的职责
+
+- `page` 贡献页面叶子，`route` 拥有该端点的 HTTP 方法空间，两者不能放在同一段同一路径。
+- `layout`、`template` 和 `loading` 包裹更深的树，`error` 与 `not-found` 接管对应异常。
+- `default` 给并行 slot 提供硬刷新时的回退内容。`@modal` 这类目录形成传入 layout 的命名 slot。
+- `sitemap`、`robots`、图标和 OG 图片使用元数据文件约定。`proxy.ts` 放在应用入口同层，作用范围由 matcher 控制。
+
+## 选目录结构
+
+公共营销页、书店页和后台可放 `(marketing)`、`(store)`、`(admin)`。希望软导航保留全站框架时共用 `app/layout.tsx`。希望独立文档壳时，可以让不同组各自提供根布局，跨不同根布局的导航会加载新的文档。把可共享的组件放进 `features`，把单页表单实现与页面共置，路由迁移时可一起移动。
+
+## 小练习
+
+画出 `app/(shop)/books/new/page.tsx`、`app/(shop)/books/[slug]/page.tsx` 与 `app/(help)/help/[[...parts]]/page.tsx` 的匹配集合。验证 `/books/new` 进入固定段。新增另一个映射到 `/books` 的 group 入口，运行构建核对冲突定位。
+
+[官方项目结构](https://nextjs.org/docs/app/getting-started/project-structure) · [路由匹配源码](/docs/nextjs/source-route-matching)

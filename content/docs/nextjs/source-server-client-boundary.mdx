@@ -1,0 +1,33 @@
+`'use client'` 与 `'use server'` 首先是构建器可识别的模块标记。它们不靠运行时读取一个字符串来决定所有行为。编译阶段扫描指令，在服务端模块图、浏览器模块图和 manifest 中建立引用关系。
+
+## Client Reference 链
+
+带 `'use client'` 的文件是客户端入口。服务端可以导入这个入口并在 RSC 树中放一个客户端引用。构建器不把客户端实现直接嵌进服务端输出，而是记录模块 ID、导出名称和加载它所需的 chunk。客户端运行时拿到引用后加载相应模块并 hydrate 或更新对应树。
+
+本地实现入口可从 `crates/next-core/src/next_client_reference`、`packages/next/src/build/webpack/loaders/next-flight-loader` 和 client reference manifest 生成器开始。Webpack loader 会把服务端看到的客户端导出变成代理引用。Turbopack 走 `next_client_reference` 的模块转换和任务图，最终仍要产出供 React Flight 使用的引用表。
+
+## Server Reference 链
+
+`'use server'` 文件中的异步导出被登记为 Server Function。客户端导入的不是数据库函数本体，而是包含 reference ID 的代理。提交时浏览器把 ID 和可序列化参数交给服务器。`server-reference-manifest` 负责把 ID 映射到模块、导出名和运行目标。
+
+函数体内的 `'use server'` 由编译转换提升为可引用函数，捕获值和参数要遵守 React Server Functions 序列化契约。构建器不会替你完成授权。服务端每次执行都必须重新检查用户和资源权限。
+
+## 两张图和一棵树
+
+```text
+服务端模块图：页面 → 数据层 → Server Component → Client reference
+浏览器模块图：client entry → hooks/UI/runtime → browser chunks
+React 树：Server Component output → Client boundary → interactive subtree
+```
+
+模块依赖被客户端入口导入后可能整支进入浏览器。一个 Server Component 作为 children 传给 Client Component 时，React 树仍可包含服务端产出，客户端组件只接收序列化的引用或结果。不要用模块图的 import 关系推断 React 树一定被同一环境执行。
+
+## 手动调试
+
+创建一个错误示例。Client Component 直接导入 server-only 数据库模块。构建或运行时记录错误位置。再把数据库读取放到 Server Component，通过 DTO 传给客户端。最后把交互按钮需要的写入函数移动到 use server 文件，查看 manifest 中是否出现新的 server reference。对比客户端 chunk 体积，观察把 Provider 放在根和页面子树的差异。
+
+## 边界检查清单
+
+传入客户端的值是否是 React 支持的序列化类型。是否把 ORM 实例、数据库连接、普通函数或含敏感字段的对象越过边界。是否在每个 Server Function 内做认证与授权。是否把第三方组件用窄客户端 wrapper 包起来，而不是把整个布局标成客户端。是否把 server-only 和 client-only 包分别标记，尽早让构建失败。
+
+[Server/Client 边界指南](https://nextjs.org/docs/app/guides/server-and-client-boundary) · [源码之 RSC Flight](/docs/nextjs/source-rsc-flight)

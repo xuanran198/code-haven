@@ -1,0 +1,39 @@
+重新验证不是单一的刷新按钮。它先定位哪些服务端缓存条目受影响，再决定下次访问如何生成新结果，Server Action 还可能向当前客户端返回更新。
+
+## 统一入口
+
+`packages/next/src/server/web/spec-extension/revalidate.ts` 导出 `revalidateTag`、`updateTag`、`revalidatePath`、`refresh` 和内部 revalidate helper。它们读取当前 work store 或 action store，验证调用上下文，将 tag、path 或 refresh 标记写入 revalidation state。真正的条目处理在 IncrementalCache、cache handler 和响应结束阶段完成。
+
+## 三种语义
+
+| API | 定位 | 典型行为 |
+| --- | --- | --- |
+| `revalidateTag(tag, 'max')` | 标签组 | stale-while-revalidate，下次访问可先读旧值 |
+| `updateTag(tag)` | 标签组 | Server Action 中立即过期，read-your-own-writes |
+| `revalidatePath(path, type?)` | 路径或模式 | 失效该路径读到的缓存和相关路由结果 |
+| `refresh()` | 当前 Action 路由 | 要求客户端重新读取当前服务端输出，不主动使标签条目过期 |
+
+Tag 和 path 是索引提示，不能代替事务。先提交数据库变更，再标记对应条目。Action 与 Route Handler 对路径失效的即时客户端行为不同，按官方版本和调用位置读取测试。
+
+## 传播链
+
+```text
+mutation
+  → update/revalidate API
+  → work store records pending revalidations
+  → cache handler expires or marks tags/path
+  → action response contains revalidation metadata
+  → client router clears or refreshes eligible cache
+```
+
+标签失效可以影响多个函数和页面，但不会自动知道业务关联。公共目录、详情、搜索结果需要明确的共享标签。高基数标签和路径模式会增加失效成本。多实例部署需要共享 handler 或平台负责传播，单进程内存标记不能视为集群广播。
+
+## 源码实验
+
+给目录函数设置 `catalog`，详情函数设置 `book:slug`。Action 中依次调用 updateTag、revalidateTag('max') 和 refresh，使用一个已打开详情页、另一个预取列表和第三个新请求观察。再从 Route Handler 调用 revalidatePath，比较当前页面、下一次访问和其他实例的结果。记录条目从 hit 到 stale、expired 和 miss 的时间。
+
+## 复述重点
+
+说明标签失效与客户端 Router Cache 是两个层。说明 updateTag 的 immediate expiration 和 revalidateTag 的 stale profile。说明 revalidatePath 的 literal path、route pattern 与 type 参数。说明为什么 webhook 只调用 revalidateTag 时，已打开浏览器不必立即刷新。
+
+[重新验证 API](https://nextjs.org/docs/app/getting-started/revalidating) · [缓存实现](/docs/nextjs/source-cache)

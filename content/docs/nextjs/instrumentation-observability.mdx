@@ -1,0 +1,20 @@
+可观测性要让一次浏览器操作能追到入口、渲染阶段、查询和输出。不要把用户凭证、完整 Cookie 或敏感参数写入日志。
+
+## 建立 instrumentation 入口
+
+```ts filename="instrumentation.ts"
+export async function register() {
+  if (process.env.NEXT_RUNTIME === 'nodejs') {
+    const { registerOtel } = await import('./lib/otel')
+    registerOtel()
+  }
+}
+```
+
+在目标运行时初始化 tracing，给 HTTP 入口、数据库和外部 API 生成 span。为请求生成相关 ID，在日志、Action 和 Handler 中传播。记录路由模式而不是把高基数完整 URL 当索引。对流式响应观测首字节、fallback 和完成，结合错误 digest 找服务端原始异常。
+
+## 观测构建和部署
+
+构建阶段收集路由分类、产物大小、客户端入口、静态资源和清单。生产排障需要知道应用版本、deploymentId、构建时间、数据 schema 和配置版本。容器和自托管环境里，收集健康探针、内存、事件循环延迟、缓存命中与外部请求重试。
+
+[OpenTelemetry 指南](https://nextjs.org/docs/app/guides/open-telemetry) · [instrumentation.js 参考](https://nextjs.org/docs/app/api-reference/file-conventions/instrumentation)

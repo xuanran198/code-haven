@@ -1,0 +1,34 @@
+Next.js 客户端导航复用当前树中的共享段。链接进入视口时，生产环境可按路由策略预取后续需要的段。开发环境中的请求模式和生产有差异，排查导航延迟时在生产模式复测。
+
+## 16.5.1 的 Partial Prefetching
+
+启用 `cacheComponents` 与 `partialPrefetching` 后，默认可以预取可共享的 App Shell。多个指向相同路由范式的链接可以复用该 shell，URL 特定的 params 和查询数据默认在导航后解析。需要更多准备数据的少数高概率入口，可以用 `prefetch={true}`，并验证目标路由配置、后台负载和敏感数据作用域。
+
+```tsx
+import Link from 'next/link'
+
+export function CatalogLinks() {
+  return (
+    <nav aria-label="目录">
+      <Link href="/books">打开图书目录</Link>
+      <Link href="/books/featured" prefetch={true}>精选详情</Link>
+      <Link href="/books/archive" prefetch={false}>图书归档</Link>
+    </nav>
+  )
+}
+```
+
+已有 Cache Components 项目可按迁移指南暂时保留旧预取策略。对应的 segment 配置也能影响目标路由的预取种类。大量可见链接的页先测请求数量、共享率和实际点击率，再为高频路径调优。
+
+## 一次导航发生什么
+
+1. 客户端解析 Link 的目标路径，尝试复用段缓存和当前共同布局。
+2. 使用已有的可用数据更新目标界面，需要的数据由导航请求补齐。
+3. React 对变动的服务端结果和现有树进行协调。回退和前进使用 History 中的目标状态及可用缓存。
+4. 遇到跨根布局或不可通过当前客户端路由处理的目标时，可能回退到文档级加载。
+
+## 小练习
+
+渲染 30 个相同路由范式的详情链接。对比默认预取、择一 `prefetch={true}` 和关闭预取。记录看见链接后、点击时和按后退后的请求量，检查 CDN 与源站之间是否收到相同的 URL 变体。
+
+[官方预取指南](https://nextjs.org/docs/app/guides/prefetching) · [partialPrefetching 参考](https://nextjs.org/docs/app/api-reference/config/next-config-js/partialPrefetching)

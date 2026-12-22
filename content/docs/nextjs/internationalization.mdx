@@ -1,0 +1,34 @@
+App Router 可以用 `app/[lang]/...` 显式表达语言前缀。把语言列表当作受控输入。服务端按 locale 读取字典，客户端只接收交互所需文案。URL、页面的 `lang`、日期货币格式和元数据由同一 locale 决定。
+
+## 有限字典和可预渲染语言
+
+```ts filename="app/[lang]/dictionaries.ts"
+import 'server-only'
+
+const dictionaries = {
+  'zh-CN': () => import('./zh-CN.json').then((module) => module.default),
+  'en-US': () => import('./en-US.json').then((module) => module.default),
+}
+
+export type Locale = keyof typeof dictionaries
+
+export function isLocale(value: string): value is Locale {
+  return Object.hasOwn(dictionaries, value)
+}
+
+export function getDictionary(locale: Locale) {
+  return dictionaries[locale]()
+}
+```
+
+把 `app/[lang]/layout.tsx` 作为根布局时，可用 `await params` 取得 lang 并设置 `html lang`。按支持列表提供 `generateStaticParams`。验收 `/zh-CN/books`、`/en-US/books` 和未知语言，检查 hreflang 与 canonical 都指向公开可访问页面。
+
+## 选择语言与处理共享缓存
+
+为未带前缀的访问匹配合法的用户偏好与 `Accept-Language`，产生有前缀的目标。对已有合法前缀的请求直接进入对应页面。静态托管把入口跳转交给平台规则或提供默认入口。共享缓存键包括影响正文的语言。格式化时间时显式选择 locale 与 timeZone，首访服务端和浏览器使用一致输入。
+
+## 小练习
+
+构建两个语言的详情页，检查浏览器语言不在支持列表时的默认回退。切换语言时保留实体与必要 query。逐个验证翻译缺失、数字格式、站点地图可访问性和静态托管缓存键。
+
+[官方国际化指南](https://nextjs.org/docs/app/guides/internationalization)

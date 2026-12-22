@@ -1,0 +1,74 @@
+这个练习不是复制框架源码，而是把路由匹配、组件边界、Flight 结果和缓存键压缩成可运行骨架。写完后再回到真实源码的同名职责比较差异。
+
+## 1. 文件路由匹配
+
+```ts
+type Route = { pattern: RegExp; params: string[]; handler: (ctx: Context) => Promise<Response> }
+
+function matchRoute(routes: Route[], pathname: string) {
+  for (const route of routes) {
+    const match = route.pattern.exec(pathname)
+    if (match) {
+      const params = Object.fromEntries(route.params.map((key, i) => [key, match[i + 1]]))
+      return { route, params }
+    }
+  }
+  return null
+}
+```
+
+真实 Next.js 还要处理静态优先级、route groups、parallel routes、rewrites、locales、basePath、encoded segments 和错误边界。这个最小函数只保留参数捕获这一职责。
+
+## 2. 缓存函数
+
+```ts
+const cache = new Map<string, { value: unknown; expiresAt: number }>()
+
+async function cached<T>(key: string, ttlMs: number, fn: () => Promise<T>) {
+  const hit = cache.get(key)
+  if (hit && hit.expiresAt > Date.now()) return hit.value as T
+  const value = await fn()
+  cache.set(key, { value, expiresAt: Date.now() + ttlMs })
+  return value
+}
+```
+
+真实 `use cache` 还要包含函数 ID、序列化参数、闭包、实现和环境输入，处理 tags、stale/revalidate/expire、嵌套结果、handler 和 RSC 序列化。最小版本故意省略失效索引，练习时可增加 tag → keys 的 Map。
+
+## 3. Server/Client 引用
+
+```ts
+type ClientRef = { moduleId: string; exportName: string }
+
+function clientReference(ref: ClientRef) {
+  return { $$typeof: Symbol.for('react.client.reference'), ...ref }
+}
+```
+
+真实构建器在 manifest 中保存 chunk 依赖，Flight 传递引用，浏览器通过模块加载器解析。自己实现时至少为每个引用增加 chunk 列表和版本 ID，才能发现部署错配。
+
+## 4. 导航 patch
+
+```ts
+type Tree = { segment: string; children: Record<string, Tree> }
+
+function applyPatch(tree: Tree, path: string[], next: Tree): Tree {
+  if (!path.length) return next
+  const child = tree.children[path[0]]
+  return {
+    ...tree,
+    children: {
+      ...tree.children,
+      [path[0]]: applyPatch(child, path.slice(1), next),
+    },
+  }
+}
+```
+
+完整客户端还要管理 prefetch、History、focus/scroll、loading/error、parallel slots 和缓存淘汰。练习应增加可复用 layout 与只替换叶子段的测试。
+
+## 5. 读写测试
+
+给最小应用加首访 HTML、导航响应、并行的慢子树和 Action。用日志打印匹配路由、cache key、引用 ID、patch path 和响应 chunk。然后回答同真实 Next.js 对照的五个问题。哪个阶段拥有它？输入是什么？结果存在哪？何时失效？客户端如何恢复树？
+
+[Next.js 源码标签](https://github.com/vercel/next.js/tree/v16.5.1) · [源码架构](/docs/nextjs/source-architecture)

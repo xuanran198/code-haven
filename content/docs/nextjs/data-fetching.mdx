@@ -1,0 +1,41 @@
+服务端组件可以直连数据库与上游 API。在同一个 Next.js 应用内，服务端页面通常直接调用共享数据层。浏览器、Webhook、其他服务通过 HTTP 端点调用。
+
+## 先判断依赖再并行
+
+```tsx filename="app/books/[slug]/page.tsx"
+import { getBook, getReviews } from '@/lib/catalog'
+import { notFound } from 'next/navigation'
+
+export default async function Page({ params }: PageProps<'/books/[slug]'>) {
+  const { slug } = await params
+  const [book, reviews] = await Promise.all([getBook(slug), getReviews(slug)])
+  if (!book) notFound()
+
+  return (
+    <article>
+      <h1>{book.title}</h1>
+      <p>{reviews.length} 条评论</p>
+    </article>
+  )
+}
+```
+
+评论仅在书籍存在后才允许或值得查询时，先查书籍是有意义的依赖。如果评论查询独立但很慢，启动后让独立子组件在 Suspense 内等待。`Promise.all` 任一任务失败会拒绝整个组合，是否拆成独立结果由 UI 的恢复策略决定。
+
+## 同请求复用与跨请求缓存
+
+| 工具 | 选择场景 |
+| --- | --- |
+| React 对符合条件的 `fetch` 请求 memoization | 同一 React 渲染树内重复读取相同资源 |
+| `React.cache` | 为 ORM、文件读等函数在本次服务端渲染内复用结果 |
+| `fetch(..., { cache: 'force-cache' })` | 未启用 Cache Components 的典型显式 Data Cache 控制 |
+| `'use cache'` | Cache Components 模型下标记可共享的数据或 UI |
+| SWR / TanStack Query | 浏览器端轮询、后台刷新、离线重试或交互相关数据 |
+
+`React.cache` 应在模块顶层包装，调用方共享同一个包装函数。对象作为参数时按引用比较，传稳定原始值更易复用。Route Handler 不是 React 组件树，不能把组件渲染的自动请求复用直接套到它。每个 `fetch` 还要验证 HTTP 状态码与返回数据结构。
+
+## 在生产环境定位慢查询
+
+为详情 HTML、Flight 和上游查询记录一次相关 ID。核对独立查询是否同时开始、TTFB 是否意味着整页已完成、构建时读了哪些资源、复用是否只存在于单请求。调试缓存时先固定 Next 配置和运行环境，再观察同 URL 的冷、热和失效后访问。
+
+[官方数据获取](https://nextjs.org/docs/app/getting-started/fetching-data) · [客户端状态与数据](/docs/nextjs/client-state-and-data)

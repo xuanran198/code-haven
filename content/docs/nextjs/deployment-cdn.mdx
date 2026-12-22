@@ -1,0 +1,23 @@
+CDN 能加速静态资源和公开 shell，也可能缓存了错误的 HTML 或带会话的 RSC。按响应的内容、请求头和用户范围分别配置。Cache Components 下的 PPR 还需要部署层支持继续渲染或直接让源站完成流式响应。
+
+## 先分响应类型
+
+| 响应 | 典型策略 |
+| --- | --- |
+| hash 静态资源 | 长期 immutable |
+| 公开 HTML | 可按发布版本缓存 |
+| RSC/Flight | 必须保留框架需要的变体与 cookie/header 语义 |
+| 私人页面和 Action | 通常直达源站或按安全范围隔离 |
+| 预取 | 与目标路由的 stale 语义一致 |
+
+不能只看 URL 把 HTML、Flight 和 JSON 都当同类缓存。检查响应的 `Vary`、`Cache-Control`、ETag、构建标识和压缩。多版本滚动发布时，HTML 对应的 client reference manifest 和静态 chunk 必须可用，必要时用 `deploymentId` 或平台的版本路由保证一致。
+
+## 流式和 PPR
+
+缓冲代理会消除分块响应的体感收益。PPR 的 shell 与继续渲染需要平台按 Next.js 适配契约转发。部署前对直连源站和 CDN 做 `curl -N`、断点和高并发测试，确认首段不是等到完整响应后才返回。
+
+## 小练习
+
+分别抓取首访 HTML、Link 导航的 Flight、Action POST 与静态 chunk，记录请求头和响应头。修改内容并按标签失效后，在多节点部署中复测公开和私人用户，重点验证旧 HTML 不引用已删除 chunk。
+
+[CDN 指南](https://nextjs.org/docs/app/guides/cdn-caching) · [PPR 平台指南](https://nextjs.org/docs/app/guides/ppr-platform-guide)

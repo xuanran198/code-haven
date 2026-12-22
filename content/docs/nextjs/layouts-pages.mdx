@@ -1,0 +1,42 @@
+`page.tsx` 决定某个 URL 的页面内容。`layout.tsx` 为一个段的子树提供共享外壳，在可复用的客户端导航之间保留已挂载的状态。`template.tsx` 放在 layout 内侧，并在自己所在段身份变化时以新 key 挂载子树。
+
+## 先用布局组织页面
+
+```tsx filename="app/books/layout.tsx"
+import type { ReactNode } from 'react'
+import Link from 'next/link'
+
+export default function BooksLayout({ children }: { children: ReactNode }) {
+  return (
+    <section>
+      <nav aria-label="图书">
+        <Link href="/books">回目录</Link>
+      </nav>
+      {children}
+    </section>
+  )
+}
+```
+
+根布局还负责 `html` 与 `body` 标签、全局样式与 Metadata 默认值。布局收到其层级以上直到自身的动态 `params`。服务端 layout 不接收 `searchParams`。搜索参数会在复用的布局仍挂载时变化，布局里的活动导航可交给小范围的客户端组件，通过 `usePathname` 或 `useSelectedLayoutSegment` 获取最新信息。
+
+## 选择状态保留策略
+
+| 目标 | 放置位置 |
+| --- | --- |
+| 切页保留侧栏的展开状态 | 共享 layout 内的 Client Component |
+| 切换当前实体时清除表单草稿 | 以实体 ID 给表单设置 React key，或使用该段的 template |
+| 只有 query 变化时重置筛选 | 在读取 query 的小组件里按具体查询键控制 |
+| 不同业务板块使用独立 HTML 壳 | 多个根布局，接受跨根布局的文档级导航 |
+
+`template` 的重挂载跟自己的 segment 身份有关。更深的段或单纯 query 变化通常不触发该层 template 重挂。把所有状态放进根 Provider 来控制切页，会增加跨页面共享的生命周期和客户端依赖范围。
+
+## 边界的常见位置
+
+同段 `error.tsx` 位于该段 layout 内层，它捕获被包裹的子树。layout 自己抛出的错误由更高层处理，根布局的错误走 `global-error.tsx`。同段 loading 也在 layout 内侧，如果 layout 中先等待了慢数据，这个 fallback 还没机会渲染。把慢工作移动到独立组件并紧贴 Suspense。
+
+## 小练习
+
+在 `/books/a` 与 `/books/b` 间切换。在共享 layout、`[slug]` 的 template 和详情子组件分别加输入框，记录软导航、修改 query、硬刷新三种情况下哪些值还在。
+
+[Layout 官方文档](https://nextjs.org/docs/app/api-reference/file-conventions/layout) · [Template 官方文档](https://nextjs.org/docs/app/api-reference/file-conventions/template)

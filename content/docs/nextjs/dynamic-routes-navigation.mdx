@@ -1,0 +1,36 @@
+`[slug]` 用字符串表示一个段，`[...parts]` 用非空数组表示多段，`[[...parts]]` 额外覆盖没有子段的路径。Next.js 16 的页面 `params` 和 `searchParams` 是 Promise。在 Server Component 用 `await`，客户端接收 Promise 时可在合适的边界里用 React `use` 解包。
+
+## 路径和查询参数各自承担什么
+
+```tsx filename="app/books/[slug]/page.tsx"
+export function generateStaticParams() {
+  return [{ slug: 'clean-code' }, { slug: 'designing-data-intensive-applications' }]
+}
+
+export default async function BookPage({ params }: PageProps<'/books/[slug]'>) {
+  const { slug } = await params
+  return <h1>{slug}</h1>
+}
+```
+
+`generateStaticParams` 为构建列举已知参数。父子多动态段可自顶向下枚举，父级参数会在子级调用中可用。ISR 的重新生成不会重跑这个函数。未知路径的行为取决于缓存模型、部署与相应配置。构建时导出静态文件需要提前覆盖所有公开路径。 [静态与动态渲染](/docs/nextjs/static-dynamic-rendering) · [静态导出](/docs/nextjs/static-export)
+
+`searchParams` 是普通对象，重复参数可成为字符串数组。服务端查询前校验页码上限、过滤项与默认值。服务端分页用 `page` 的 `searchParams`，客户端的筛选控件用 `useSearchParams` 拿到只读对象。生产静态页上的 `useSearchParams` 要放到合适的 Suspense 内，避免子树扩大成客户端渲染或出现构建错误。
+
+## 导航 API 的选择
+
+| API | 示例场景 |
+| --- | --- |
+| `Link` | 显式页面入口，保留链接语义和预取能力 |
+| `router.push`、`router.replace` | 客户端事件触发导航。replace 不新增历史记录 |
+| `router.refresh` | 请求当前路由的新服务端输出，合并可复用状态 |
+| `redirect`、`permanentRedirect` | 服务端控制流跳转。对应状态码与调用位置相关 |
+| `window.history.replaceState` | 更新纯客户端 URL 状态并同步相关导航 Hook |
+
+App Router 从 `next/navigation` 导入 Hook。构造站内链接时使用经过验证的路径或资源 ID，编码动态段，保留需要的 query。搜索框输入适合 debounce 后 replace，显式点击分页可 push，让后退行为符合预期。服务端 `redirect` 通过抛出信号结束当前路径，放在异常处理范围之外。
+
+## 小练习
+
+实现 `/books?author=li&page=2`。更改筛选时把页码重置为 1，检查复制链接、浏览器后退、无效页码以及重复 query 的结果。分别用服务端过滤与客户端过滤做一遍，观察导航是否请求新的 Flight。
+
+[官方导航文档](https://nextjs.org/docs/app/getting-started/linking-and-navigating) · [动态路由官方文档](https://nextjs.org/docs/app/api-reference/file-conventions/dynamic-routes)

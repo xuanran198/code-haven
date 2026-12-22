@@ -1,0 +1,42 @@
+Next.js 在 `next dev`、`next build` 或 `next typegen` 时生成路由声明。TypeScript 帮助验证路径范式、参数 Promise、命名 slot 和组件返回类型。来自用户、数据库和外部接口的值仍需运行时校验。
+
+## 三个全局辅助类型
+
+```tsx
+export default async function Page({ params }: PageProps<'/books/[slug]'>) {
+  const { slug } = await params
+  return <h1>{slug}</h1>
+}
+```
+
+```ts
+export async function GET(
+  _request: Request,
+  { params }: RouteContext<'/api/catalog/[slug]'>
+) {
+  const { slug } = await params
+  return Response.json({ slug })
+}
+```
+
+`LayoutProps<'/books'>` 描述相应 layout 的 `children`、`params` 与实际声明的 slot。类型字符串来自公开路径，路由组与命名 slot 按框架清单映射。生成声明由工具维护，可以阅读诊断路径，修复应落到应用代码与配置。
+
+## 启用有类型的链接
+
+```ts filename="next.config.ts"
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  typedRoutes: true,
+}
+
+export default nextConfig
+```
+
+`typedRoutes` 可为常用链接和导航提供编译期检查。动态字符串如果得不到足够约束，可用参数化构造函数限制允许的路径，再在窄范围使用 `Route` 类型。避免以大范围断言掩盖拼写错误。表单用 `FormData`、联合类型与字段 schema 暴露清晰契约。
+
+## 独立检查类型
+
+CI 运行 `pnpm exec next typegen` 后再运行 `pnpm exec tsc --noEmit`。如果代码编辑器提示这些全局类型不存在，先验证生成命令与 `tsconfig.json` 的 include，检查所用配置是否与部署一致。然后故意错写链接和 params 属性验证编译诊断，再从浏览器访问格式合法但实际不存在的 slug 检验运行时的 404 分支。
+
+[官方 TypeScript 参考](https://nextjs.org/docs/app/api-reference/config/typescript)

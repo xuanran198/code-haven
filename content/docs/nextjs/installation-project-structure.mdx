@@ -1,0 +1,49 @@
+Next.js 16.5.1 的最低 Node.js 版本为 20.9，TypeScript 项目的最低 TypeScript 版本为 5.1。安装新练习工程时固定版本并提交锁文件，课程中涉及动态请求的例子使用 Node 运行时。
+
+## 创建练习工程
+
+```bash
+pnpm create next-app@16.5.1 next-study
+cd next-study
+pnpm add --save-exact next@16.5.1 react@19.3.1 react-dom@19.3.1
+pnpm dev
+```
+
+脚手架交互选择 TypeScript、ESLint 和 App Router。建议先在 `next.config.ts` 中明确写下当前的缓存开关。脚手架的推荐模板会启用 Cache Components 和 Partial Prefetching。学旧缓存模型时两项均关闭，切换之前记录生产构建输出。
+
+| 命令 | 目的 |
+| --- | --- |
+| `pnpm exec next dev` | 本地开发、Fast Refresh、开发诊断 |
+| `pnpm exec next build` | 编译、验证类型、分析与预渲染生产路由 |
+| `pnpm exec next start` | 运行默认 Node 生产产物，要求先构建 |
+| `pnpm exec next typegen` | 生成路由、验证和框架全局类型 |
+| `pnpm exec eslint .` | 独立检查代码，16 系列使用 ESLint CLI |
+
+## 识别目录的职责
+
+```text
+src/
+  app/
+    layout.tsx
+    page.tsx
+    books/
+      [slug]/page.tsx
+    api/catalog/route.ts
+  features/catalog/
+  lib/
+  proxy.ts
+public/
+next.config.ts
+tsconfig.json
+package.json
+```
+
+`src` 可选。采用 `src/app` 时，Proxy、instrumentation 等源文件与 App 目录同层，配置、`public` 和环境变量文件留在项目根。路由与业务可在 `app` 下共置。普通模块在团队约定的 `features`、`lib` 或相应路由的私有目录组织。根布局定义文档的 `html` 和 `body`。 `next-env.d.ts` 由工具生成，经由 `tsconfig.json` 纳入类型检查。
+
+## 构建后的文件
+
+`.next` 保存编译输出、清单、缓存和预渲染文件。`output: 'standalone'` 额外生成容量更小的 Node 分发目录。`output: 'export'` 提供可由静态文件服务器托管的文件，默认在 `out`。开发时确认能启动，然后用生产预览复验，开发服务器对预渲染和缓存的行为可能不同。 [部署与运行产物](/docs/nextjs/self-hosting) · [官方安装文档](https://nextjs.org/docs/app/getting-started/installation)
+
+## 小练习
+
+增加 `src/app/books/page.tsx` 与 `src/app/books/_components/book-card.tsx`，确认 `/books` 可访问。运行 `next typegen`，检查 `.next/types` 并试用 `PageProps<'/books'>`。随即运行生产构建，记录路由表中的渲染标签。

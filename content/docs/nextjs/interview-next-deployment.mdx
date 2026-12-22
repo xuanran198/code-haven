@@ -1,0 +1,28 @@
+## 高频题
+<Question id="q-next-deploy-target" related="nextjs/self-hosting" title="Node、standalone 和 static export 如何选择？" hot>
+Node 适合完整动态能力。standalone 是精简的 Node 分发产物，仍需要复制静态资源和 public。static export 只适合构建时可生成的站点，没有 Next.js 请求运行时，因此不直接支持 Server Actions、Proxy、ISR、Draft Mode 和默认图片优化。选择以页面、写入、会话、失效和平台能力为准。
+</Question>
+
+<Question id="q-next-deploy-manifest" related="nextjs/source-build-manifest" title="线上出现 chunk 或 Server Action not found 怎么排查？">
+先判断 HTML、静态 chunk、client reference manifest、server reference manifest 和服务端代码是否来自同一构建。滚动发布和 CDN 缓存可能让旧 HTML 引用已删除 chunk，也可能让 Action reference 对不上。绑定 deployment ID、保留兼容静态资源、检查路由和版本 headers，再复现硬刷新、软导航、预取和 Action。
+</Question>
+
+<Question id="q-next-deploy-cdn" related="nextjs/deployment-cdn" title="CDN 缓存 Next.js 响应时最容易出什么错？">
+把 HTML、Flight、Action、图片和 hash 静态资源按不同内容处理。错误缓存带 cookie 的页面或忽略 RSC 所需请求头会造成串用户和导航异常。检查 Cache-Control、Vary、ETag、构建版本、压缩和代理是否缓冲流。静态资源可长期 immutable，私人响应通常直达源站或按明确隔离缓存。
+</Question>
+
+<Question id="q-next-deploy-env" related="nextjs/environment-config" title="为什么改了 NEXT_PUBLIC 值要重新构建？">
+带 NEXT_PUBLIC_ 的变量会在构建时内联进客户端 bundle。部署后只改运行环境不会改变已经生成的浏览器代码。服务端运行时变量可由 Node 进程按部署方式读取，但如果结果进入静态 HTML 或缓存，仍需要按路由重新验证。构建和运行时配置要分别审计。
+</Question>
+
+<Question id="q-next-deploy-stream" related="nextjs/streaming-suspense" title="源站流式正常，经过 CDN 却变慢，原因是什么？">
+代理、压缩器或 CDN 可能缓冲整个响应或达到阈值才转发，导致 fallback 和后续块同时到达。用 `curl -N`、时间戳、响应 headers 和浏览器性能对直连与 CDN 做对比。检查平台是否支持 Next.js PPR resume 或要求额外适配。不能只看服务端日志认为用户已收到首段。
+</Question>
+
+<Question id="q-next-deploy-memory" related="nextjs/self-hosting" title="多实例部署为什么不能依赖默认内存缓存？">
+进程内存只对当前实例有效，重启、扩容和负载均衡会导致不同命中率，失效也不会自动广播。公共 use cache 或请求间结果需要平台提供共享 handler、外部 KV 或其他持久化层。即使有共享缓存，仍要设计版本、tag 和故障回退。
+</Question>
+
+<Question id="q-next-deploy-export" related="nextjs/static-export" title="静态导出部署深链接时为什么需要服务器 fallback？">
+静态主机收到 /books/a 时要找到对应的 HTML 文件或按 trailingSlash 规则回退，否则直接返回 404。构建产物是否生成该动态路径取决于 generateStaticParams。重写、语言选择、鉴权和 API 不能由不存在的 Next.js Node 进程执行，要交给宿主平台或改造架构。
+</Question>

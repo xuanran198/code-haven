@@ -1,0 +1,32 @@
+## 高频题
+<Question id="q-next-cache-layers" related="nextjs/cache-and-revalidation" title="Next.js 中常说的缓存层有哪些？" hot>
+至少区分 React 一次渲染内的请求复用、服务端数据或函数缓存、路由预渲染输出、浏览器 Router Cache 和 CDN/HTTP 缓存。它们的 key、生命周期和失效入口不同。看到旧数据时先确认请求是否到达源站，再逐层检查，而不是只调用 router.refresh。
+</Question>
+
+<Question id="q-next-cache-usecache" related="nextjs/use-cache" title="use cache 的缓存 key 包含哪些输入？">
+包括缓存函数的 reference 或函数 ID、序列化参数、闭包捕获值、实现相关哈希以及按版本和环境处理的输入。Turbopack 生产构建会参与实现和环境变量信息，开发或无法分析时可能使用 build ID。函数参数和返回值遵守不同的 React 序列化约束。key 设计应避免无意义高基数。
+</Question>
+
+<Question id="q-next-cache-life" related="nextjs/use-cache" title="stale、revalidate、expire 有什么区别？">
+stale 描述客户端可直接复用多久，revalidate 描述服务端何时可以开始后台更新，expire 描述无新请求后何时必须等待新结果。它们共同定义 cacheLife profile。短生命周期可能不适合进入静态 shell。回答要说明这些时间是缓存条目的语义，不是简单的 setTimeout。
+</Question>
+
+<Question id="q-next-cache-tags" related="nextjs/cache-and-revalidation" title="revalidateTag、updateTag、revalidatePath 如何选择？" hot>
+revalidateTag 配合 profile 常用于把一组内容标成 stale，并允许 stale-while-revalidate。updateTag 只在 Server Action 中使用，立即过期，适合写入后 read-your-own-writes。revalidatePath 按具体路径或模式定位路由相关缓存，可在 Action 和 Handler 使用。标签解决数据关联，路径解决路由范围，最终仍要由事务和消费者清单保证一致。
+</Question>
+
+<Question id="q-next-cache-fetch" related="nextjs/data-fetching" title="fetch force-cache 和 use cache 是同一回事吗？">
+不是。force-cache 是 fetch 级别的请求结果缓存，key 主要由 URL、method、headers、body 等请求输入决定。use cache 可以缓存异步函数、组件或页面输出，收集参数、闭包、生命周期和标签。旧模型常见显式 fetch 控制，新 Cache Components 以 use cache 表达函数/组件级缓存，两者可能在一条链中嵌套，需避免重复缓存和错误共享。
+</Question>
+
+<Question id="q-next-cache-private" related="nextjs/use-cache" title="use cache: private 解决什么问题？">
+它允许缓存作用域直接读取 cookies、headers 或 searchParams 这类请求 API，生产默认不把结果作为跨请求服务器条目持久共享。它适合难以重构的请求特定函数。公共 use cache 应把影响结果的请求值从外层取出并作为参数，确保共享 key 和授权边界清晰。private 不能当成公共缓存，也不能绕过权限验证。
+</Question>
+
+<Question id="q-next-cache-update" related="nextjs/forms-server-actions" title="为什么写入后先提交事务再失效？">
+如果先失效再提交，其他请求可能在条目被标记后重新生成旧数据库值，造成短暂错误或再缓存旧结果。正确顺序是验证身份和输入，完成事务，再更新 tag/path。updateTag 可让 Action 中下一次读等待新值，revalidateTag 的 profile 可以允许旧值先服务。失败事务不应广播成功失效。
+</Question>
+
+<Question id="q-next-cache-router" related="nextjs/source-app-router" title="服务端缓存更新后浏览器仍显示旧页面，原因可能是什么？">
+浏览器可能有 Router Cache、预取结果、back/forward 保留页面或 CDN 结果。服务端 revalidateTag 只标记服务端条目，不必立即清空已打开页面。Server Action 中 updateTag 的客户端效果更强，router.refresh 只重读当前路由且仍受服务器缓存策略影响。要根据访问类型、响应头和失效 API 逐层定位。
+</Question>

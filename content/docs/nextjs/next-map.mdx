@@ -1,0 +1,30 @@
+一个 Next.js 页面同时有 URL、React 树、服务端执行路径、浏览器载荷以及部署产物。排查时先把问题放到对应维度，再选命令和观测点。
+
+## 从现象找知识点
+
+| 现象或疑问 | 先查什么 | 对应文章 |
+| --- | --- | --- |
+| URL 没变但打开了另外的内容 | rewrite、内部路由目标、并行 slot | [Proxy](/docs/nextjs/proxy-middleware-boundary) · [并行与拦截路由](/docs/nextjs/parallel-intercepting-routes) |
+| 浏览器报 window undefined | 首屏 SSR 以及浏览器 API 的执行时机 | [RSC 与客户端组件](/docs/nextjs/server-client-components) |
+| 生产构建提示缺 Suspense | 静态页上的 `useSearchParams` 或 Cache Components 的动态读 | [动态 URL](/docs/nextjs/dynamic-routes-navigation) · [Cache Components](/docs/nextjs/cache-components) |
+| 刷新才看见新数据 | Router 缓存、服务端条目、CDN 和客户端查询层 | [缓存与重新验证](/docs/nextjs/cache-and-revalidation) |
+| 首屏只有通用骨架 | prerender shell 范围、慢依赖和流式传输 | [PPR](/docs/nextjs/partial-prerendering) · [Streaming](/docs/nextjs/streaming-suspense) |
+| 所有页面的 JS 上涨 | `'use client'` 边界、共享布局加载、动态导入 | [性能诊断](/docs/nextjs/performance-optimization) |
+| 运行环境缺文件 | tracing、standalone、部署目录或外部系统 | [自托管](/docs/nextjs/self-hosting) |
+| 本地可用，部署后导航失败 | HTML 与 Flight 的变体、代理缓冲、版本偏移 | [CDN 与发布](/docs/nextjs/deployment-cdn) |
+
+## 先用六个问题描述架构
+
+1. **路由。**浏览器 URL 与文件段、槽位及动态参数怎样对应？
+2. **边界。**哪些 import 进入浏览器模块图？哪些服务端数据越过组件边界？
+3. **渲染。**生成 HTML 和 RSC payload 的时机是什么？请求上下文在哪个子树读取？
+4. **缓存。**条目以什么为键？何时过期？哪个用户和哪个实例可见？
+5. **传输。**对比首访文档、预取、导航和表单提交的响应。
+6. **部署。**哪些能力取决于 Node 进程、图片服务、缓存存储或平台适配器？
+
+## 源码和题库索引
+
+- 路由清单与服务器匹配，见 [源码之路由匹配](/docs/nextjs/source-route-matching) 和 [路由题](/docs/nextjs/interview-next-routing)。
+- 组件的两套模块图与数据协议，见 [源码之编译边界](/docs/nextjs/source-server-client-boundary) 和 [RSC 面试题](/docs/nextjs/interview-next-rsc)。
+- 一次 RSC 更新与写入，见 [源码之 Flight](/docs/nextjs/source-rsc-flight) 和 [源码之 Actions](/docs/nextjs/source-server-actions)。
+- 构建产物与运行时的连接，见 [源码之清单](/docs/nextjs/source-build-manifest) 和 [部署面试题](/docs/nextjs/interview-next-deployment)。

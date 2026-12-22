@@ -1,0 +1,69 @@
+Server Function 在被表单 `action`、事件或 transition 用作写操作时通常称为 Server Action。对同一页面的数据修改，Next.js 可以在一次请求中返回 Action 结果和更新后的服务端 UI。
+
+## 用 Action 处理表单
+
+下面示例启用 Cache Components。`saveBookTitleForUser` 表示单条有租户和所有者条件的更新，更新成功才返回 `true`。`getVerifiedUser` 负责校验当前会话。
+
+```ts filename="app/books/[slug]/actions.ts"
+'use server'
+
+import { updateTag } from 'next/cache'
+import { getVerifiedUser } from '@/lib/session'
+import { saveBookTitleForUser } from '@/lib/catalog-write'
+
+export async function saveBookTitle(
+  slug: string,
+  previous: { message: string },
+  data: FormData
+): Promise<{ message: string }> {
+  const user = await getVerifiedUser()
+  if (!user) return { message: '请先登录' }
+
+  const title = data.get('title')
+  if (typeof title !== 'string' || title.trim().length === 0 || title.length > 120) {
+    return { message: '请输入 1 至 120 个字符的书名' }
+  }
+
+  if (!/^[a-z0-9-]{1,80}$/.test(slug)) return { message: '图书地址不合法' }
+
+  const saved = await saveBookTitleForUser(user.id, slug, title.trim())
+  if (!saved) return { message: '无法编辑这本书' }
+
+  updateTag('book:' + slug)
+  updateTag('public-catalog')
+  return { message: '已保存' }
+}
+```
+
+```tsx filename="app/books/[slug]/title-form.tsx"
+'use client'
+
+import { useActionState } from 'react'
+import { saveBookTitle } from './actions'
+
+export function TitleForm({ slug, title }: { slug: string; title: string }) {
+  const [state, action, pending] = useActionState(
+    saveBookTitle.bind(null, slug),
+    { message: '' }
+  )
+  return (
+    <form action={action}>
+      <label>书名 <input name="title" defaultValue={title} maxLength={120} required /></label>
+      <button disabled={pending}>{pending ? '保存中' : '保存'}</button>
+      <p role="status">{state.message}</p>
+    </form>
+  )
+}
+```
+
+`useFormStatus` 可放在被该表单包裹的子组件里读取局部提交状态。`useOptimistic` 可在请求期间展示新值，并通过服务器返回值或失败状态收敛。客户端禁用按钮只控制界面重复点击，扣款、建单等写入使用事务、幂等键与业务唯一约束。
+
+## 处理错误、失效和跳转
+
+验证错误返回用户可修正的短消息，意外异常交给错误边界与日志。数据库提交后用 `updateTag` 让编辑者回读使用新值，允许旧值的内容更新可考虑 `revalidateTag(tag, 'max')`。需要跳转时把 `redirect()` 放在可能吞掉它的 `try/catch` 外部。开新页面和脱离页面的 HTTP 调用适合独立 Handler 契约。
+
+## 小练习
+
+开启慢网和禁用 JavaScript 两种测试。比较服务端表单渐进增强、客户端加载前的提交以及 hydrate 后的 pending。增加授权失败、并发提交和写入后详情与列表一致性的用例。
+
+[官方写入数据](https://nextjs.org/docs/app/getting-started/mutating-data) · [Server Actions 源码](/docs/nextjs/source-server-actions)

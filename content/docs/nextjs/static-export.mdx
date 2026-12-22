@@ -1,0 +1,20 @@
+`output: 'export'` 在构建时为可生成路由输出 HTML、资源和必要的数据文件。产物可以由静态文件服务器托管。它没有处理请求的 Next.js Node 运行时，因此动态请求、Server Actions、Proxy、ISR、Draft Mode 和默认图片优化等能力需重新设计或由外部服务提供。
+
+## 适合与不适合
+
+适合文档、营销页、无需登录的有限目录和能由构建完成的内容。需要用户会话、运行时数据库、写表单、按需失效、Webhook 或边缘重写时，使用 Node 部署或把功能拆到独立后端。
+
+```ts filename="next.config.ts"
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  output: 'export',
+  images: { unoptimized: true },
+  trailingSlash: true,
+}
+export default nextConfig
+```
+
+动态段需用 `generateStaticParams` 列举或在构建时能枚举所有路径。测试部署服务器对深链接的 fallback 规则，文件名带斜杠的策略，basePath 与静态资源 URL。公开数据的变更通过重新构建发布，不能把 ISR API 直接带进纯静态目录。
+
+[静态导出参考](https://nextjs.org/docs/app/guides/static-exports) · [部署差异](/docs/nextjs/deployment-cdn)

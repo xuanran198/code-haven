@@ -1,0 +1,28 @@
+## 高频题
+<Question id="q-next-core-router" related="nextjs/app-router-routes" title="App Router 的文件夹为什么不是简单的 URL 映射？" hot>
+文件夹先形成路由段树，再由 page、layout、template、loading、error、not-found、route 和 slot 共同决定可执行入口。route group、private folder 和 parallel slot 会参与树或模块组织但不一定出现在 URL。动态段还要经过优先级、参数捕获、rewrite 和配置处理。因此回答要同时区分公开 pathname、内部 loader tree 和最终处理程序。
+</Question>
+
+<Question id="q-next-core-rsc-ssr" related="nextjs/rendering-model" title="RSC 和 SSR、SSG、CSR 分别描述什么？">
+RSC 描述组件执行环境和传输协议。SSR 描述 HTML 按请求生成，SSG 描述构建阶段生成，ISR 描述静态结果的重新验证，CSR 描述浏览器生成或接管内容。它们不是互斥标签。一条路由可以由 Server Components 产生 RSC 和 HTML，Client Components 在首访 SSR 后 hydrate，部分区域再按请求流式补齐。
+</Question>
+
+<Question id="q-next-core-layout" related="nextjs/layouts-pages" title="layout 和 template 的状态行为有什么差异？" hot>
+layout 在同一段的客户端导航中可复用，里面的 Client Component 状态通常保留。template 会按段身份得到新的 key，匹配的段变化时子树重挂载，因此适合重置表单、重新运行 effect 和每次导航显示 Suspense。更深层导航不一定重挂载上层 template，单纯 query 变化也要按具体读取位置验证。
+</Question>
+
+<Question id="q-next-core-use-client" related="nextjs/server-client-components" title="为什么把 use client 放到根布局会让 JavaScript 变多？">
+use client 标记客户端模块图的入口。根布局的所有静态导入会进入或靠近浏览器依赖图，Provider、工具库和下级组件可能一起被发送。把边界下沉到真正需要状态、Effect、事件或浏览器 API 的小组件，Server Component 仍可在外层读取数据并把 DTO 或 children 交给它，通常能缩小客户端入口和 hydrate 工作。
+</Question>
+
+<Question id="q-next-core-params" related="nextjs/dynamic-routes-navigation" title="Next.js 16 中 params 为什么是 Promise？">
+框架让路由上下文按异步资源处理，以适配动态参数解析、预渲染和流式模型。Server Component 页面应 await params，客户端组件可以用 React use 在支持的边界内解包。Route Handler 的 RouteContext 也以 Promise 形式提供参数。若仍按旧版本写成同步对象，类型或运行时会暴露错误，迁移时应统一检查页面、布局、generateMetadata 和 Handler。
+</Question>
+
+<Question id="q-next-core-proxy" related="nextjs/proxy-middleware-boundary" title="Proxy 能否代替所有鉴权？">
+不能。Proxy 适合低成本的入口跳转、语言选择、重写和快速检查。页面、Route Handler、Server Action 和数据访问层都可能被直接调用或走不同路径，必须在接近数据的位置重新做身份、租户和资源授权。Proxy matcher 还可能漏掉 Server Function 或错误排除请求，所以安全边界不能只建立在 Proxy。
+</Question>
+
+<Question id="q-next-core-version" related="nextjs/installation-project-structure" title="Next.js 16 项目升级时最先检查哪些变化？">
+先确认 Node 20.9+、TypeScript 5.1+、React 版本和 next config。16 系列使用 proxy 约定替代 middleware，Cache Components 把新的缓存能力提升到稳定配置，部分旧实验开关、runtime 和 route segment 配置需要按迁移指南调整。再运行 typegen、build、生产访问和端到端导航，不能只看开发服务器启动成功。
+</Question>

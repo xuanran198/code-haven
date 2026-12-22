@@ -1,0 +1,26 @@
+用三项信息判断输出：当前路由配置、读取的数据何时可用、目标部署支持的能力。公共数据适合复用，按用户或查询变化的数据需要运行时边界。
+
+## 按两种配置分开判断
+
+| 问题 | 未启用 Cache Components | 启用 Cache Components |
+| --- | --- | --- |
+| 构建已知 URL | `generateStaticParams` 列举路径 | 同样可列举路径，并尽量预渲染公共 shell |
+| 读取请求 Cookie | 通常影响该路由的预渲染资格 | 读取放在 Suspense 内，其他部分可以进 shell |
+| 公共数据重新验证 | `fetch` 的 `next.revalidate` 或适用的 segment 配置 | `use cache`、`cacheLife` 与按标签失效 |
+| 强制请求时工作 | `connection()` 或适用的 segment 配置 | 在可挂起的运行时子树内读取请求或使用 `connection()` |
+
+`params` 是 Promise。若路径在构建时已知，某些参数仍可在预渲染时解析。未启用新模型时，`dynamicParams = false` 可以拒绝未列举的路径。启用新模型后按相应的动态路由与预渲染约定设计回退，不沿用旧 segment 配置。
+
+## ISR 的时间轴
+
+第一次生产访问利用已预渲染的结果。经过重新验证间隔后，访问可以先收到既有版本，随后框架尝试生成并保存新版本。具体是否等待取决于缓存策略和条目状态。生成失败时应验证旧内容能否继续服务以及下次何时重试。没有访问时，基于请求的重新验证不会按固定时刻主动启动。静态文件托管上的更新通过重新构建发布完成。
+
+## 预览与动态内容
+
+CMS 草稿可用 `draftMode()` 和经过授权的开启端点。测试草稿只对相应会话可见，退出预览后恢复公开内容。把预览与公开数据放在清晰的缓存分支。静态导出没有请求时 Draft Mode 或 ISR 服务器。
+
+## 小练习
+
+给目录标记源数据版本。记录 `next build` 路由输出，访问两次，变更源数据后测试到期前、到期后首次和后续访问。再请求一个未列举 slug。将同一路由放到静态托管上，比较重新验证实验。
+
+[旧模型 ISR](https://nextjs.org/docs/app/guides/incremental-static-regeneration) · [Cache Components 下的 ISR](https://nextjs.org/docs/app/guides/incremental-static-regeneration-cache-components)

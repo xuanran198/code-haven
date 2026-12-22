@@ -1,0 +1,30 @@
+`'use client'` 划定可从服务端引用的客户端模块入口。`'use server'` 把异步函数声明为可引用的 Server Function。两种指令都参与构建和运行时协议。
+
+## 指令的放置
+
+| 写法 | 用途 |
+| --- | --- |
+| 客户端文件头部 `'use client'` | 组件、Provider 或客户端工具的入口，位于 import 之前 |
+| 服务端文件头部 `'use server'` | 其运行时导出为异步 Server Functions，客户端可导入引用 |
+| 服务端函数体第一句 `'use server'` | Page 或 Server Component 中声明只需在该处创建的函数 |
+| 无指令 | App Router 的布局与页面默认可以作为 Server Components |
+
+来自客户端的普通模块 import 会进入客户端依赖图，所以依赖文件不用逐个写指令。在服务端布局想引入使用 Hook 但缺少边界的 UI 库时，加一个窄包装。
+
+```tsx filename="app/ui/client-carousel.tsx"
+'use client'
+
+export { Carousel } from 'example-carousel'
+```
+
+上面的依赖名表示一个待替换的 UI 库。库发布者需要确保打包产物保留入口指令。需要仅浏览器加载的组件可在客户端包装里用 `next/dynamic` 的 `ssr: false`，同时提供可读的初始状态。
+
+## Server Function 的运行契约
+
+客户端拿到的是服务器引用，触发时由框架发送请求。服务端函数应在每次调用中重新检查当前用户和资源权限，校验传入参数。内联函数可捕获值，但捕获值的传输由框架管理，尽量只捕获需要的标识符。构建中若客户端引用了服务端函数，敏感的模块实现仍应通过服务端标记和 DTO 边界验证。
+
+## 快速判断练习
+
+给定一个会读数据库的 `getBook`、一个只需要 `useState` 的 `Favorite`、一个会写数据库的 `saveFavorite`。把它们拆进服务端读取模块、客户端组件入口和有授权的 Actions 模块。依次测试把数据库模块误引入客户端、把未声明的服务端普通函数当 props，以及从 Server Component 传入已构造的 JSX 三种现象。
+
+[官方模块边界指南](https://nextjs.org/docs/app/guides/server-and-client-boundary) · [use server 官方文档](https://nextjs.org/docs/app/api-reference/directives/use-server)

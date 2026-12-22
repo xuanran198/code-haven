@@ -1390,5 +1390,253 @@
   "algorithms/interview-algo-source": [
     "fd53bac744d98929",
     "2026-12-23T00:27:58+08:00"
+  ],
+  "nextjs/learning-path": [
+    "f93beef27354a8f4",
+    "2026-12-22T18:19:37.957Z"
+  ],
+  "nextjs/next-map": [
+    "acae7d71d46b9574",
+    "2026-12-22T18:19:37.958Z"
+  ],
+  "nextjs/installation-project-structure": [
+    "dcd60d81246a32d1",
+    "2026-12-22T18:19:37.960Z"
+  ],
+  "nextjs/app-router-routes": [
+    "8002e6cfa2bcc9bf",
+    "2026-12-22T18:19:37.962Z"
+  ],
+  "nextjs/layouts-pages": [
+    "5c23c76995f17ab9",
+    "2026-12-22T18:19:37.964Z"
+  ],
+  "nextjs/dynamic-routes-navigation": [
+    "643e2d1471c28b5b",
+    "2026-12-22T18:19:37.966Z"
+  ],
+  "nextjs/server-client-components": [
+    "1b1a35f8efe3a664",
+    "2026-12-22T18:19:37.968Z"
+  ],
+  "nextjs/use-client-use-server": [
+    "af69a0cbd6d2dfd8",
+    "2026-12-22T18:19:37.969Z"
+  ],
+  "nextjs/data-fetching": [
+    "4f994ae3bd4a2358",
+    "2026-12-22T18:19:37.971Z"
+  ],
+  "nextjs/loading-error-not-found": [
+    "98391d9103febeb6",
+    "2026-12-22T18:19:37.973Z"
+  ],
+  "nextjs/pages-router-migration": [
+    "70c62fc8c4f789d0",
+    "2026-12-22T18:38:56.440Z"
+  ],
+  "nextjs/metadata": [
+    "97d555e71758e8fa",
+    "2026-12-22T18:20:39.933Z"
+  ],
+  "nextjs/image-font-script": [
+    "45f60db72961ca58",
+    "2026-12-22T18:20:39.935Z"
+  ],
+  "nextjs/css-styling": [
+    "4adea597a859a73e",
+    "2026-12-22T18:20:39.937Z"
+  ],
+  "nextjs/parallel-intercepting-routes": [
+    "999cef6c5e4225cc",
+    "2026-12-22T18:21:44.877Z"
+  ],
+  "nextjs/route-handlers": [
+    "edef07e2e23bb27b",
+    "2026-12-22T18:21:44.879Z"
+  ],
+  "nextjs/proxy-middleware-boundary": [
+    "bddfe494e119e4e8",
+    "2026-12-22T18:21:44.881Z"
+  ],
+  "nextjs/forms-server-actions": [
+    "5dcc8586c309fde1",
+    "2026-12-22T18:21:44.883Z"
+  ],
+  "nextjs/authentication-security": [
+    "61a52bb0af0428b3",
+    "2026-12-22T18:22:52.266Z"
+  ],
+  "nextjs/client-state-and-data": [
+    "eeacb04c5517e91e",
+    "2026-12-22T18:22:52.268Z"
+  ],
+  "nextjs/typescript-next": [
+    "ce71ed00957b2d3d",
+    "2026-12-22T18:22:52.269Z"
+  ],
+  "nextjs/internationalization": [
+    "066c8ca6f085f89b",
+    "2026-12-22T18:22:52.271Z"
+  ],
+  "nextjs/rendering-model": [
+    "c593f3a895b229d3",
+    "2026-12-22T18:25:17.936Z"
+  ],
+  "nextjs/static-dynamic-rendering": [
+    "c61cbda4dc03d15d",
+    "2026-12-22T18:25:17.938Z"
+  ],
+  "nextjs/cache-and-revalidation": [
+    "6bb5ece8219138ba",
+    "2026-12-22T18:25:17.940Z"
+  ],
+  "nextjs/cache-components": [
+    "ee3cc78dca956360",
+    "2026-12-22T18:25:17.942Z"
+  ],
+  "nextjs/use-cache": [
+    "41a2b3f55f63a2b4",
+    "2026-12-22T18:25:17.944Z"
+  ],
+  "nextjs/streaming-suspense": [
+    "050540eed62f4a51",
+    "2026-12-22T18:25:17.946Z"
+  ],
+  "nextjs/partial-prerendering": [
+    "337df1cc86fadcc0",
+    "2026-12-22T18:25:17.948Z"
+  ],
+  "nextjs/prefetch-navigation": [
+    "8f5f68b2665cf4db",
+    "2026-12-22T18:25:17.950Z"
+  ],
+  "nextjs/performance-optimization": [
+    "a805ff1e0265f4ad",
+    "2026-12-22T18:25:17.953Z"
+  ],
+  "nextjs/environment-config": [
+    "59965ae42bf15ad8",
+    "2026-12-22T18:27:44.591Z"
+  ],
+  "nextjs/testing": [
+    "9f6c35d1c407bcd0",
+    "2026-12-22T18:27:44.593Z"
+  ],
+  "nextjs/instrumentation-observability": [
+    "650f96c0b4c2b629",
+    "2026-12-22T18:27:44.595Z"
+  ],
+  "nextjs/assets-and-public": [
+    "4b0cd0805342e0b6",
+    "2026-12-22T18:27:44.597Z"
+  ],
+  "nextjs/bundling-turbopack": [
+    "7782d85df060dfe1",
+    "2026-12-22T18:27:44.599Z"
+  ],
+  "nextjs/self-hosting": [
+    "36c78aec4810cb68",
+    "2026-12-22T18:28:25.152Z"
+  ],
+  "nextjs/static-export": [
+    "5c5c5ca04f13cd20",
+    "2026-12-22T18:28:25.154Z"
+  ],
+  "nextjs/deployment-cdn": [
+    "2a799c8b996f4176",
+    "2026-12-22T18:28:25.156Z"
+  ],
+  "nextjs/project-lab": [
+    "f5e5aee7a125fc4d",
+    "2026-12-22T18:28:25.158Z"
+  ],
+  "nextjs/source-architecture": [
+    "d0b09a986765f696",
+    "2026-12-22T18:29:57.425Z"
+  ],
+  "nextjs/source-route-matching": [
+    "542a6465ef9c2915",
+    "2026-12-22T18:29:57.427Z"
+  ],
+  "nextjs/source-app-router": [
+    "c15a4caf81c25bbb",
+    "2026-12-22T18:31:33.528Z"
+  ],
+  "nextjs/source-server-client-boundary": [
+    "cff7b65540b27897",
+    "2026-12-22T18:29:57.429Z"
+  ],
+  "nextjs/source-rsc-flight": [
+    "fb5610daee0f9e84",
+    "2026-12-22T18:29:57.431Z"
+  ],
+  "nextjs/source-rendering-pipeline": [
+    "0202ec591553035b",
+    "2026-12-22T18:29:57.433Z"
+  ],
+  "nextjs/source-cache": [
+    "3c2e4b9b96c97732",
+    "2026-12-22T18:29:57.434Z"
+  ],
+  "nextjs/source-revalidation": [
+    "62224ff530ba8deb",
+    "2026-12-22T18:31:33.531Z"
+  ],
+  "nextjs/source-server-actions": [
+    "2dd534a090ccbc95",
+    "2026-12-22T18:31:33.533Z"
+  ],
+  "nextjs/source-streaming": [
+    "db5d0e2eb3b0cdf7",
+    "2026-12-22T18:31:33.535Z"
+  ],
+  "nextjs/source-turbopack": [
+    "05bfc6d878ba7d65",
+    "2026-12-22T18:31:33.537Z"
+  ],
+  "nextjs/source-build-manifest": [
+    "bee9c322f3befcef",
+    "2026-12-22T18:31:33.538Z"
+  ],
+  "nextjs/source-mini-next": [
+    "a07bc87b1953b1f5",
+    "2026-12-22T18:31:33.540Z"
+  ],
+  "nextjs/interview-next-core": [
+    "3ded4caeb072b123",
+    "2026-12-22T18:33:42.384Z"
+  ],
+  "nextjs/interview-next-routing": [
+    "bf350d3bf794bf33",
+    "2026-12-22T18:33:42.386Z"
+  ],
+  "nextjs/interview-next-rendering": [
+    "37118228e0bd76c5",
+    "2026-12-22T18:33:42.388Z"
+  ],
+  "nextjs/interview-next-cache": [
+    "161b62fa170e7024",
+    "2026-12-22T18:34:38.842Z"
+  ],
+  "nextjs/interview-next-rsc": [
+    "4ff1fafe82b2119e",
+    "2026-12-22T18:34:38.843Z"
+  ],
+  "nextjs/interview-next-server-actions": [
+    "c4e1e73108f4df35",
+    "2026-12-22T18:34:38.845Z"
+  ],
+  "nextjs/interview-next-performance": [
+    "a4d62cecea84b195",
+    "2026-12-22T18:36:33.847Z"
+  ],
+  "nextjs/interview-next-deployment": [
+    "64aab9a4c87879ab",
+    "2026-12-22T18:36:33.849Z"
+  ],
+  "nextjs/interview-next-coding": [
+    "844d8e240983a19e",
+    "2026-12-22T18:36:33.851Z"
   ]
 }

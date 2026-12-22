@@ -1,0 +1,18 @@
+`public` 的文件通过站点根路径提供，构建时不会按路由复制成组件模块。静态导入的图片和字体可由构建工具生成带内容标识的资源。使用 `basePath`、CDN 或独立资源域时，把应用链接、元数据 canonical、Open Graph 和图片 URL 一起检查。
+
+## 资源路径决策
+
+| 资源 | 适合位置 | 重点 |
+| --- | --- | --- |
+| 受构建管理的图片/字体 | 静态 import | 尺寸、hash、打包体积 |
+| 需由 URL 直接访问的文件 | public | 公开权限、缓存响应 |
+| 第三方或用户图片 | Image 组件、允许的 remotePatterns | 资源来源和优化服务 |
+| 大 JS 或富交互组件 | 动态 import | 首屏与交互时机 |
+
+版本化文件使用 immutable 缓存，HTML 与路由数据使用适合内容更新的缓存。CDN 配置同时处理 HTML、RSC/Flight 和静态文件，检查 Vary、ETag 和压缩。永远不要把密钥、用户导出或内部配置放入 public。
+
+## 小练习
+
+配置 basePath 后验证静态资源、Link、sitemap 和 canonical。给一个大编辑器做动态导入，测量首屏 JS 和首次交互。使用不同版本发布两次，确认 immutable 资源不会与旧 HTML 交叉引用。
+
+[官方 public 目录](https://nextjs.org/docs/app/api-reference/file-conventions/public-folder) · [图片参考](https://nextjs.org/docs/app/api-reference/components/image)

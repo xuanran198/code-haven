@@ -1,0 +1,43 @@
+`'use cache'` 可标注服务器端 async 函数、组件或模块中的导出。选择数据层粒度时，多条路由可共享查询结果。选择 UI 粒度时，可以直接复用渲染输出。
+
+## 公共目录数据缓存
+
+```ts filename="lib/catalog.ts"
+import 'server-only'
+import { cacheLife, cacheTag } from 'next/cache'
+import { db } from './db'
+
+export async function getPublishedBooks(locale: 'zh-CN' | 'en-US') {
+  'use cache'
+  cacheLife('hours')
+  cacheTag('catalog')
+  cacheTag('catalog:' + locale)
+
+  return db.book.findMany({
+    where: { locale, published: true },
+    select: { slug: true, title: true },
+  })
+}
+```
+
+键包括函数标识、序列化入参和捕获值。16.5.1 的 Turbopack 生产构建还可以使用实现和运行环境变量的相关信息。webpack、开发或无法静态分析的环境变量读按相应规则退回构建标识。高基数筛选项会使条目增加，宜把查询或参数规范化，并估算命中率。标签是定位一批条目的索引，一个标签可以对应多个 key。
+
+## 三个时间与三种作用域
+
+| 维度 | 提问 |
+| --- | --- |
+| `stale` | 浏览器多久内能复用相应已取得的内容？ |
+| `revalidate` | 多久后服务端可开始后台刷新？ |
+| `expire` | 老条目何时应等待重新填充？ |
+
+短生命周期可能产生运行时洞。嵌套缓存之间还要检查生命周期和标签传播。将 `cacheLife` 放在定义缓存作用域的同一个函数内。普通 `use cache` 适合可共享结果，默认 handler 使用内存。`use cache: remote` 支持为生产实例配置共享存储，需要评估读写延迟和命中率。`use cache: private` 可直接读请求 API，在生产不跨请求存入服务端缓存，浏览器可按 stale 时间短暂复用。
+
+## 请求数据与键的边界
+
+普通共享 scope 中，Cookie 等请求 API 需要在外层读取。只有当有效授权已确认并且可证明共享语义时，才把影响结果的业务维度作为参数交给该 scope。公共目录可按 locale 缓存，订单细节可保留在请求范围。确保 DTO 与 React 序列化契约一致。客户端传入的普通函数或不可序列化实例不能用作普通键的一部分。
+
+## 小练习
+
+用 locale 和分类组合发起请求，记录 key 的基数。修改一本书，分别使某个 locale 的标签和全目录标签失效。启动两个进程，对照默认内存 handler 与适配器提供的共享 handler。
+
+[use cache 参考](https://nextjs.org/docs/app/api-reference/directives/use-cache) · [cacheLife 参考](https://nextjs.org/docs/app/api-reference/functions/cacheLife)

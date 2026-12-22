@@ -1,0 +1,31 @@
+**用一个在线书店贯穿学习。**先实现可分享的目录和详情页，再添加个性化购物车、购买表单、CMS 更新通知和上线检查。每一阶段都在浏览器网络面板和生产构建里对照结果。
+
+## 先确定版本和路由模式
+
+课程以仓库锁定的 **Next.js 16.5.1 和 React 19.3.1** 为基线。新项目主线使用 App Router。遇到 `getServerSideProps`、`getStaticProps`、`pages/api` 时，按 Pages Router 的维护路径阅读。先检查 `next.config.ts` 中的 `cacheComponents`、`partialPrefetching` 和 `output`，再判断缓存和运行时能力。书店练习用 Node 部署演示动态功能，本站的静态导出配置可以作为另外一组实验。 [Pages Router 与迁移](/docs/nextjs/pages-router-migration) · [静态导出](/docs/nextjs/static-export)
+
+## 按目标选读
+
+| 时间 | 阅读顺序 | 自测产出 |
+| --- | --- | --- |
+| 30 分钟复习 | 知识地图 → 渲染模型 → 缓存与重新验证 → 核心题 | 用一张图说出首访、软导航和一次写入 |
+| 半天入门 | 项目结构 → 路由与布局 → RSC → 读写数据 → 边界 | 能从头写出目录页和带 pending 状态的编辑表单 |
+| 一周实战 | 上面两条 → Cache Components → PPR → 测试与部署 → 源码 | 交付一个可回归、可观测的多路由项目 |
+
+[知识地图](/docs/nextjs/next-map) · [渲染模型](/docs/nextjs/rendering-model) · [核心面试题](/docs/nextjs/interview-next-core)
+
+## 按阶段验收
+
+1. **路由。**实现 `/books`、`/books/[slug]` 和 `/api/catalog`。用 Link 在列表和详情间切换，观察布局复用。打开一个不存在的 slug 检查 not-found。
+2. **边界。**在服务端查询图书，只把公开 DTO 交给客户端收藏按钮。在布局里保留公共导航，用 Suspense 将慢评测区独立出来。
+3. **读写与新鲜度。**目录查询可共享，购物车按用户实时读取。写操作验证输入和权限，事务提交后有针对性地失效，并测试另一用户的隔离。
+4. **发布。**用生产模式验证硬刷新、客户端跳转、HTML 与 Flight 响应、冷缓存和热缓存。对比静态导出与 Node 脚本的产物。
+5. **源码。**跟进一次直接访问，再跟进 Link 预取和 Action POST。为每条链记录入口、输入、产物、上下文与可验证现象。
+
+[书店综合实战](/docs/nextjs/project-lab) · [源码架构与调试入口](/docs/nextjs/source-architecture)
+
+## 复述练习
+
+关闭文章后回答五个问题。一个路由由哪些文件组成？一段代码在哪个模块图和运行时执行？结果在构建、请求还是导航时获得？写入后哪些层仍可能有旧值？部署目标是否存在处理这条请求的进程？对任一问题答不准时，回到知识地图选对应文章。
+
+[Next.js 官方入门]​(https://nextjs.org/docs/app/getting-started) · [16.5.1 源码标签](https://github.com/vercel/next.js/tree/v16.5.1)

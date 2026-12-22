@@ -1,0 +1,40 @@
+Pages Router 与 App Router 可以在迁移期间并存。迁移的目标是按路由逐段替换渲染、数据和布局职责，保留可回滚的发布路径。
+
+## 先识别两种路由模式
+
+Pages Router 使用 `pages/`、`_app`、`_document`、`getStaticProps`、`getServerSideProps` 和 `pages/api`。App Router 使用 `app/`、layout、page、Route Handler、Server Components 和 Server Actions。两者都可以在同一个项目中存在，但一条 URL 不能由两个路由系统同时拥有。
+
+迁移前记录每条页面的 URL、首屏数据来源、客户端状态、SEO 元数据、API 依赖、错误处理和部署运行时。把页面按业务边界分组，先迁移共享组件少、数据依赖清晰的路由。
+
+## 对照迁移表
+
+| Pages Router | App Router | 迁移要点 |
+| --- | --- | --- |
+| `pages/products.tsx` | `app/products/page.tsx` | 页面默认是 Server Component |
+| `_app.tsx` | 根 `layout.tsx` | 全局外壳和 Provider 需要重新放置 |
+| `_document.tsx` | 根 layout 的 html/body | 字体、metadata 和脚本按新约定拆开 |
+| `getServerSideProps` | Server Component 或动态子树 | 直接调用 DAL，必要时读请求 API |
+| `getStaticProps` | 预渲染、`use cache` 或静态数据 | 显式写生命周期和标签 |
+| `pages/api/*` | `app/**/route.ts` | 使用 Web Request/Response 契约 |
+| `next/router` | `next/navigation` | Hook 和参数类型不同 |
+
+## 迁移一个页面
+
+先在 `app` 创建同路径页面，提取服务端数据访问到 `server-only` 模块，返回最小 DTO。需要状态或事件的局部组件加 `use client`，不要把整个页面标为客户端。把 `getStaticProps` 的重验证策略转换为 `use cache`、`cacheLife` 和 tag，或者保留适合旧模型的配置后再单独迁移缓存。
+
+动态页面的 `params` 和 `searchParams` 在 Next.js 16 中按 Promise 处理。`generateMetadata` 替代页面级 Head 逻辑。加载、错误和缺失资源分别用 `loading.tsx`、`error.tsx` 和 `not-found.tsx`。原来的 `getServerSideProps` 重定向转换为服务端 `redirect()`，但要在数据和权限判断之后执行。
+
+## 迁移检查
+
+- 直接访问和 Link 导航都命中同一预期路由。
+- layout 保留的状态与原页面一致，表单需要重置的位置使用 template 或 key。
+- HTML、metadata、canonical、sitemap、404 和重定向符合原有 SEO 契约。
+- 客户端 bundle 没有因为根 Provider 或错误边界扩大。
+- API、Cookie、缓存、授权和错误码没有因路由系统变更而缺失。
+- 生产构建、静态导出或 Node 部署使用正确的运行时能力。
+
+## 分阶段发布
+
+迁移项目可以通过 feature flag、独立路由组或逐条 URL 切换。每次发布保存旧路由的端到端用例、性能基线和缓存命中数据。发现 RSC 序列化、流式代理或 Server Action 版本错配时，先回滚入口，再修复数据或构建产物边界。
+
+[官方迁移指南](https://nextjs.org/docs/app/guides/migrating) · [Next.js 学习路线](/docs/nextjs/learning-path)

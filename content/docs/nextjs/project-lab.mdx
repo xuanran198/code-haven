@@ -1,0 +1,42 @@
+这个实验刻意同时放入公共目录、个性化用户区、慢服务和写入操作。每一步都记录浏览器结果、HTTP 请求、服务端日志和构建产物，结论来自可复现的现象。
+
+## 项目结构
+
+```text
+app/
+  layout.tsx
+  (store)/books/page.tsx
+  (store)/books/[slug]/page.tsx
+  (store)/books/[slug]/actions.ts
+  (store)/account/orders/page.tsx
+  api/catalog/[slug]/route.ts
+  api/webhooks/catalog/route.ts
+lib/
+  catalog.ts
+  catalog-write.ts
+  session.ts
+  validation.ts
+proxy.ts
+instrumentation.ts
+```
+
+## 任务分支
+
+1. **页面和类型。**创建目录、详情和订单页面，启用 typedRoutes，补充 schema。对比服务端 DTO 和客户端 Props。
+2. **交互。**添加收藏和编辑表单，使用 useActionState、useFormStatus 和 useOptimistic。无 JavaScript 时仍能提交基本表单。
+3. **数据。**公共目录使用 use cache 和 cacheLife，私有订单在 DAL 读取。给慢评论增加 Suspense，验证并行请求没有无意义瀑布。
+4. **安全。**Proxy 只做入口跳转，Action 和 DAL 分别检查会话、租户、资源所有权。用跨用户测试验证缓存隔离。
+5. **部署。**分别跑 Node、standalone 和 export 能力检查。对 CDN 抓取 HTML、Flight、Action 和静态资源，写下 Vary 与版本策略。
+6. **回归。**为每条任务保留 Playwright 用例、响应时间、构建产物和问题定位步骤。
+
+## 交付验收表
+
+- [ ] 深链、软导航、后退和拦截弹窗正确
+- [ ] 公开目录缓存可失效，编辑者写入后详情读到新值
+- [ ] 未登录和跨用户请求都无法读取另一用户资源
+- [ ] 慢区域有固定尺寸 fallback 且不阻塞主要内容
+- [ ] 生产构建和容器启动成功
+- [ ] 站点地图、元数据、图片、字体和公共资源 URL 正确
+- [ ] 日志可从一次请求追到上游查询和响应
+
+[项目实验所需能力](/docs/nextjs/learning-path) · [Next.js 生产清单](https://nextjs.org/docs/app/guides/production-checklist)

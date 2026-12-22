@@ -1,0 +1,39 @@
+Next.js 16 将 `middleware.ts` 约定改名为 `proxy.ts`。文件放项目根，使用 `src/app` 时置于 `src`。Proxy 使用 Node.js 运行时，在该文件中配置 `runtime` 会报错。应用可以在这里处理语言选择、路由改写和快速跳转。
+
+## 快速跳过无会话的入口请求
+
+```ts filename="proxy.ts"
+import { NextResponse, type NextRequest } from 'next/server'
+
+export function proxy(request: NextRequest) {
+  if (request.cookies.has('session')) return NextResponse.next()
+
+  const login = new URL('/login', request.url)
+  login.searchParams.set('returnTo', request.nextUrl.pathname)
+  return NextResponse.redirect(login)
+}
+
+export const config = {
+  matcher: ['/account/:path*'],
+}
+```
+
+这个 Cookie 检查只决定跳转体验。请求进入账单页、API 或表单后，数据访问层还要验证会话、用户与资源权限。消费 `returnTo` 时校验为可信站内路径。
+
+## 选择配置位置
+
+| 需求 | 常用入口 |
+| --- | --- |
+| 固定 URL 迁移 | `next.config.ts` 中的 redirects |
+| 按请求头或语言选择地址 | `proxy.ts` 中的 redirect |
+| 浏览器地址保留，内部换一个目标 | rewrite |
+| 页面逻辑计算完后跳转 | 服务端 `redirect()` |
+| 固定响应头 | `headers()` 配置，或在平台层配置 |
+
+通常先匹配配置中的 headers 和 redirects，再经过 Proxy，然后依次考虑 `beforeFiles` rewrites、明确的文件或静态路由、`afterFiles` rewrites、动态路由和 fallback rewrites。matcher 必须可静态分析。限制选中路径可以避免入口逻辑拦下图片、样式、预取或第三方回调。目标路径是否命中 matcher 需要用请求验证。
+
+## 小练习
+
+用浏览器记录 `/account` 访问有无登录态的网络序列。加入一个只读资源 endpoint 检查源站权限，以 mock 会话覆盖匿名、过期与授权用户。给固定旧页面路径添加 redirect，分别测试请求状态码、浏览器地址和目标路由。
+
+[Proxy 官方参考](https://nextjs.org/docs/app/api-reference/file-conventions/proxy) · [服务器路由源码](/docs/nextjs/source-route-matching)

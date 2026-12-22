@@ -1,0 +1,30 @@
+自托管的核心是让处理请求的进程、静态资源、缓存存储和外部依赖版本相互匹配。`output: 'standalone'` 可生成精简 Node 分发目录，但仍需带上 public、`.next/static` 或按部署说明提供它们。
+
+## 三种产物选择
+
+| 目标 | 产物 | 需要什么 |
+| --- | --- | --- |
+| Node 服务 | 默认 `.next` + `next start` | Node 20.9+ 与完整依赖 |
+| 精简容器 | `standalone` | 复制 standalone、静态资源和公开文件，设置端口和环境 |
+| 静态主机 | `output: 'export'` 生成 `out` | 只支持构建时可生成能力，需外部处理重写与图片 |
+
+## Docker 运行检查
+
+```dockerfile filename="Dockerfile"
+FROM node:20.9-bookworm-slim AS runner
+WORKDIR /app
+ENV NODE_ENV=production
+COPY .next/standalone ./
+COPY .next/static ./.next/static
+COPY public ./public
+EXPOSE 3000
+CMD ["node", "server.js"]
+```
+
+确认镜像架构、原生依赖、时区、信号处理和非 root 用户。多进程或多副本部署需要共享或外部缓存处理器，单实例内存缓存不能当作全局一致存储。对持久化上传与队列使用独立服务。
+
+## 小练习
+
+同一书店分别用 `next start` 和 standalone 容器运行。比较深链、图片、流式响应、环境变量和缓存失效。停掉一份实例或切换到两个实例，观察内存缓存命中和更新传播。
+
+[部署文档](https://nextjs.org/docs/app/getting-started/deploying) · [自托管指南](https://nextjs.org/docs/app/guides/self-hosting)

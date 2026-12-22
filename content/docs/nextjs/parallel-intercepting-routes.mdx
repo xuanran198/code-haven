@@ -1,0 +1,51 @@
+并行路由通过 `@slot` 目录给同一个 layout 提供多个可独立导航的分支。拦截路由让某个地址在特定客户端导航上下文中用另一种 UI 展示。目录列表点进详情时显示弹窗，复制链接给其他人时仍能访问完整详情页。
+
+## 模态详情目录
+
+```text
+app/
+  layout.tsx
+  books/
+    page.tsx
+    [slug]/page.tsx
+  @modal/
+    default.tsx
+    page.tsx
+    (.)books/[slug]/page.tsx
+    [...rest]/page.tsx
+```
+
+根 layout 接收 `children` 和 `modal`。`@modal` 不计入 URL 段。`(.)` 匹配同层，`(..)` 向上一层，根级拦截用 `(...)`。相对层数以路由段计算，路由组与 slot 目录不增加层数。
+
+```tsx filename="app/layout.tsx"
+import type { ReactNode } from 'react'
+
+export default function RootLayout({
+  children,
+  modal,
+}: {
+  children: ReactNode
+  modal: ReactNode
+}) {
+  return (
+    <html lang="zh-CN">
+      <body>{children}{modal}</body>
+    </html>
+  )
+}
+```
+
+`default.tsx`、`@modal/page.tsx` 和相应 catch-all 可以返回 `null`。`default` 为硬加载找不到活跃 slot 时回退。显式的空页面和 catch-all 让导航到其他路径时能清空弹窗。客户端部分处理对话框的焦点、Escape 和返回动作；服务端详情与拦截视图可复用同一个读取组件。
+
+## 比较软导航和硬导航
+
+- 从 `/books` 点击 `/books/a`，拦截分支展示 modal，背景目录仍挂载。
+- 直接请求 `/books/a`，标准详情页提供内容，未匹配 slot 使用回退。
+- 浏览器后退与前进应恢复符合预期的展开状态。普通的站内 Link 离开时验证 modal 也被清掉。
+- 应用拥有可能未匹配的命名 slot 时，按文件约定提供 `default.tsx`，生产构建可检查缺失项。隐式 `children` 在某些场景也需要默认文件。
+
+## 小练习
+
+同时用 Playwright 测试从目录点击、粘贴深链、硬刷新、后退再前进。用 `getByRole('dialog')` 断言软导航形态，用页面标题断言直达形态，并验证关闭后焦点可用。
+
+[并行路由参考](https://nextjs.org/docs/app/api-reference/file-conventions/parallel-routes) · [拦截路由参考](https://nextjs.org/docs/app/api-reference/file-conventions/intercepting-routes)

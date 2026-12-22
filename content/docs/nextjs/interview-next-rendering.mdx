@@ -1,0 +1,28 @@
+## 高频题
+<Question id="q-next-render-static" related="nextjs/static-dynamic-rendering" title="一个页面为什么会从静态变成动态？" hot>
+读取 cookies、headers、searchParams、未缓存的异步工作、随机值或显式动态设置可能需要请求时数据。旧模型常影响整条路由的预渲染资格。Cache Components 允许把请求时读取放进 Suspense 形成动态区域，同时让公共 shell 和明确的 use cache 结果预渲染。要按配置、调用位置和生产构建结果一起判断。
+</Question>
+
+<Question id="q-next-render-suspense" related="nextjs/streaming-suspense" title="Suspense 会自动把组件变成动态渲染吗？">
+不会。Suspense 提供挂起时的 fallback 和流式边界。只有其子树存在需要请求时或异步未完成的工作时，才会出现延后内容。同步组件放在 Suspense 中仍能在预渲染完成。边界的位置决定首屏 shell、fallback、错误隔离和代理流式收益。
+</Question>
+
+<Question id="q-next-render-ppr" related="nextjs/partial-prerendering" title="PPR 与普通 Streaming 的关系是什么？">
+Streaming 描述响应可以分块交付。PPR 描述构建或预渲染阶段先形成可复用静态 shell，再把动态部分在请求时继续渲染并流出。普通 Streaming 也可以用于全请求渲染而没有预先共享 shell。Cache Components、Suspense、预取和部署适配共同决定 PPR 的实际收益。
+</Question>
+
+<Question id="q-next-render-error" related="nextjs/loading-error-not-found" title="loading、error 和 not-found 分别处理什么？">
+loading 或 Suspense 处理挂起等待，error.tsx 处理意外异常并提供 reset，notFound() 中止当前段并渲染 not-found 文件和 noindex 语义。校验错误适合由 Action 返回可修正状态。global-error 会替换根布局，响应头已发送后的错误只能通过流或边界表达，状态码行为应抓包验证。
+</Question>
+
+<Question id="q-next-render-metadata" related="nextjs/metadata" title="generateMetadata 与页面数据如何避免重复查询？">
+把相同读取封装成稳定的 React.cache 函数，metadata 和 page 在同一次 Server render 中共享结果。生成函数按 params、外部数据和父 metadata 返回 Metadata。嵌套字段合并规则需要显式合并 parent。不要把 metadata 当作权限保护，私人资源应在数据层先校验，且 canonical 和 sitemap 只公开规范 URL。
+</Question>
+
+<Question id="q-next-render-client" related="nextjs/server-client-components" title="Client Component 首次加载是不是只在浏览器运行？">
+不是。首访时 Client Component 的初始树可以参与服务端 HTML 生成，随后浏览器下载客户端模块并 hydrate。需要 window、localStorage 或当前时间的代码要放在正确的客户端时机，避免服务端和浏览器首帧不一致。软导航时服务端 Flight 与已有客户端树一起协调更新。
+</Question>
+
+<Question id="q-next-render-static-export" related="nextjs/static-export" title="静态导出为什么不能直接支持 Server Actions？">
+output export 只生成构建时可得的静态文件，没有处理请求的 Next.js Node 运行时。Server Action 需要 POST 入口、server reference、会话和执行上下文。Proxy、ISR、Draft Mode 和默认图片优化也依赖运行时或外部能力。要保留这些能力就部署 Node 或将写入逻辑移到独立 API。
+</Question>

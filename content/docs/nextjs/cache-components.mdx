@@ -1,0 +1,35 @@
+Cache Components 让一个路由同时包含构建可预渲染的 UI、显式可缓存工作和请求时区域。模型依赖 Node.js 运行时。16.5.1 的配套官方文档要求对 `partialPrefetching` 作显式选择。
+
+## 启用选项
+
+```ts filename="next.config.ts"
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  cacheComponents: true,
+  partialPrefetching: true,
+}
+
+export default nextConfig
+```
+
+先准备一个可控练习路由覆盖公共目录与个性化工具栏，分别观察开发诊断和生产构建。旧项目迁移时定位使用的 `dynamic`、`revalidate`、`fetchCache`、`runtime` 等配置，并按官方迁移指南逐项调整。
+
+## 给三类工作指定位置
+
+| 工作 | 示例 | 放置位置 |
+| --- | --- | --- |
+| 构建时已知 | 标题、导航、同步且确定的数据 | 正常组件树 |
+| 可共享的异步数据 | 出版社和公共目录 | 具备明确生命周期的 `use cache` 函数 |
+| 每次请求才确定 | Cookie、部分参数、实时库存与购物车 | 把读取移到合适的 Suspense 内 |
+
+一个边界保护其子树。若 page 先 `await cookies()` 再返回带边界的 JSX，Cookie 读取仍在边界之外。应把读取下沉到独立组件。动态区域之间设置独立的 Suspense，可避免慢推荐阻塞登录状态。`Date.now()`、`Math.random()` 等需要依据语义决定捕获到缓存，还是在进入请求阶段后生成。
+
+## 迁移与验收
+
+1. 把全路由数据策略改成按数据或 UI 边界表达。公共数据写出 `cacheLife`、cache key 和 tag。
+2. 给请求依赖定位到小组件，检查旧 layout、大 Provider 或 Metadata 是否把动态读上提。
+3. 验证切页状态。启用该模型的 App Router 可用 React Activity 保存部分之前访问页面的 UI 状态。服务端数据刷新与组件本地状态属于不同生命周期。
+4. 比较构建报告、冷访问、预取、硬刷新和写入回读。工程目标包括可分发 shell、用户隔离和符合业务的新鲜度。
+
+[官方 Caching 指南](https://nextjs.org/docs/app/getting-started/caching) · [迁移指南](https://nextjs.org/docs/app/guides/migrating-to-cache-components)

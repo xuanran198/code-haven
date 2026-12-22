@@ -1,0 +1,40 @@
+认证确定用户身份。授权确定该用户对这条资源可以执行什么。页面、Route Handler 与 Server Action 的读写统一经过数据访问层（DAL），在那里校验租户范围和资源权限。
+
+## 在接近数据的位置授权
+
+```ts filename="lib/orders.ts"
+import 'server-only'
+import { cache } from 'react'
+import { db } from './db'
+import { verifySession } from './session'
+
+export const getMyOrder = cache(async (orderId: string) => {
+  const session = await verifySession()
+  if (!session) return null
+
+  return db.order.findFirst({
+    where: { id: orderId, ownerId: session.userId, tenantId: session.tenantId },
+    select: { id: true, status: true, totalInCents: true },
+  })
+})
+```
+
+`verifySession` 接入维护良好的认证方案，通过服务端签发、到期和撤销规则验证会话。用 `select` 把交给 UI 的字段限制为 DTO。`React.cache` 可在一次服务端渲染复用读取。授权结果按请求获得，业务写入也在事务或受约束查询中校验所有权。
+
+## 保护每条入口
+
+| 入口 | 检查位置 |
+| --- | --- |
+| 页面、Metadata、RSC | 服务端 DAL 验证访问权，返回公开或已授权字段 |
+| Action | 校验当前会话、参数、目标资源和变更权限 |
+| Route Handler | 认证、授权、schema、预期的状态码和响应头 |
+| Proxy | 可做低成本入口跳转，业务权限仍在 DAL 检查 |
+| 缓存和 CDN | 私人结果留在请求范围或按明确隔离策略处理 |
+
+会话 Cookie 根据认证方案设置 `HttpOnly`、`Secure`、`SameSite`、`Path` 和过期策略。从 Server Component 读 Cookie，写入从 Server Function 或 Route Handler 的响应处理。对跨站请求按应用架构实施 CSRF 防护；使用 CSP 限制可执行资源，对 CMS HTML 使用经验证的清洗策略。检查重定向目标属于应用允许的站内地址。密钥保留在服务端，确保返回值与日志只含必要内容。
+
+## 验证矩阵
+
+至少用未登录、会话到期、不同租户的已登录用户和拥有者跑一遍订单读写。记录直接访问、软导航和另一个浏览器会话的结果。用两个独立会话交替访问相同 URL，确认双方只看到自身结果。
+
+[官方认证指南](https://nextjs.org/docs/app/guides/authentication) · [官方数据安全指南](https://nextjs.org/docs/app/guides/data-security)

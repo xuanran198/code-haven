@@ -1,0 +1,52 @@
+先按生命周期找状态的所有者。书店筛选要可分享，购物车靠服务端持久化，侧栏开合留在组件里。一次交互可能同时涉及这些来源。
+
+## 四类状态
+
+| 状态来源 | 例子 | 推荐读取点 |
+| --- | --- | --- |
+| 组件或 Provider | 弹窗开关、输入草稿 | 小范围 Client Component |
+| URL | 类别、页码、排序 | Server Page 或 `useSearchParams` |
+| 服务端领域模型 | 订单、库存、账户 | DAL，写入用 Action 或 Handler |
+| 浏览器查询缓存 | 轮询结果、前台重新验证 | SWR 或 TanStack Query |
+
+已在 RSC 读取的简单展示数据可直接 props 传递。需要轮询、焦点刷新或跨客户端组件共享时再引入查询库。使用 React Context 或外部 store 时，避免在服务端用模块单例保存请求用户的可变状态。Provider 通过浏览器路由树拥有合适的生命周期，退出账号时清理私有查询或重新创建相应实例。
+
+## 用一份初始数据启动轮询
+
+```tsx filename="app/account/order-status.tsx"
+'use client'
+
+import useSWR from 'swr'
+
+type OrderStatus = { status: string }
+
+async function fetchStatus(url: string): Promise<OrderStatus> {
+  const response = await fetch(url)
+  if (!response.ok) throw new Error('状态请求失败')
+  return response.json()
+}
+
+export function OrderStatusLabel({
+  orderId,
+  initial,
+}: {
+  orderId: string
+  initial: OrderStatus
+}) {
+  const { data, error } = useSWR(
+    '/api/orders/' + encodeURIComponent(orderId) + '/status',
+    fetchStatus,
+    { fallbackData: initial, refreshInterval: 15_000 }
+  )
+  if (error) return <p role="status">暂时无法刷新订单状态</p>
+  return <p role="status">{data?.status ?? '正在读取'}</p>
+}
+```
+
+此示例需要安装 SWR，并在带授权的 Handler 返回同样结构的 DTO。SWR 的缓存和 Next.js 服务端缓存是不同存储。写操作后，根据消费者分别更新浏览器查询和服务端数据。用同一个实体标识创建稳定请求键，账户变化时把私有数据切出旧缓存。
+
+## 小练习
+
+让用户 A 查看订单，登出后用用户 B 登录，记录导航和轮询是否启动在正确会话。再模拟断网与恢复，验证是否展示旧值、错误或新值。用网络面板确认没有重复的首屏客户端取数。
+
+[官方客户端查询指南](https://nextjs.org/docs/app/guides/client-side-data-fetching) · [React 状态管理知识地图](/docs/react/react-ecosystem-map)

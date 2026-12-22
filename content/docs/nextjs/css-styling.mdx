@@ -1,0 +1,45 @@
+在根布局引入全局 reset、设计令牌和全站主题。组件私有规则交给 CSS Modules 或工具类。路由间软导航会复用布局和已加载的部分样式，多个页面用同名全局选择器时容易出现顺序相关的冲突。
+
+## 用 CSS Modules 划定作用域
+
+```css filename="app/ui/book-card.module.css"
+.card {
+  padding: 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: 0.75rem;
+}
+
+.title {
+  overflow-wrap: anywhere;
+}
+```
+
+```tsx filename="app/ui/book-card.tsx"
+import styles from './book-card.module.css'
+
+export function BookCard({ title }: { title: string }) {
+  return (
+    <article className={styles.card}>
+      <h2 className={styles.title}>{title}</h2>
+    </article>
+  )
+}
+```
+
+## 按项目约束选方案
+
+| 方式 | 使用位置 | 验证点 |
+| --- | --- | --- |
+| 全局 CSS 和变量 | 字体、文档流、语义颜色 | 同名选择器与源顺序 |
+| CSS Modules | 需要精细作用域的组件 | 生产产物与导航后样式 |
+| Tailwind | 统一 spacing、响应式和状态样式 | 类名能被静态识别，工具链配置适配当前 bundler |
+| 运行时 CSS-in-JS | 已采用相应库的交互树 | 库的 Server Components 与流式插入支持 |
+| Sass | 团队使用其预处理能力的项目 | server/client 共用的 import 路径和产物 |
+
+主题优先使用 CSS 变量，考虑 `prefers-color-scheme`。用户主题由客户端决定时，确保服务端和浏览器第一次渲染的主题属性一致，或者尽早在文档初始化阶段同步主题。切换方案后同时检查 CLS、首帧闪动和生产样式顺序。
+
+## 小练习
+
+让营销首页和目录页各自试用一个重复命名的全局 `.card`，比较硬刷新和双向软导航。换成 CSS Modules 后复测。再检查 Tailwind 的条件类名用完整字符串集合表达时，生产样式是否都生成。
+
+[官方 CSS 指南](https://nextjs.org/docs/app/getting-started/css) · [CSS-in-JS 指南](https://nextjs.org/docs/app/guides/css-in-js)

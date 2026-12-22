@@ -1,0 +1,28 @@
+## 高频题
+<Question id="q-next-action-reference" related="nextjs/source-server-actions" title="客户端调用 Server Action 时拿到的是什么？">
+拿到的是由构建器生成的 Server Function 代理，包含可解析的 reference ID，而不是服务端函数体。调用时框架发请求，服务器用 server reference manifest 找到模块和导出，再解码参数和执行。部署版本不一致时可能出现 reference not found，因此 HTML、manifest 和服务端代码要版本一致。
+</Question>
+
+<Question id="q-next-action-security" related="nextjs/authentication-security" title="Server Action 是否只要写 use server 就安全？" hot>
+不是。use server 只决定可被框架引用和远程调用的执行边界。Action 仍是可直接 POST 的入口，必须在函数内部检查会话、参数 schema、资源所有权、租户、幂等和业务约束。不能依赖按钮隐藏、Proxy 或调用页面已经做过的检查。
+</Question>
+
+<Question id="q-next-action-form" related="nextjs/forms-server-actions" title="表单绑定 Action 的优势是什么？">
+form action 可以利用浏览器原生提交和 React 的 Server Function 集成。useActionState 能显示返回状态，useFormStatus 能读取局部 pending，未 hydrate 时也可按渐进增强策略工作。服务器统一校验和写入，客户端只表达状态与交互。表单数据仍需 schema 解析，不能相信 input 的 required。
+</Question>
+
+<Question id="q-next-action-sequential" related="nextjs/forms-server-actions" title="为什么多个客户端 Action 提交可能按顺序处理？">
+Server Function 调用有请求和状态更新语义，客户端会按 dispatch 规则处理相关提交，避免同一表单状态乱序。它不适合承担任意并行批处理。独立读取应在 Server Components 中 Promise.all，多个业务写入应在一个服务端事务或明确的队列/幂等设计中协调。
+</Question>
+
+<Question id="q-next-action-error" related="nextjs/loading-error-not-found" title="Action 里的错误应该如何返回？">
+用户可修正的输入和业务失败返回可序列化状态，让表单显示字段或通用消息。意外异常交给 error boundary 和受控日志，不把 stack 返回客户端。redirect() 是框架控制流，不能被宽泛 try/catch 吞掉。数据库写入失败时不调用成功路径的失效 API。
+</Question>
+
+<Question id="q-next-action-revalidation" related="nextjs/cache-and-revalidation" title="Action 写入后如何让当前页面和其他列表更新？">
+事务成功后按消费者关系调用 updateTag、revalidateTag 或 revalidatePath。需要当前编辑者立即读到新值时用 updateTag 或等价的 immediate expiration 语义。其他公共列表可以用 revalidateTag 的 stale profile。Action 返回的响应可让当前路由重新渲染，但非当前页面和 CDN 仍按各自缓存层工作。
+</Question>
+
+<Question id="q-next-action-csrf" related="nextjs/authentication-security" title="Next.js 如何处理 Server Action 的跨站调用风险？">
+框架会比较 Origin 与 Host 或转发 Host，不匹配时中止请求。反向代理场景可通过 allowedOrigins 配置可信主机。应用仍要使用安全 Cookie、认证和授权，检查代理转发头并避免把可控 redirect 或敏感错误暴露。把 Origin 检查当成一道框架保护，不替代完整的业务安全设计。
+</Question>

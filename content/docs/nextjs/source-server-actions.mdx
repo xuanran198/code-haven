@@ -1,0 +1,36 @@
+Server Action 的函数体仍是普通服务端业务代码，但调用路径经过构建器和框架协议。客户端拿到 reference ID，提交时发 POST，服务器根据 manifest 解析模块和导出，再创建执行上下文。
+
+## 构建期登记
+
+`'use server'` 文件和函数先由 Server Actions transform 识别。构建器为导出生成稳定引用，写入 server reference manifest，包含模块 ID、导出名和 chunk/运行目标。客户端 import 得到代理函数。源码可从 next-flight loader、server reference transform、manifest plugin 与 `server/app-render/action-handler.ts` 的消费处交叉阅读。
+
+## 请求期执行
+
+`packages/next/src/server/app-render/action-handler.ts` 处理 action 请求。它先识别是否为 Server Action，读取 action ID，验证引用字段，解析 multipart、urlencoded 或 RSC 参数，再执行导出的函数。执行上下文包含 headers、cookies、request store、work store、revalidation state 和 redirect/error 控制流。
+
+```text
+POST
+  → detect action request
+  → validate action id and forwarded headers
+  → decode arguments
+  → resolve server reference
+  → execute action
+  → collect revalidation / redirect / refresh
+  → render updated Flight or return action result
+```
+
+Action 可能被表单原生提交，也可能由客户端 transition 调用。参数是可序列化值。框架会对 Origin 和 Host 做检查，额外的 trusted origins 需要配置。部署在代理后时，转发头和 allowedOrigins 的正确性需要测试。
+
+## 安全职责
+
+Action 是可被直接 POST 的入口。编译生成引用不等于授权。函数内部必须验证身份、参数 schema、租户、资源所有权、幂等和 CSRF 相关策略。返回值过滤为 UI 所需 DTO。数据库写入完成后才调用 updateTag 或 revalidateTag。不要将异常对象、秘钥和内部堆栈作为 action result 返回。
+
+## 客户端完成
+
+Action response 可以包含返回值、重定向、刷新指示、重新验证信息以及新的 Flight 树。React 的 useActionState、useFormStatus 和 useOptimistic 在客户端表达 pending 与乐观 UI。Server Action 的 client dispatch 按顺序处理，独立数据读取仍应在 Server Component 或并行逻辑中完成。
+
+## 调试实验
+
+写一个标题编辑 Action。用 useActionState 提交，再直接用 curl 发送畸形 POST、错误 Origin、过期 cookie、重复幂等键和跨用户 slug。为 action-handler 增加日志断点，记录 action ID、模块解析、参数数量、事务结果和 revalidation state。抓取响应的 RSC 内容，验证当前页面和列表预取是否按业务策略更新。
+
+[Server Actions 指南](https://nextjs.org/docs/app/guides/server-actions) · [Action handler 源码](/docs/nextjs/source-rendering-pipeline)

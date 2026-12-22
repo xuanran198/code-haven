@@ -1,0 +1,28 @@
+## 高频题
+<Question id="q-next-route-priority" related="nextjs/app-router-routes" title="静态路由和动态路由冲突时如何匹配？" hot>
+构建阶段把路由转成定义和 matcher，运行时按框架优先级选择更具体的静态段，再处理动态和 catch-all。`/books/new` 应匹配固定段，而不是被 `/books/[slug]` 捕获。route group 不改变 URL，但多个组生成同一有效路径会产生冲突。最终结论要用 build 诊断和真实请求验证，而不是只依赖目录排序。
+</Question>
+
+<Question id="q-next-route-params" related="nextjs/dynamic-routes-navigation" title="动态段、catch-all 和 optional catch-all 的差异是什么？">
+`[slug]` 捕获一个非空段，`[...parts]` 捕获一个或多个段并以数组提供，`[[...parts]]` 还允许没有下级段。参数值要做解码、schema 校验和边界限制。generateStaticParams 可列举已知路径，静态导出要求能覆盖所有公开路径。未知参数的返回策略取决于当前缓存模型、部署和路由配置。
+</Question>
+
+<Question id="q-next-route-prefetch" related="nextjs/prefetch-navigation" title="Link 预取了什么？为什么点击时仍然会发请求？" hot>
+预取取决于生产环境、目标路由和配置。开启 Partial Prefetching 时，多个同路由范式可以复用 App Shell，包含 URL 无关的部分。params、searchParams 或请求数据可能要在导航时补齐。Link 的 prefetch true 可请求更多目标数据，false 可关闭。预取、浏览器段缓存和服务器缓存各自独立，必须从网络请求和响应内容判断命中哪一层。
+</Question>
+
+<Question id="q-next-route-refresh" related="nextjs/source-app-router" title="router.refresh 会清除所有缓存吗？">
+不会。它请求当前路由新的服务端输出并合并到现有客户端树，通常保留 Client Component 状态。服务端缓存是否给出新数据取决于对应数据条目和失效策略。它不等于 updateTag，也不会自动让所有预取路由失效。需要立即读到写入结果时，使用合适的 updateTag、revalidatePath 或在 Action 中组合 refresh。
+</Question>
+
+<Question id="q-next-route-parallel" related="nextjs/parallel-intercepting-routes" title="并行路由为什么需要 default.tsx？">
+命名 slot 的活动状态在软导航中可以由客户端树保留，硬刷新时服务器只有当前 URL，无法知道另一个 slot 之前显示的页面。default.tsx 为未匹配 slot 提供回退，避免构建或刷新时出现未定义状态。拦截路由还要用 catch-all 或空回退清理 modal，并区分软导航的弹窗形态和直达 URL 的完整页面。
+</Question>
+
+<Question id="q-next-route-rewrite" related="nextjs/proxy-middleware-boundary" title="redirect 和 rewrite 的区别如何说明？">
+redirect 改变浏览器 URL，通常会产生新的请求或状态码。rewrite 保留用户看到的 URL，在服务器内部把请求交给另一个目标。配置 redirects、headers、rewrites 与 Proxy 的执行顺序影响结果。服务端 redirect() 是渲染控制流的一部分，调用后结束当前路径。回答应说明缓存、SEO、匹配器和目标路径是否再次经过入口处理。
+</Question>
+
+<Question id="q-next-route-handler" related="nextjs/route-handlers" title="Route Handler 与 page 的边界是什么？">
+Route Handler 使用 Web Request/Response 实现 HTTP 方法，不自动拥有页面 layout、loading 或 error UI。相同路由段不能同时让 page 和 route 占用同一个端点。GET 是否缓存按旧模型显式配置或 Cache Components 的预渲染模型判断，POST、PUT 等写方法按请求处理。Handler 应有独立认证、schema、错误码、CORS 和幂等策略。
+</Question>

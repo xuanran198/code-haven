@@ -1,0 +1,29 @@
+路由匹配解决两个不同问题。构建阶段把文件和目录编译成带参数规则的路由清单。请求阶段把 pathname 按优先级交给匹配器，获得页面、Route Handler、Proxy 或静态资源的处理信息。不要把 URL 解析、优先级排序和页面渲染混在一起。
+
+## 构建期数据结构
+
+App 路由扫描会识别静态段、动态段、catch-all、可选 catch-all、route group、private folder、parallel slot 与特殊文件。动态段被转为参数化规则。源码里可从 `packages/next/src/shared/lib/router/utils/route-regex.ts` 的 `getRouteRegex`、`getNamedRouteRegex` 和 `getRouteMatcher` 开始。正则的 groups 保存参数名、repeat 和 optional 信息，匹配结果再被解码成 params。
+
+```text
+/books/[slug]        → /^\/books\/([^/]+?)(?:\/)?$/
+ /docs/[...parts]    → repeat=true, optional=false
+ /help/[[...parts]]  → repeat=true, optional=true
+```
+
+路由组和 slot 影响树结构，却不直接出现在 URL。构建器必须在去掉内部段后检测冲突。`/books/new` 与 `/books/[slug]` 需要按静态段优先，以便 new 不被当成 slug。
+
+## 请求期链路
+
+从 `packages/next/src/server/lib/router-server.ts` 进入服务器路由，再追 `server/lib/router-utils/resolve-routes.ts`。解析顺序会综合 headers、redirects、Proxy、beforeFiles rewrites、静态文件和显式路由、afterFiles rewrites、动态路由以及 fallback rewrites。随后由 App 或 Pages 的 matcher 提供处理程序。
+
+匹配器返回的对象通常包含 pathname、route、params、definition 和 match 信息。参数必须在安全解码后交给页面。对恶意编码、重复斜杠、basePath、locale、trailingSlash 和大小写策略做边界测试，不要只用一个 ASCII slug 验证。
+
+## 读源码的实验
+
+建立以下文件。`app/(shop)/books/page.tsx`、`app/(shop)/books/[slug]/page.tsx`、`app/api/catalog/route.ts`、`proxy.ts`。运行 build 后查找 app-paths、routes、server-reference 和 build manifest。分别请求固定段、动态段、编码参数、未知路径和重写后的路径。观察哪个阶段返回 308、404、页面、Handler 或 Proxy 响应。把每个结果和 matcher 的 definition 对应起来。
+
+## 常见误区
+
+Route Handler 不是页面的子组件，不会自动包在 layout、loading 或 error UI 中。同一层的 page 和 route 不能同时占用同一路径。并行 slot 不计入 URL，但会影响 layout 的 props 和硬刷新 default。Proxy 的 matcher 必须可静态分析，动态拼接值不会按预期参与构建。
+
+[route-regex 源码](https://github.com/vercel/next.js/blob/v16.5.1/packages/next/src/shared/lib/router/utils/route-regex.ts) · [Proxy 参考](/docs/nextjs/proxy-middleware-boundary)

@@ -1,0 +1,35 @@
+流式渲染把响应拆成可以先后抵达的块。Next.js 需要同时处理 Node stream、Web ReadableStream、React Fizz、Flight 数据、metadata 和客户端脚本插入。
+
+## 关键工具
+
+`packages/next/src/server/stream-utils/node-web-streams-helper.ts` 提供 Node 与 Web stream 的转换、buffer、transform、流拼接和 React render stream 包装。app-render 选择 HTML 或 Flight 的 React renderer，metadata transform 可以在满足条件时把 head 内容插入流。Node response handler 再把 Web stream 写入 HTTP response。
+
+## Suspense 的流边界
+
+```text
+static shell
+  ├─ immediate HTML
+  ├─ Suspense fallback
+  └─ deferred segment marker
+request-time stream
+  └─ completed segment + client instruction
+browser
+  → insert completed segment
+  → resolve fallback
+```
+
+边界内的异步工作挂起时，React 先输出 fallback。完成后框架发送后续块。错误发生在 headers 发送后，不能把整个 HTTP 状态改成 500，只能让边界或客户端协议表达失败。必须在需要明确 404/状态码的工作完成前做出判断。
+
+## head 和脚本
+
+Metadata 可能在流中延后，爬虫处理和浏览器处理存在差异。Next.js 根据 user-agent 和配置决定是否等待元数据。Head insertion 还需要避免重复和顺序错误。流末尾要保留完成标记、bootstrap script 和必要的 Flight 数据，提前关闭会导致 hydrate 未完成。
+
+## 代理和压缩
+
+反向代理或 CDN 如果缓冲完整响应，服务器虽然流式生成，用户仍要等到完整内容。压缩器也可能按缓冲阈值聚合小块。部署测试必须直连源站和经过 CDN 各抓一次，用 `curl -N`、时间戳日志和浏览器 performance 记录首段、fallback、动态段和完成时间。
+
+## 源码实验
+
+创建三个子树。一个同步标题，一个 1 秒延迟，一个故意抛错。给每块设置固定尺寸 fallback。运行生产服务并抓 raw stream。查看首段中是否有标题和 fallback，后续是否有 segment instruction。切换 CDN 缓冲设置后重复测量。再让 error 发生在 headers 发送前后，比较状态码和 UI。
+
+[Streaming 指南](https://nextjs.org/docs/app/guides/streaming) · [源码之渲染流水线](/docs/nextjs/source-rendering-pipeline)

@@ -1,0 +1,60 @@
+Server Components 在服务端运行，可以直接访问服务端依赖并成为 RSC payload 的一部分。Client Components 提供交互、状态、Effect 和浏览器 API。首访时还可能在服务端渲染它们的初始 HTML，浏览器下载其 JS 后为对应部分 hydrate。
+
+## 从服务端取数，把交互交给小组件
+
+```tsx filename="app/books/[slug]/page.tsx"
+import { getBook } from '@/lib/catalog'
+import { FavoriteButton } from './favorite-button'
+import { notFound } from 'next/navigation'
+
+export default async function Page({ params }: PageProps<'/books/[slug]'>) {
+  const { slug } = await params
+  const book = await getBook(slug)
+  if (!book) notFound()
+
+  return (
+    <article>
+      <h1>{book.title}</h1>
+      <FavoriteButton bookId={book.id} />
+    </article>
+  )
+}
+```
+
+```tsx filename="app/books/[slug]/favorite-button.tsx"
+'use client'
+
+import { useState } from 'react'
+
+export function FavoriteButton({ bookId }: { bookId: string }) {
+  const [favorite, setFavorite] = useState(false)
+  return (
+    <button
+      type="button"
+      aria-label={'收藏图书 ' + bookId}
+      aria-pressed={favorite}
+      onClick={() => setFavorite(!favorite)}
+    >
+      {favorite ? '已收藏' : '收藏'}
+    </button>
+  )
+}
+```
+
+例子中的收藏是局部状态。需要持久化时，再加授权后的 [Server Action](/docs/nextjs/forms-server-actions)。
+
+## 模块导入和 React 树是两张图
+
+客户端入口静态导入的普通运行时模块进入客户端图。服务端父组件可以先创建服务端 UI，再把它作为 `children` 或其他 slot 传给 Client Component，这时 Client Component 只负责摆放服务端输出。客户端入口可以导入专门声明过的 Server Function 引用，构建器对其进行转换。
+
+可传递的值以 React 的序列化规则为准。常用的是原始值、普通对象、数组、符合约定的 JSX 和 Server Function 引用。业务模型宜映射成 DTO，避免把 ORM 实例、普通回调或整行内部数据穿过边界。服务端模块用 `server-only` 标注，客户端 Provider 放在需要它的子树深处。
+
+## 首访与后续导航的差别
+
+首访通常同时收到 HTML 与 RSC 数据。HTML 可先显示，客户端模块装载后再 hydrate。软导航常用当前树、缓存与新 Flight 数据更新对应路由段。浏览器专用的 `localStorage`、窗口尺寸和当前时间应在具备正确执行时机的位置读取，否则首访可能出现服务端错误或 hydration 不匹配。
+
+## 小练习
+
+把服务端 `BookSummary` 作为交互折叠面板的 children。查看浏览器的路由 JS，确认摘要查询模块只留在服务端。再分别把 Provider 放在根和详情页，比较客户端 chunk。
+
+[官方 Server 和 Client Components](https://nextjs.org/docs/app/getting-started/server-and-client-components) · [源码之编译边界](/docs/nextjs/source-server-client-boundary)

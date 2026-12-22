@@ -1,0 +1,28 @@
+## 高频题
+<Question id="q-next-rsc-protocol" related="nextjs/source-rsc-flight" title="Flight payload 解决了什么问题？" hot>
+它把 Server Components 的结果、客户端模块引用、序列化模型和延后区域以流式协议传给浏览器。软导航不必重新发送整份 HTML 和所有布局，而可用 Flight 描述树的 patch。浏览器端通过客户端引用和 React runtime 把结果合并进现有树。
+</Question>
+
+<Question id="q-next-rsc-boundary" related="nextjs/server-client-components" title="Server Component 能不能 import Client Component？">
+可以。Server Component 可以把 Client Component 作为树中的客户端边界，并传递可序列化 props。Client Component 及其静态依赖会进入浏览器模块图。反向让 Client Component import 普通 Server Component 或服务器专用数据库模块通常不成立，应该通过 children/slot 组合或服务端函数引用建立明确边界。
+</Question>
+
+<Question id="q-next-rsc-serialize" related="nextjs/use-client-use-server" title="什么值可以从 Server Component 传给 Client Component？">
+遵循 React 的 RSC/Client serialization 规则，常见是原始值、数组、普通对象、符合约定的 JSX 和 Server Function 引用。ORM 实例、数据库连接、普通函数、含循环结构的对象和敏感内部字段不应直接传递。先映射为最小 DTO，以实体 ID、字符串和显式状态建立契约。
+</Question>
+
+<Question id="q-next-rsc-hydration" related="nextjs/server-client-components" title="Hydration mismatch 常见原因是什么？">
+服务端和浏览器初次 render 的输入不一致，例如直接读取 window/localStorage、随机数、当前时间、时区、非确定性排序或第三方浏览器库。解决方式是把浏览器值放在 useEffect 或合适客户端边界，传入稳定初始值，保证服务端与浏览器的首帧输出相同。不要用 suppressHydrationWarning 隐藏业务差异。
+</Question>
+
+<Question id="q-next-rsc-useclient" related="nextjs/use-client-use-server" title="use client 是运行时 API 还是编译指令？">
+它是模块顶部的编译指令。构建器识别后生成客户端入口、服务端代理和 client reference manifest，服务端树只保留可以由 Flight 表示的引用。指令后面的所有静态 import 都可能进入客户端图，所以它同时影响打包边界和运行时能力。
+</Question>
+
+<Question id="q-next-rsc-security" related="nextjs/authentication-security" title="RSC 是否天然安全，因为它在服务端运行？">
+服务端执行减少了把数据库代码发给浏览器的风险，但不会自动完成授权和输出过滤。页面、Metadata、Route Handler 和 Server Action 都是入口，Server Component 仍可能把私密字段放入 props、Flight 或 HTML。数据访问层应按请求验证身份、资源权限、租户并返回最小 DTO。
+</Question>
+
+<Question id="q-next-rsc-navigation" related="nextjs/source-app-router" title="软导航时为什么可以保留 layout 状态？">
+客户端保存 router tree 和 segment cache。导航请求返回新的 Flight tree patch，reducer 只替换变化的段，共享 layout cache node 不被卸载，因此其 Client Component state 可以继续存在。跨根布局、硬刷新或 template key 变化会产生不同的生命周期。状态是否保留要结合段身份和边界位置判断。
+</Question>

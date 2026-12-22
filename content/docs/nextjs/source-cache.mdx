@@ -1,0 +1,33 @@
+缓存源码至少分三层看。React render pass 的 memoization 是一次渲染内复用。旧模型的 patched fetch 和 IncrementalCache 负责跨请求数据结果。Cache Components 下的 use cache wrapper 负责函数或组件输出、缓存生命周期、标签和 prerender 参与。
+
+## patched fetch
+
+从 `packages/next/src/server/lib/patch-fetch.ts` 开始。框架替换或包装全局 fetch，读取 `cache`、`next.revalidate`、`next.tags` 以及当前 work store。它把 URL、method、headers、body 等输入形成缓存键，查询 IncrementalCache。命中且未过期时返回缓存响应，未命中或需要更新时执行原始 fetch 并写入条目。只有符合条件的响应才保存，错误状态和动态请求要按源码分支验证。
+
+## IncrementalCache
+
+`packages/next/src/server/lib/incremental-cache/index.ts` 定义缓存处理、键计算和条目读写的核心。文件系统、平台 KV 或自定义 handler 是具体存储。条目可能包含响应体、headers、revalidate 时间、tags、route metadata 和状态。缓存键要考虑 URL、请求方法、相关头和 body。读取配置和部署 ID 会影响跨发布复用。
+
+## use cache wrapper
+
+`packages/next/src/server/use-cache/use-cache-wrapper.ts` 在调用时创建 cache scope。它捕获函数 ID、序列化参数、闭包值、实现哈希、环境变量相关输入和嵌套元数据。`cacheLife` 写入 stale、revalidate、expire，`cacheTag` 把 tags 关联到条目。命中返回序列化输出，未命中执行函数并保存结果。React Server Components 的输出和普通返回值要遵守可序列化契约。
+
+```text
+invoke cached function
+  → build key
+  → read handler
+  → hit: restore output and metadata
+  → miss: execute with cache scope
+  → collect nested reads, tags, lifetime
+  → serialize and save
+```
+
+## 内存与 remote
+
+默认运行时 handler 使用进程内存。serverless 实例重启或切换后可能没有条目。`use cache: remote` 把存储责任交给配置的 handler，换来跨实例复用和网络开销。`use cache: private` 可以在缓存作用域内读取请求数据，但不把结果作为跨请求公共服务端条目保存。源码和配置同时读，才能判断实际持久性。
+
+## 源码实验
+
+给一个缓存函数加参数、闭包变量、tag 和 cacheLife。打印上游访问次数。更改实现代码、环境变量和 deploymentId，观察 key 是否变化。启动两个进程对比命中。执行 updateTag、revalidateTag 和 revalidatePath，抓取下一次请求的执行次数与客户端是否刷新。
+
+[use cache 参考](https://nextjs.org/docs/app/api-reference/directives/use-cache) · [缓存面试题](/docs/nextjs/interview-next-cache)

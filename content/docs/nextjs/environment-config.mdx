@@ -1,0 +1,35 @@
+环境变量的读取时机决定谁能看到值。服务端运行时读取可在每次请求使用部署环境，客户端需要 `NEXT_PUBLIC_` 前缀并在构建时内联。任何客户端暴露值都按公开内容处理。
+
+## 配置变量的三类放置
+
+| 变量 | 例子 | 位置和时机 |
+| --- | --- | --- |
+| 构建配置 | bundle 分析开关 | CI 环境或 next.config，构建过程 |
+| 服务端运行时 | 数据库 URL、签名密钥 | 部署平台，Server Component、DAL 或 Handler |
+| 浏览器公开值 | 公共 API 基址 | `NEXT_PUBLIC_` 变量，构建时绑定 |
+
+不要把机密放在 `public`、客户端 props 或静态生成的公开页面里。动态读取环境变量时，确认目标路径是否被预渲染并写进 HTML 或缓存。更改构建时公开值需要重新构建。服务端运行时值变更可按部署平台和路由缓存策略验证是否即时生效。
+
+## 配置文件的审核清单
+
+`next.config.ts` 适合设置 headers、redirects、images、输出形式、实验或稳定配置。配置文件本身在构建阶段运行，不能把请求用户信息放进去。`assetPrefix`、`basePath`、`trailingSlash`、图像优化与 CSP 需和代理、静态文件服务器的行为一起验证。声明一项配置后，阅读当前版本 API 参考确认是否已稳定、是否有旧名迁移。
+
+```ts filename="next.config.ts"
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  typedRoutes: true,
+  images: { remotePatterns: [new URL('https://images.example.com/covers/**')] },
+  async headers() {
+    return [{ source: '/(.*)', headers: [{ key: 'X-Content-Type-Options', value: 'nosniff' }] }]
+  },
+}
+
+export default nextConfig
+```
+
+## 小练习
+
+在本地、CI 预览和生产分别设置一份公开值与一份服务端值。构建后搜索客户端 chunk，确保私密值未出现。运行时修改服务端值，确认是否受当前路由的缓存和部署模型影响。
+
+[官方环境变量](https://nextjs.org/docs/app/guides/environment-variables) · [配置参考](https://nextjs.org/docs/app/api-reference/next-config-js)

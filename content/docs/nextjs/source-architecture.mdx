@@ -1,0 +1,52 @@
+源码阅读先固定版本标签 v16.5.1，再根据现象选择链路。Next.js 不是单一的服务器函数。它把文件约定转成项目模型，把项目模型编译成多类入口和清单，服务器在请求时把路由与 React Server Components 连接起来，浏览器端再用 Flight 结果更新树。
+
+## 顶层目录地图
+
+| 问题 | 首要目录 |
+| --- | --- |
+| 命令如何解析 | `packages/next/src/cli` 与 `packages/next/src/bin` |
+| 配置和项目扫描 | `packages/next/src/server/config`、`build` |
+| App 路由构建 | `packages/next/src/build`、`server/app-render` |
+| 请求匹配 | `server/lib/router-utils`、`server/route-matchers` |
+| 页面服务 | `server/app-render`、`server/base-server` |
+| RSC 请求与客户端更新 | `client/components/router-reducer`、`client/app-index` |
+| 缓存与失效 | `server/lib/patch-fetch`、`server/use-cache`、`server/web/spec-extension/revalidate` |
+| Turbopack | `crates/next-core`、`turbopack/crates` |
+
+## 一条构建链
+
+```text
+next build
+  → loadConfig / project graph
+  → app page entries
+  → client references and server references
+  → React Flight / SSR transforms
+  → route, build, server-reference manifests
+  → prerender or runtime functions
+```
+
+Webpack 仍可用于兼容场景，16 系列的默认新建项目和主要构建路径使用 Turbopack。源码阅读时先看 Next 层如何创建入口，再进入 Rust task graph，避免把框架约定误认为 bundler 的职责。
+
+## 一条请求链
+
+```text
+HTTP request
+  → router-server / resolve-routes
+  → route matcher and filesystem route
+  → app-render
+  → createComponentTree
+  → RSC or HTML stream
+  → response cache / headers
+```
+
+软导航会带 RSC 请求头和当前树信息，进入服务器后沿同一匹配链路，但响应形态和渲染目标不同。Server Action 是 POST 请求，先由 action handler 解析引用和参数，然后执行写入、失效和必要的重渲染。
+
+## 阅读实验
+
+给小项目添加一个固定页面、动态页面、Route Handler、Client Component 和一个 Action。运行 `next build`，保存路由清单、client reference manifest、server reference manifest。依次用 curl 首访、Link 导航和表单提交，给每种请求记录 URL、方法、关键请求头、响应 Content-Type、是否流式和命中的源文件。再在本地源码中从日志或错误消息向上反查调用者。
+
+## 源码复述
+
+能解释四个边界。文件系统路由边界决定请求去哪，Server/Client 引用边界决定模块去哪执行，RSC/HTML 结果边界决定传输什么，缓存边界决定结果保存和失效方式。任何结论都要说明它属于构建期、请求期、浏览器期还是部署平台。
+
+[Next.js v16.5.1 源码标签](https://github.com/vercel/next.js/tree/v16.5.1) · [源码之路由匹配](/docs/nextjs/source-route-matching)

@@ -1,0 +1,41 @@
+Suspense 将依赖异步任务的区域与能立即显示的内容分开。首屏在条件允许时可以先发外壳和 fallback，再逐步填充。小边界也帮助路由展示可靠的加载状态。
+
+## 把慢工作放到边界内部
+
+```tsx filename="app/books/[slug]/page.tsx"
+import { Suspense } from 'react'
+import { Reviews } from './reviews'
+import { StockStatus } from './stock-status'
+
+export default async function Page({ params }: PageProps<'/books/[slug]'>) {
+  const { slug } = await params
+
+  return (
+    <main>
+      <h1>图书详情</h1>
+      <Suspense fallback={<p role="status">查询库存中</p>}>
+        <StockStatus slug={slug} />
+      </Suspense>
+      <Suspense fallback={<p role="status">加载评论中</p>}>
+        <Reviews slug={slug} />
+      </Suspense>
+    </main>
+  )
+}
+```
+
+示例用于已列举 slug 或需要按请求渲染的参考页面。在启用 Cache Components 的未知参数场景，可将 `params` 的解包也下沉到对应边界。`loading.tsx` 给一个路由段提供默认 fallback。需要不同优先级时为库存和评论各设边界。fallback 尽可能保留尺寸，减少 CLS。异步数据可从 Server Component 创建 Promise 并传给客户端子树用 React `use` 读取，生命周期服从对应 Suspense 和数据来源。
+
+## 观察真实的传输
+
+```bash
+curl -N -i http://localhost:3000/books/clean-code
+```
+
+以生产模式访问同一路由，比较直接访问源站和经过 CDN 后分段到达的时间。反向代理、压缩或 CDN 可能把响应收集成整块。响应头发出后，边界内才发现的错误只能在流中表达或记录，早返回 404 的需求需要在发送响应前完成必要判定。
+
+## 小练习
+
+为评论设置人工延迟，记录标题、fallback、评论和事件可响应的四个时间。让评论请求失败，核对库存仍可见。再比较把 `await` 提到 page 顶部或移到边界内的差异。
+
+[官方 Streaming 指南](https://nextjs.org/docs/app/guides/streaming) · [流式传输源码](/docs/nextjs/source-streaming)

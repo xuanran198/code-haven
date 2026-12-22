@@ -1,0 +1,50 @@
+Metadata 由 Server Component 的 page 或 layout 提供。稳定的页面配置用 `metadata`，依赖路径和数据时用 `generateMetadata`。同一段只导出一种。把站点默认值放在根布局，让具体页面定义自己的标题、摘要和 canonical。
+
+## 路由元数据示例
+
+```tsx filename="app/books/[slug]/page.tsx"
+import type { Metadata } from 'next'
+import { getBook } from '@/lib/catalog'
+import { notFound } from 'next/navigation'
+
+export async function generateMetadata(
+  { params }: PageProps<'/books/[slug]'>
+): Promise<Metadata> {
+  const { slug } = await params
+  const book = await getBook(slug)
+  if (!book) return { title: '图书不存在', robots: { index: false } }
+
+  return {
+    title: book.title,
+    description: book.summary,
+    alternates: { canonical: '/books/' + encodeURIComponent(slug) },
+    openGraph: { title: book.title, description: book.summary },
+  }
+}
+
+export default async function Page({ params }: PageProps<'/books/[slug]'>) {
+  const { slug } = await params
+  const book = await getBook(slug)
+  if (!book) notFound()
+  return <h1>{book.title}</h1>
+}
+```
+
+根布局设置可信的 `metadataBase`。若上述查询使用 ORM，可用共享的 `React.cache` 包装，使相同服务端渲染中的元数据与页面共享读取结果。元数据从根向叶解析。嵌套字段如 `openGraph` 往往按整个字段覆盖，想继承父级图片等字段时显式合并 `parent`。同段显式图片与文件优先级按具体文件约定验证。
+
+## 路由资产和抓取
+
+| 目标 | 约定 |
+| --- | --- |
+| 搜索引擎发现公开 URL | `app/sitemap.ts` 输出公开且规范化的地址，必要时使用 `generateSitemaps` 拆分 |
+| 告诉爬虫站点策略 | `app/robots.ts` 或静态 robots 文件 |
+| 社交分享 | `opengraph-image`、`twitter-image`，动态生成可用 `ImageResponse` |
+| 多语言版本 | `alternates.languages`、可信 canonical 与站点地图一致 |
+
+支持流式元数据的浏览器可能先收到 UI。框架为 HTML 能力有限的爬虫用不同的响应时机。验证 HTML、最终 DOM、爬虫 UA、失效后更新和社交图尺寸。涉及私人账户的资源依赖访问控制，robots 只用于抓取指引。
+
+## 小练习
+
+建两条图书详情，修改其中一本标题后验证网页标题、canonical、sitemap 和 OG 分享数据。用两个语言版本检查 alternates，再访问无效 slug，确认 not-found 与索引策略。
+
+[官方元数据指南](https://nextjs.org/docs/app/getting-started/metadata-and-og-images) · [generateMetadata 参考](https://nextjs.org/docs/app/api-reference/functions/generate-metadata)

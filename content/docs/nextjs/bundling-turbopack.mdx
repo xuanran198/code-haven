@@ -1,0 +1,29 @@
+Turbopack 以增量任务图执行解析、转换、依赖收集和 chunk 生成。一个任务的输入变化会使相应节点失效，复用仍有效的计算。它是构建器与开发服务器背后的模块图系统，不等于把所有文件简单串联压缩。
+
+## 关注模块图的四个节点
+
+1. **解析。**从入口按 package exports、条件和别名找到模块。
+2. **转换。**SWC、MDX、CSS 和框架转换读取源文件与配置。
+3. **边界。**Server/Client 指令产生不同环境入口和引用。
+4. **chunk。**根据可达性、共享依赖和运行目标生成浏览器、服务端和 Edge 产物。
+
+```ts filename="next.config.ts"
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  turbopack: {
+    rules: {
+      '*.svg': { loaders: ['@svgr/webpack'], as: '*.js' },
+    },
+  },
+}
+export default nextConfig
+```
+
+16 系列继续使用 Turbopack 开发和构建能力。配置加载器时验证 loader 是否支持目标管线，规则的 glob 和输出类型是否准确。故障排查从实际入口、解析条件和最小复现开始，检查缓存目录与清除后的差异。不要把 webpack 特定插件假设直接迁移到 Turbopack。
+
+## 小练习
+
+对含 Server Component、Client Component、CSS Module 和动态 import 的小应用运行一次生产构建。记录生成的 route manifest、client reference manifest 和 chunk。改动一个叶子模块再构建，观察增量日志与最终产物变化。
+
+[官方 Turbopack API](https://nextjs.org/docs/app/api-reference/turbopack) · [Next.js Compiler](https://nextjs.org/docs/architecture/nextjs-compiler)

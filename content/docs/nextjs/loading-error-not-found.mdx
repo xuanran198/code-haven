@@ -1,0 +1,35 @@
+把加载、预期的业务失败、意外错误和缺失资源分开设计。它们对应不同的 UI、状态码和恢复方式。
+
+## 四类状态
+
+| 状态 | 常用工具 | 验证点 |
+| --- | --- | --- |
+| 挂起等待 | `loading.tsx` 或 `Suspense` | fallback 与慢工作在正确的父子顺序 |
+| 输入或业务失败 | Server Action 返回可序列化状态 | 用户可以修正字段或重试，重复提交受控 |
+| 意外异常 | `error.tsx`、`global-error.tsx` 或 Error Boundary | 服务端记录原因，界面展示安全描述 |
+| 资源不存在 | `notFound()`、`not-found.tsx` | 深链、软导航、HTTP 状态和索引策略 |
+
+## 局部错误边界
+
+```tsx filename="app/books/error.tsx"
+'use client'
+
+export default function BooksError({ reset }: { reset: () => void }) {
+  return (
+    <section role="alert">
+      <h2>目录暂时无法加载</h2>
+      <button onClick={reset}>重试</button>
+    </section>
+  )
+}
+```
+
+`reset` 触发边界内的恢复尝试。如果根因是源站故障或错误配置，仍可能失败。`global-error.tsx` 替换根布局，需包含 `html` 和 `body`。生产环境服务端错误通过有限信息和 digest 给客户端，完整错误留在受控日志。
+
+`notFound()` 中断当前段的渲染，并为页面注入 noindex 信息。流已经发送响应头时，not-found 画面可能随 `200` 返回，非流式的相应响应可以是 `404`。有硬性 SEO 或 API 状态码要求时，应分别用抓包及服务端测试验证。 [流式传输](/docs/nextjs/streaming-suspense)
+
+## 小练习
+
+给评论查询增加延迟，再分别制造未找到评论、无效表单和数据库中断。观察哪些区块不受影响。把读取放在 layout 顶部后再移入带 Suspense 的子组件，比较 fallback 到达的相对时间。
+
+[官方错误处理](https://nextjs.org/docs/app/getting-started/error-handling) · [not-found 文件约定](https://nextjs.org/docs/app/api-reference/file-conventions/not-found)
