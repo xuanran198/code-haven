@@ -1,0 +1,47 @@
+**缓存是性能优化，不是组件设计的起点。先通过 Profiler 找到重复且昂贵的工作，再决定缓存值、函数还是组件。**
+
+## 三种缓存
+
+| 工具 | 缓存什么 | 依赖变化时 |
+| --- | --- | --- |
+| `useMemo` | 计算结果 | 重新计算 |
+| `useCallback` | 函数引用 | 创建新函数 |
+| `memo` | 组件 render 结果 | props 变化或自定义比较返回变化 |
+
+## 先缩小更新范围
+
+把高频 state 放到真正使用它的组件里，通常比给整棵页面树加 memo 更有效：
+
+```tsx
+function SearchPage() {
+  return (
+    <>
+      <SearchInput />
+      <ExpensiveResult />
+    </>
+  )
+}
+```
+
+## 稳定 props
+
+```tsx
+const options = useMemo(() => ({ sort, page }), [sort, page])
+const onSelect = useCallback((id: string) => select(id), [select])
+return <List options={options} onSelect={onSelect} />
+```
+
+只有子组件跳过 render 会从稳定引用中获益。不要为了“引用稳定”给所有对象都包一层 Hook。
+
+## 列表性能
+
+- 稳定 key 保证复用正确
+- 分页和虚拟化减少节点数量
+- 避免每一行重复解析相同数据
+- 把筛选和排序放在可测量的边界
+- 图片、布局和网络也可能比 React render 更慢
+
+<Callout title="优化证明">
+记录优化前后的 commit 次数、提交耗时、输入延迟和内存占用。只看到 `useMemo` 变多，不能说明页面变快。
+</Callout>
+

@@ -1,0 +1,37 @@
+**`useTransition` 标记一组非紧急状态更新，`useDeferredValue` 让一个已有值在繁忙时延后传播。**
+
+## `useTransition`
+
+```tsx
+const [isPending, startTransition] = useTransition()
+
+function selectTab(nextTab: string) {
+  startTransition(() => {
+    setTab(nextTab)
+  })
+}
+```
+
+输入框回显、按钮反馈和焦点变化通常是紧急的。大型列表、图表或详情切换可以放进 transition。
+
+## `useDeferredValue`
+
+```tsx
+const [query, setQuery] = useState("")
+const deferredQuery = useDeferredValue(query)
+const results = useMemo(() => search(deferredQuery), [deferredQuery])
+```
+
+输入的真实值立即更新，依赖它的昂贵子树可以稍后跟进。它不会取消计算，也不会自动缓存数据。
+
+## 设计反馈
+
+- 用 `isPending` 显示轻量的处理中状态
+- 保留旧内容通常比整块 spinner 更稳定
+- transition 不能控制必须立即反映输入的 value
+- 如果工作本身很轻，增加并发边界只会增加复杂度
+
+<Callout title="性能边界">
+Transition 解决调度优先级，不会让算法本身变快。先减少计算量、缩小更新范围或虚拟化列表，再用 transition 改善交互响应。
+</Callout>
+

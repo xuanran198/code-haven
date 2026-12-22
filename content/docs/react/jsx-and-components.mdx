@@ -1,0 +1,70 @@
+**JSX 是 JavaScript 里的 UI 描述语法，组件是把这份描述拆成可组合单元的函数。**
+
+## JSX 的本质
+
+```tsx
+const title = <h1 className="title">Hello</h1>
+```
+
+JSX 会被编译成创建 element 的调用。它描述的是树结构，不会直接创建 DOM，因此可以在服务端、测试环境或浏览器中复用同一套组件描述。
+
+## 函数组件
+
+组件名要以大写开头。小写标签会被当成原生元素名，大写标签才会解析成变量：
+
+```tsx
+type ButtonProps = {
+  children: React.ReactNode
+  disabled?: boolean
+  onClick: () => void
+}
+
+function Button({ children, disabled = false, onClick }: ButtonProps) {
+  return (
+    <button disabled={disabled} onClick={onClick}>
+      {children}
+    </button>
+  )
+}
+```
+
+## 组合优先
+
+不要让一个组件知道所有子组件的细节。用 `children` 或具名插槽把结构交给调用者：
+
+```tsx
+function Panel({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section>
+      <h2>{title}</h2>
+      <div>{children}</div>
+    </section>
+  )
+}
+
+<Panel title="设置">
+  <Button onClick={save}>保存</Button>
+</Panel>
+```
+
+## 组件边界
+
+一个组件适合承担一组能被单独描述、测试和复用的 UI 责任。出现以下信号时可以拆分：
+
+- props 数量持续增加，调用方很难理解
+- 同一段 JSX 在两个地方重复
+- 一个组件同时管理表单、请求、弹窗和列表
+- 子树需要自己的状态或错误边界
+
+<Callout title="先拆数据流，再拆文件">
+拆组件前先画出 props 和事件的方向。只为减少文件行数而拆分，通常会得到更深的 props 传递。
+</Callout>
+
+## 速查
+
+- JSX 是 element 的语法糖
+- 组件名首字母大写
+- props 是只读输入
+- `children` 用于组合结构
+- 组件应围绕一条清晰的数据流组织
+

@@ -1,0 +1,34 @@
+**Server Components 的源码链路由服务端 render、Flight 数据、模块引用和客户端恢复组成，核心是传递组件描述和引用，而不是把服务端组件代码发送到浏览器。**
+
+## 基本链路
+
+```text
+服务端组件树
+  → RSC renderer 执行
+  → Flight 记录 element、数据和客户端模块引用
+  → 网络传输分块结果
+  → 客户端解析 Flight
+  → 恢复 element / module reference
+  → 合并到客户端 Fiber 树
+```
+
+## 模块引用
+
+服务端输出遇到客户端组件时，不能直接序列化函数。它会记录一个模块引用和 props，客户端根据构建清单加载对应模块，再创建可执行的客户端边界。
+
+## 可序列化边界
+
+数字、字符串、数组、普通对象和框架支持的特殊值可以跨边界。函数、连接、DOM 节点和任意 class 实例不能直接传递。
+
+## 更新与刷新
+
+服务端组件更新通常重新请求一段 RSC/Flight 结果，客户端把新树与已有树协调，而不是整页刷新。缓存、路由和请求取消属于宿主框架的实现层。
+
+## 源码阅读方法
+
+先画出四个角色：Server renderer、Flight protocol、Client parser、Client reconciler。分别确认它们输入输出，再追踪模块引用和边界 props。
+
+<Callout title="边界提醒">
+Server Components 是 React 与构建工具、服务器运行时共同完成的协议。阅读 React 源码时要把通用 renderer 和具体框架的路由、缓存、打包逻辑分开。
+</Callout>
+

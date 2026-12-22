@@ -1,0 +1,39 @@
+**React DOM Host Config 是 reconciler 和浏览器 API 之间的适配层，定义如何创建实例、设置属性、插入节点和处理文本。**
+
+## 为什么需要 Host Config
+
+reconciler 不应该把 `document.createElement` 写死在通用算法里。不同宿主环境可以提供不同的实现：浏览器 DOM、Native、Canvas 或自定义渲染器。
+
+## Host Config 的工作单元
+
+```text
+createInstance(type, props)
+  → 创建宿主节点
+prepareUpdate(instance, oldProps, newProps)
+  → 计算属性变化
+commitUpdate(instance, updatePayload)
+  → 写入属性和事件
+appendChild(parent, child)
+  → 建立宿主树关系
+removeChild(parent, child)
+  → 删除节点
+```
+
+这些步骤由 commit 阶段按 flags 调用，不由组件 render 直接执行。
+
+## 属性更新
+
+DOM 属性、property、样式、事件和特殊表单字段的更新规则不同。Host Config 需要把 React props 转成正确的宿主修改，并处理删除、布尔值、样式对象和文本节点。
+
+## 文本节点
+
+文本是特殊的宿主节点。前后都是文本时可以更新 nodeValue，类型从文本变成 element 时则需要替换节点。
+
+## 事件接入
+
+事件系统也是宿主绑定的一部分，但事件传播会回到 React Fiber 树。Host Config 负责浏览器交界，reconciler 负责更新阶段和树关系。
+
+<Callout title="源码阅读方法">
+先从 commit 中找 flags 的消费点，再跳到 Host Config 的具体 DOM 方法。这样可以把通用 reconciler 决策和浏览器实现分开理解。
+</Callout>
+

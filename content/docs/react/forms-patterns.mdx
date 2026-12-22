@@ -1,0 +1,77 @@
+**表单设计的核心是明确值的拥有者，再决定使用受控、非受控或混合模式。**
+
+## 受控表单
+
+```tsx
+function LoginForm() {
+  const [form, setForm] = useState({ email: "", password: "" })
+  const [error, setError] = useState<string | null>(null)
+
+  function update(name: "email" | "password", value: string) {
+    setForm((current) => ({ ...current, [name]: value }))
+  }
+
+  function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!form.email.includes("@")) {
+      setError("请输入有效邮箱")
+      return
+    }
+    setError(null)
+  }
+
+  return (
+    <form onSubmit={submit}>
+      <input value={form.email} onChange={(e) => update("email", e.target.value)} />
+      <input type="password" value={form.password} onChange={(e) => update("password", e.target.value)} />
+      {error && <p role="alert">{error}</p>}
+      <button type="submit">登录</button>
+    </form>
+  )
+}
+```
+
+## 非受控表单
+
+```tsx
+const formRef = useRef<HTMLFormElement>(null)
+
+function submit(event: React.FormEvent<HTMLFormElement>) {
+  event.preventDefault()
+  const data = new FormData(event.currentTarget)
+  console.log(data.get("email"))
+}
+```
+
+非受控模式让 DOM 保存当前值，适合简单表单、文件输入和与原生表单能力结合的场景。
+
+## 动态字段
+
+动态列表要用业务 id 作为 key。删除中间项时，稳定 key 能避免输入框 state 跟错行。
+
+```tsx
+fields.map((field) => (
+  <input key={field.id} name={`items.${field.id}`} defaultValue={field.value} />
+))
+```
+
+## 校验时机
+
+| 时机 | 适合 |
+| --- | --- |
+| 输入时 | 格式提示、长度和即时反馈 |
+| 失焦时 | 单字段校验，减少打扰 |
+| 提交时 | 完整校验和服务端校验 |
+| 服务端返回后 | 唯一性、权限和业务规则 |
+
+## 文件、复选框和选择器
+
+- 文件输入通常由 DOM 管理，通过 `event.currentTarget.files` 读取
+- checkbox 使用 `checked` 和 `onChange`，不是 `value`
+- 多选 select 使用数组表示选中值
+- 任何输入都要避免从受控切换为非受控，或反过来
+
+<Callout title="表单排错顺序">
+先看 `value` 或 `checked` 是否有值，再看是否提供对应的 change handler，最后检查更新函数有没有基于旧 state 正确合并字段。
+</Callout>
+

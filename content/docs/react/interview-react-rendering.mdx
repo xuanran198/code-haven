@@ -1,0 +1,34 @@
+**渲染题用“触发、render、协调、commit、effect”这条链回答，避免把组件执行和 DOM 更新混为一谈。**
+
+<Question id="q-render-dom" related="react/render-and-commit" title="组件重新渲染会不会导致整棵 DOM 重建？" hot>
+不会。组件函数重新执行属于 render，React 会通过 type、key 和 props 协调前后树，commit 阶段只提交必要的插入、删除、属性和文本变化。
+</Question>
+
+<Question id="q-batching" related="react/update-queue-batching" title="React 的批量更新是什么？" hot>
+React 会在一轮事件或异步回调中收集多个 update，再统一计算下一棵树，减少重复 render 和 commit。批量更新不等于简单合并赋值，函数式 update 仍会按队列顺序执行。
+</Question>
+
+<Question id="q-key-state" related="react/conditional-rendering" title="key 为什么会影响 state 是否重置？" hot>
+key 参与判断前后子节点身份。type 和 key 相同，React 可以复用 Fiber 和 state。key 改变后被视为新身份，旧子树卸载，新子树重新初始化。
+</Question>
+
+<Question id="q-strict-mode" related="react/strict-mode" title="Strict Mode 为什么会让 effect 执行两次？" hot>
+开发环境会额外执行 setup、cleanup、setup，用来检查副作用是否有对称清理。它不是生产执行次数的承诺，也不应该通过全局变量掩盖问题。
+</Question>
+
+<Question id="q-suspense" related="react/suspense-and-transitions" title="Suspense 解决什么问题？">
+Suspense 提供加载边界。当子树暂时无法完成时显示 fallback，内容准备好后重试并恢复主内容。它控制 UI 等待边界，不等同于请求库或缓存库。
+</Question>
+
+<Question id="q-transition" related="react/use-transition-deferred" title="Transition 和普通 state 更新的区别？">
+Transition 把一组更新标记为非紧急，让输入和点击反馈优先完成。它不会让计算本身变快，也不能用来控制必须立即更新的文本输入 value。
+</Question>
+
+<Question id="q-hydration" related="react/hydration" title="Hydration 不一致通常由什么引起？">
+服务端和客户端首个 render 输入不同，例如时间、随机数、locale、浏览器 API、数据快照或非法 HTML。先保证首屏输出稳定，再在客户端 effect 中读取动态环境。
+</Question>
+
+<Question id="q-portal-event" related="react/portals" title="Portal 中的事件会沿哪棵树传播？">
+Portal 改变 DOM 容器，但子节点仍属于原来的 React 树。Context 和 React 事件沿 Fiber 父级传播，不应只根据 DOM parentNode 判断。
+</Question>
+

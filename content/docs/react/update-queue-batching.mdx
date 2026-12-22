@@ -1,0 +1,43 @@
+**state setter 创建 update，update 进入 Hook 或 class 的队列，React 在下一轮 render 中按顺序消费，并通过批量更新减少重复工作。**
+
+## 队列不是立即赋值
+
+```tsx
+setCount(1)
+console.log(count) // 仍然是当前 render 的快照
+```
+
+调用 setter 后，当前函数里的变量不会改变。React 会把更新记录下来，再安排 root 处理工作。
+
+## 函数式更新的队列语义
+
+```tsx
+setCount((value) => value + 1)
+setCount((value) => value + 1)
+```
+
+队列会把第一个 action 的结果交给第二个 action。直接传 `count + 1` 时，两个更新都捕获了同一个旧快照。
+
+## 批量更新
+
+同一轮事件、Promise 回调或定时器中的更新通常会合并到一次 render。批量不是简单地把 setter 合并成一个，而是让 React 收集更新后统一计算下一棵树。
+
+## 优先级与跳过
+
+更新带有 lane。当前 render 只处理选中的 lanes，其他更新会留在队列里。之后的 render 继续处理它们，必要时重放函数式 action。
+
+## `flushSync` 的代价
+
+同步刷新会让 React 立即处理工作，可能触发额外 render、阻塞输入和强制布局。只有第三方 DOM API 或测量协议要求同一回调中看到最新 DOM 时才使用。
+
+## 排错思路
+
+1. 当前日志是在 setter 前、事件结束后还是下一次 render 中打印
+2. 连续更新是否需要函数式 action
+3. 是否有 effect 根据 state 再写回 state，形成循环
+4. 是否因为不同 lane 导致更新在不同轮次完成
+
+<Callout title="核心结论">
+把 state 看成“下一次 render 的输入”，把 setter 看成“向更新队列提交 action”。这比把 setter 理解成普通赋值更接近 React 的真实运行方式。
+</Callout>
+

@@ -1,0 +1,56 @@
+**错误边界把渲染错误限制在一块子树内，并提供可恢复的降级 UI。它不能捕获所有异步和事件错误。**
+
+## 类组件错误边界
+
+```tsx
+class ErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  { error: Error | null }
+> {
+  state = { error: null as Error | null }
+
+  static getDerivedStateFromError(error: Error) {
+    return { error }
+  }
+
+  componentDidCatch(error: Error, info: React.ErrorInfo) {
+    reportError(error, info.componentStack)
+  }
+
+  render() {
+    if (this.state.error) return <Fallback onRetry={() => this.setState({ error: null })} />
+    return this.props.children
+  }
+}
+```
+
+## 能捕获什么
+
+- 子树 render 阶段抛出的错误
+- 生命周期函数中的错误
+- 子树构造和提交过程中被边界接住的错误
+
+## 不能直接捕获什么
+
+- 事件处理器里的错误
+- 异步回调和 Promise rejection
+- 服务端渲染阶段的错误
+- 错误边界自身 render 中的错误
+
+事件和异步逻辑需要显式 `try/catch`、错误状态或错误上报协议。
+
+## 边界应该放在哪
+
+按用户可理解的恢复单元放置，例如页面、侧栏、图表或单个卡片。边界过高会让小错误变成整页白屏，过低会造成重复配置和复杂恢复。
+
+## 恢复策略
+
+- 显示明确的 fallback 和重试按钮
+- 记录错误、组件栈和用户操作上下文
+- 重试时重置出错子树的 state 或 key
+- 避免在 fallback 中再次触发同一个错误
+
+<Callout title="和 Suspense 的区别">
+Suspense 处理“内容还没准备好”，错误边界处理“内容执行失败”。真实页面通常需要两种边界同时设计。
+</Callout>
+

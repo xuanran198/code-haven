@@ -1,0 +1,49 @@
+**组件架构的目标是让数据流、状态拥有者和复用边界一眼可见。模式是解决重复问题的工具，不是必须套用的模板。**
+
+## 容器与展示
+
+容器负责请求、状态和事件，展示组件负责 props 到 UI 的映射。现代函数组件不一定要物理分文件，但职责仍然值得分开。
+
+## Compound Components
+
+```tsx
+<Select value={value} onValueChange={setValue}>
+  <Select.Trigger />
+  <Select.Content>
+    <Select.Option value="a">A</Select.Option>
+  </Select.Content>
+</Select>
+```
+
+父组件通过 Context 共享选择状态，子组件提供可组合结构。重点是协议清晰、错误用法可诊断。
+
+## Reducer + Context
+
+复杂局部领域可以把 reducer 和 Context 组合：
+
+```tsx
+const StateContext = createContext<State | null>(null)
+const DispatchContext = createContext<Dispatch<Action> | null>(null)
+```
+
+拆成读状态和发事件两个 Context，可以减少只 dispatch 的组件因状态变化而重新计算。
+
+## 依赖注入
+
+把请求器、时间源和 feature 配置作为 props 或 Context 传入，测试时可以替换实现。不要在每个组件里直接 import 单例并隐藏依赖。
+
+## Feature 边界
+
+按业务能力组织组件、state、请求和测试，比按 `components/`、`hooks/`、`utils/` 全局分散更容易维护。跨 feature 共享的东西要有明确稳定的 API。
+
+## 常见过度设计
+
+- 所有组件都包一层高阶组件
+- 为了复用一行 JSX 建立复杂 render prop
+- 把所有状态塞进全局 Context
+- 用抽象层隐藏简单的 props 传递
+
+<Callout title="重构信号">
+当一个组件同时拥有请求、缓存、表单、布局和错误恢复时，先按数据流拆分职责，再决定是否需要复合组件或自定义 Hook。
+</Callout>
+

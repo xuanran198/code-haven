@@ -1,0 +1,26 @@
+**性能题先找瓶颈，再选手段。回答要区分 render 次数、commit 耗时、浏览器布局、网络和内存。**
+
+<Question id="q-profiler" related="react/performance-debugging" title="React 性能问题怎么定位？" hot>
+用 Profiler 观察交互对应的 commit、组件耗时和重新渲染原因，再检查状态范围、props 引用、列表规模和昂贵计算。不要只看组件函数执行次数。
+</Question>
+
+<Question id="q-memo-tradeoff" related="react/memoization-strategy" title="为什么不能给所有组件都加 memo？">
+memo 需要比较 props，也增加代码和依赖复杂度。父组件传入的新对象、新函数或 context 变化仍可能让它失效。只有在重复工作昂贵且比较成本值得时使用。
+</Question>
+
+<Question id="q-list-performance" related="react/performance-debugging" title="超长列表怎么优化？" hot>
+先分页或虚拟化，减少同时存在的 DOM 和 Fiber 数量，再保证稳定 key、避免每行重复计算，最后用 memo 和稳定 props 缩小重复工作。
+</Question>
+
+<Question id="q-state-location" related="react/state-structure" title="为什么状态下沉可以提升性能？">
+状态更新会让拥有它的组件重新计算，并可能影响子树。把只服务于局部区域的 state 放到更小组件，可以减少无关兄弟和页面区域的 render 范围。
+</Question>
+
+<Question id="q-context-performance" related="react/state-management" title="Context 的性能问题从哪里来？">
+Provider value 变化会通知读取者。若 value 每次都是新对象，或把高频字段和低频配置放在一个 Context 中，会扩大更新范围。拆分 Provider、稳定 value 或使用 selector 可以改善。
+</Question>
+
+<Question id="q-server-client" related="react/server-components" title="Server Components 为什么能减少客户端 JS？">
+服务端组件代码在服务器执行，浏览器接收结果和客户端组件边界。数据获取、格式化和静态布局可以留在服务端，但交互 state、事件和浏览器 API 仍需要客户端组件。
+</Question>
+

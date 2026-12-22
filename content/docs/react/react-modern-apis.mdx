@@ -1,0 +1,66 @@
+**现代 React API 可以按“异步 action、乐观 UI、资源读取、外部表单和平台过渡”来理解。先看它们解决的问题，再确认宿主环境和版本是否支持。**
+
+## `use`
+
+`use` 可以读取 Promise 或 Context 的值：
+
+```tsx
+function UserName({ userPromise }: { userPromise: Promise<User> }) {
+  const user = use(userPromise)
+  return <span>{user.name}</span>
+}
+```
+
+Promise 尚未完成时，配合 Suspense 显示 fallback，失败时交给错误边界。`use` 的调用规则和普通 Hook 有差异，仍然要遵循当前 React 版本的文档与宿主约定。
+
+## `useActionState`
+
+它把 action 的结果、提交状态和状态更新放到一个协议里：
+
+```tsx
+const [message, submit, isPending] = useActionState(saveProfile, null)
+```
+
+适合表单提交、异步 action 和服务端支持的 action 流程。action 需要处理前一次状态、提交输入和错误结果，UI 根据 `isPending` 给出反馈。
+
+## `useOptimistic`
+
+```tsx
+const [optimisticItems, addOptimistic] = useOptimistic(
+  items,
+  (current, item: Item) => [...current, { ...item, pending: true }]
+)
+```
+
+用户操作后先显示预期结果，真实 action 完成后由外部数据刷新确认。失败时要回滚或展示错误，不能把乐观值当成已持久化事实。
+
+## `useFormStatus`
+
+这是 `react-dom` 提供的表单上下文 Hook。它可以让提交按钮读取父级 form 的 pending、data、method 和 action，而不需要把状态层层传递。
+
+## `useEffectEvent`
+
+它用于把 effect 中不需要触发重新订阅的事件逻辑提取出来，让逻辑读取最新值，同时不把所有值都变成 effect 的重建依赖。使用时要区分“反应式依赖”和“事件读取”，不能用它隐藏真正需要响应的依赖。
+
+## `useOptimistic`、Transition 和 Suspense
+
+这三者关注点不同：
+
+| API | 解决的问题 |
+| --- | --- |
+| `useOptimistic` | action 进行时先展示预期结果 |
+| `startTransition` | 让非紧急更新让位给输入和点击反馈 |
+| `Suspense` | 等待子树准备好时显示边界内容 |
+
+## `cache`、`cacheSignal` 和资源 API
+
+这些 API 与服务端渲染、资源缓存和取消信号有关，通常由宿主框架决定是否启用。不要把服务端缓存 API 当成浏览器端全局状态容器。
+
+## View Transition
+
+`ViewTransition` 和相关 API 用于描述跨状态更新的视觉过渡，具体支持依赖浏览器和 React 版本。它解决的是过渡呈现，不能替代正确的状态建模和性能优化。
+
+<Callout title="版本边界">
+React 19+ 的新 API 仍有稳定性和宿主依赖差异。先用本地安装版本导出的 API 验证，再看框架是否支持对应的 action、Server Components 或资源协议。
+</Callout>
+

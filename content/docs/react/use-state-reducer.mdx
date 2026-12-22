@@ -1,0 +1,64 @@
+**`useState` 适合局部、直接的状态，`useReducer` 适合状态之间有明确事件和转移规则的场景。**
+
+## `useState`
+
+```tsx
+const [count, setCount] = useState(0)
+
+setCount((current) => current + 1)
+```
+
+状态更新会进入队列，在下一次 render 中按顺序计算。更新依赖旧值时，优先使用函数式写法。
+
+复杂对象可以拆成多个独立 state，也可以用一个对象集中更新。集中更新时要保留未修改的字段：
+
+```tsx
+setForm((current) => ({ ...current, email }))
+```
+
+## 惰性初始化
+
+初始值计算成本较高时，传函数让它只在初始化时执行：
+
+```tsx
+const [items, setItems] = useState(() => readInitialItems())
+```
+
+## `useReducer`
+
+```tsx
+type State = { status: "idle" | "loading" | "success" | "error"; data: string[] }
+type Action =
+  | { type: "start" }
+  | { type: "success"; data: string[] }
+  | { type: "error" }
+
+function reducer(state: State, action: Action): State {
+  switch (action.type) {
+    case "start":
+      return { ...state, status: "loading" }
+    case "success":
+      return { status: "success", data: action.data }
+    case "error":
+      return { ...state, status: "error" }
+  }
+}
+
+const [state, dispatch] = useReducer(reducer, { status: "idle", data: [] })
+```
+
+reducer 是纯函数，`dispatch` 只描述事件。把状态转移集中后，异步流程、撤销重做和复杂表单更容易测试。
+
+## 怎么选
+
+| 情况 | 选择 |
+| --- | --- |
+| 一个值或几个互不相关的值 | `useState` |
+| 多个字段由同一事件一起改变 | `useReducer` |
+| 更新规则需要单独测试 | `useReducer` |
+| 只是想减少几行代码 | 不必强行使用 reducer |
+
+<Callout title="边界">
+`useReducer` 不会自动把状态变成全局状态。它仍然只属于当前组件，跨组件共享需要 Context、外部 store 或提升状态。
+</Callout>
+

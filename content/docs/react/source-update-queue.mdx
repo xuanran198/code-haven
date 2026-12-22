@@ -1,0 +1,46 @@
+**Update Queue 把“用户发起的动作”和“下一轮 state 结果”分开保存，支持函数式更新、优先级跳过和之后重放。**
+
+## 一个 update 记录什么
+
+概念上可以表示为：
+
+```ts
+type Update<S> = {
+  action: S | ((previous: S) => S)
+  lane: Lane
+  next: Update<S> | null
+}
+```
+
+真实结构会根据 Hook、class 或 root 更新有所不同，但都需要保存 action、优先级和队列关系。
+
+## 消费队列
+
+```text
+baseState
+  ↓ 应用可处理 update 1
+state 1
+  ↓ 应用可处理 update 2
+state 2
+  ↓ 跳过低优先级 update，保留到后续
+下一轮继续
+```
+
+函数式 action 接收当前计算结果，因此多个更新可以可靠串联。直接值 action 会覆盖此前结果。
+
+## base state 和 base queue
+
+当当前 render 不能处理所有 lane 时，React 需要保留一个起点和未完成更新。后续 render 会从这个 base 继续应用被延后的 action。
+
+## 为什么 update queue 不能简单清空
+
+render 可能被中断或丢弃。如果在计算过程中就把更新从共享队列删除，下一次 render 会丢失用户动作。提交成功后才可以安全地推进已消费状态。
+
+## Hook 和 class 的区别
+
+Hook state 通常挂在 Fiber 的 Hook 链表节点上，class state 还需要处理 partial state、回调和生命周期。它们共享“排队、按优先级消费、在 commit 后生效”的思想。
+
+<Callout title="面试回答">
+不要说 setState 直接修改 state。更准确的表述是它创建 update，放入对应队列，标记 root 的 lane，下一轮 render 消费队列并计算新 state。
+</Callout>
+

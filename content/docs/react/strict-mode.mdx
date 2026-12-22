@@ -1,0 +1,50 @@
+**Strict Mode 是开发期的行为检查器，通过额外调用和 effect 重放暴露不纯 render、缺失清理和过时 API。**
+
+## 常见开发行为
+
+- 组件函数可能被额外调用一次
+- effect 会经历一次额外的 setup → cleanup → setup
+- ref callback 可能被重新连接
+- 某些弃用 API 和不安全生命周期会被提示
+
+这些检查只服务于开发环境，不应把它当成生产执行次数的准确预测。
+
+## 为什么重复调用
+
+如果 render 修改了外部变量，重复调用会立刻暴露结果不一致：
+
+```tsx
+let total = 0
+
+function Price() {
+  total += 1 // render 中的外部修改，严格模式下很容易暴露
+  return <span>{total}</span>
+}
+```
+
+如果 effect 没有清理监听器或定时器，额外的 setup/cleanup 也会显示资源泄漏。
+
+## 正确写法
+
+```tsx
+useEffect(() => {
+  const connection = connect(roomId)
+  return () => connection.disconnect()
+}, [roomId])
+```
+
+setup 创建的每项资源都应该由 cleanup 对称地释放。
+
+## 如何处理“执行两次”
+
+不要用全局标志或 `if (ran)` 盖住问题。先确认：
+
+1. render 是否纯净
+2. effect 是否有完整清理
+3. 依赖是否描述了真实输入
+4. 外部 API 是否允许重复订阅和取消
+
+<Callout title="生产环境行为">
+开发检查不会让你在生产环境获得同样的额外调用，但它暴露的问题在并发、重新挂载、路由切换或错误恢复时仍可能出现。
+</Callout>
+

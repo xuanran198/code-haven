@@ -1,0 +1,38 @@
+**面试回答先讲数据流和更新阶段，再补 API 细节。**下面每题都可以先用一句话回答，再展开原因和边界。
+
+<Question id="q-ui-function" related="react/mental-model" title="React 为什么把 UI 看成 state 的函数？" hot>
+因为组件在给定 props、state 和 context 后返回一份 UI 描述。状态变化时，React 重新计算描述并比较前后结果，最后只提交需要改变的部分。这样组件逻辑和浏览器修改解耦，也为重试和并发调度留下空间。
+</Question>
+
+<Question id="q-props-state" related="react/props-state-events" title="Props 和 state 有什么区别？" hot>
+Props 是父组件传入的只读输入，state 是组件自己维护、跨 render 记住的值。子组件不能直接修改 props，需要通过回调把事件报告给拥有状态的组件。
+</Question>
+
+<Question id="q-key" related="react/lists-forms" title="为什么列表需要稳定的 key？" hot>
+Key 参与判断前后子节点是不是同一个身份。稳定 key 让 React 在插入、删除和排序后复用正确的 Fiber，因此子组件 state 能跟着业务实体保留。数组下标只在列表顺序永远不变时才勉强适用。
+</Question>
+
+<Question id="q-state-snapshot" related="react/props-state-events" title="为什么连续两次 setState 可能只加 1？" hot>
+同一次事件处理函数读取的是同一个 render 的 state 快照。`setCount(count + 1)` 两次都基于旧值计算。改成 `setCount((current) => current + 1)` 后，更新队列会按顺序消费前一个结果，因此可以加 2。
+</Question>
+
+<Question id="q-effect" related="react/use-effect" title="什么时候该用 useEffect？" hot>
+当组件需要和外部系统同步时使用，例如订阅、定时器、网络连接或 DOM API。纯计算放在 render，用户操作产生的直接结果放在事件处理函数。Effect 不是派生 state 的默认工具。
+</Question>
+
+<Question id="q-context" related="react/context-custom-hooks" title="Context 能不能替代状态管理库？">
+Context 只提供跨层传值的通道，不负责完整的更新模型、缓存或选择器。主题、语言、当前用户这类环境值适合 Context。高频变化、需要细粒度订阅或复杂异步缓存时，要评估外部 store 或专用数据层。
+</Question>
+
+<Question id="q-render-commit" related="react/render-and-commit" title="组件重新渲染是不是 DOM 全部重绘？" hot>
+不是。组件函数重新执行属于 render，React 会比较新旧 element 和 Fiber，commit 阶段只提交必要的插入、删除、属性或文本变化。render 次数和 DOM 变化量是两个不同指标。
+</Question>
+
+<Question id="q-memo" related="react/use-ref-memo" title="useMemo、useCallback 和 memo 应该什么时候用？">
+先用 Profiler 确认有重复且昂贵的工作，再用它们稳定计算结果、函数引用或组件 props。它们会增加依赖维护和比较成本，不能用来修复错误的数据流。
+</Question>
+
+<Question id="q-controlled" related="react/lists-forms" title="受控组件和非受控组件怎么选？">
+受控组件把当前值放在 React state 中，适合实时校验、联动和统一提交。非受控组件把值留在 DOM，用 ref 在需要时读取，适合简单表单或与原生控件集成。一个输入框不要在两种模式之间切换。
+</Question>
+

@@ -1,0 +1,60 @@
+**Context 解决“跨多层传递同一份值”，自定义 Hook 解决“复用状态逻辑”。它们分别处理数据通道和逻辑复用。**
+
+## Context 的最小用法
+
+```tsx
+type Theme = "light" | "dark"
+const ThemeContext = createContext<Theme>("light")
+
+function App() {
+  return (
+    <ThemeContext.Provider value="dark">
+      <Toolbar />
+    </ThemeContext.Provider>
+  )
+}
+
+function Button() {
+  const theme = useContext(ThemeContext)
+  return <button data-theme={theme}>保存</button>
+}
+```
+
+Context 适合主题、语言、当前用户、路由等稳定的环境值。Provider 的 `value` 变化时，读取该 Context 的组件会收到更新。
+
+## 自定义 Hook
+
+```tsx
+function useOnline() {
+  const [online, setOnline] = useState(true)
+
+  useEffect(() => {
+    const update = () => setOnline(navigator.onLine)
+    window.addEventListener("online", update)
+    window.addEventListener("offline", update)
+    update()
+    return () => {
+      window.removeEventListener("online", update)
+      window.removeEventListener("offline", update)
+    }
+  }, [])
+
+  return online
+}
+```
+
+自定义 Hook 只是以 `use` 开头的函数。每次调用都拥有自己的一份 state，但共享同一套逻辑。
+
+## 选择边界
+
+| 需求 | 适合的工具 |
+| --- | --- |
+| 只是不想逐层传一个稳定配置 | Context |
+| 多个组件重复同一套副作用逻辑 | 自定义 Hook |
+| 高频变化的大型共享状态 | 外部 store 或更细的订阅边界 |
+| 组件之间偶尔传值 | 普通 props |
+
+<Callout title="性能提示">
+Context 不是选择器。一个 Provider 的 value 变化可能让所有读取者重新计算。把 Context 拆成更小的值，或让 Provider 的 value 保持稳定。
+</Callout>
+

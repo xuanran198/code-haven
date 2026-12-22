@@ -1,0 +1,50 @@
+**列表中的 `key` 描述的是子组件身份，表单中的 value 描述的是数据来源。两者都在回答“谁拥有这个值”。**
+
+## 稳定的 Key
+
+```tsx
+items.map((item) => <TodoRow key={item.id} todo={item} />)
+```
+
+React 会用 `type + key` 把前后两次 render 中的子节点对应起来。`key` 稳定时，组件可以保留 state。把数组下标当 key，在插入、删除和排序后可能把旧 state 交给错误的行。
+
+不要使用每次 render 都变化的随机值：
+
+```tsx
+// 会让每一行都被当成新组件
+items.map((item) => <TodoRow key={Math.random()} todo={item} />)
+```
+
+## 受控表单
+
+```tsx
+function SearchBox() {
+  const [query, setQuery] = useState("")
+
+  return (
+    <label>
+      搜索
+      <input value={query} onChange={(event) => setQuery(event.target.value)} />
+    </label>
+  )
+}
+```
+
+受控输入的值来自 React state，变化通过 `onChange` 回到 state。校验、提交和显示错误都能围绕同一个数据源组织。
+
+## 不可控输入
+
+只需要在提交时读取一次时，可以用 `defaultValue` 配合 ref。不要同时设置 `value` 和 `defaultValue`，也不要让一个输入框在受控和非受控之间切换。
+
+## 列表与表单的检查顺序
+
+1. key 是否来自业务身份，而不是位置
+2. 输入值是否只有一个真实来源
+3. 是否把 `value` 写上了却忘记 `onChange`
+4. 是否把派生的过滤结果存进了 state
+5. 是否在列表项内部创建了不必要的新对象和函数
+
+<Callout title="记忆点">
+Key 解决“前后两棵树里的谁对应谁”，表单 state 解决“当前值由谁负责”。把这两个问题分开看，很多列表和表单 bug 会更容易定位。
+</Callout>
+

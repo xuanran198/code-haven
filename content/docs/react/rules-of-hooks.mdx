@@ -1,0 +1,57 @@
+**Hooks 规则是为了让 React 在每次 render 中按同一顺序找到同一份 Hook 状态。依赖数组规则则是为了让副作用描述完整。**
+
+## 只能在顶层调用
+
+```tsx
+function Form({ enabled }: { enabled: boolean }) {
+  const [value, setValue] = useState("")
+
+  // 错误：enabled 改变后，Hook 顺序会变化
+  // if (enabled) useEffect(() => {}, [])
+
+  useEffect(() => {
+    if (!enabled) return
+    // 在 effect 内判断
+  }, [enabled])
+
+  return <input value={value} onChange={(e) => setValue(e.target.value)} />
+}
+```
+
+不能在条件、循环、嵌套函数、事件处理器或 `try/catch` 中调用 Hook。自定义 Hook 也要遵守同样规则。
+
+## 依赖数组是闭包输入
+
+effect、memo 和 callback 都会捕获当前 render 的变量。依赖数组应该包含函数里读取的外部值：
+
+```tsx
+const save = useCallback(() => api.save(documentId, draft), [documentId, draft])
+```
+
+漏依赖会产生陈旧闭包。依赖不稳定会造成频繁重新执行，需要回到数据结构和函数创建位置解决。
+
+## 为什么不要随意禁用 ESLint
+
+Hook lint 规则无法理解所有业务语义，但它能提醒闭包输入缺失。先拆分 effect、移动函数或使用稳定引用，再考虑局部忽略，并记录原因。
+
+## 闭包陷阱
+
+```tsx
+useEffect(() => {
+  const timer = setInterval(() => {
+    setCount(count + 1)
+  }, 1000)
+  return () => clearInterval(timer)
+}, [count])
+```
+
+上面每次 count 变化都会重建定时器。若只需要基于前一个值递增，可以使用函数式更新并保持空依赖：
+
+```tsx
+setCount((current) => current + 1)
+```
+
+<Callout title="记忆点">
+Hook 的“顺序”保证找到正确的状态槽位，依赖数组的“完整”保证拿到正确的闭包输入。这是两条不同的规则。
+</Callout>
+

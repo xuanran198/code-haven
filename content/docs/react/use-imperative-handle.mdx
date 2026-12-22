@@ -1,0 +1,46 @@
+**`useImperativeHandle` 允许组件公开一组受控命令，例如聚焦或滚动。它适合少量必要的命令式能力，不适合暴露内部 state。**
+
+## 暴露有限接口
+
+```tsx
+type SearchInputHandle = { focus: () => void; select: () => void }
+
+const SearchInput = forwardRef<SearchInputHandle, { value: string }>(function SearchInput(
+  { value },
+  ref
+) {
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  useImperativeHandle(ref, () => ({
+    focus: () => inputRef.current?.focus(),
+    select: () => inputRef.current?.select(),
+  }), [])
+
+  return <input ref={inputRef} value={value} readOnly />
+})
+```
+
+调用者只看到 `focus` 和 `select`，不会依赖内部 DOM 结构。
+
+## 什么时候需要
+
+- 聚焦输入框
+- 滚动到特定位置
+- 控制媒体播放或暂停
+- 暴露动画开始和停止
+
+## 什么时候不需要
+
+- 读取或修改业务 state
+- 让父组件直接改子组件内部 DOM
+- 用命令代替清晰的 props 和事件
+- 解决本应通过数据流处理的显示问题
+
+## 依赖和引用稳定性
+
+handle 会在依赖变化时重新创建。调用者应把 ref 当作命令接口，不要假设它是一个永久不变的对象。
+
+<Callout title="React 版本提示">
+不同 React 版本对 ref 作为普通 prop 的支持方式会有差异。写共享组件时优先遵循项目当前版本的类型和 API 约定，核心原则仍然是只暴露最小命令接口。
+</Callout>
+

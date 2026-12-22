@@ -1,0 +1,44 @@
+**React 事件系统把浏览器事件转换成统一的 React 事件，并把监听管理集中到根容器附近。**
+
+## JSX 事件处理
+
+```tsx
+<button onClick={handleClick}>保存</button>
+<form onSubmit={handleSubmit}>...</form>
+```
+
+传入函数引用，不要在渲染时调用函数。需要参数时使用包装函数：
+
+```tsx
+<button onClick={() => remove(id)}>删除</button>
+```
+
+## 冒泡和捕获
+
+```tsx
+<div onClick={parentClick} onClickCapture={parentCapture}>
+  <button onClick={childClick}>按钮</button>
+</div>
+```
+
+捕获阶段从外到内，冒泡阶段从内到外。`event.stopPropagation()` 会阻止继续传播，但不等同于阻止浏览器默认行为，后者需要 `preventDefault()`。
+
+## React 事件和原生事件
+
+- React 事件对象提供统一 API
+- 事件监听的生命周期跟随 React 树
+- `addEventListener` 注册的是浏览器监听，不会自动被 React 清理
+- 原生事件和 React 事件混用时要确认触发顺序和传播路径
+
+## 事件优先级
+
+点击、输入等离散事件通常需要更快处理，连续移动、滚动等事件可以让调度器有更多机会合并工作。事件优先级会影响 update lane，不应该被业务代码当成稳定数值依赖。
+
+## 事件里如何更新状态
+
+事件处理函数使用当前 render 的快照。需要连续修改时使用函数式更新，涉及异步副作用时用取消标志或 AbortController 处理竞态。
+
+<Callout title="事件排错">
+先确认事件是否绑定到真实元素，再确认是否被 `stopPropagation`、disabled、默认行为或原生监听影响。最后才检查 state 更新和 render 结果。
+</Callout>
+

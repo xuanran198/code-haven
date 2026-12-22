@@ -1,0 +1,47 @@
+**输出题的关键不是猜结果，而是标出每行代码属于哪次 render、哪一轮 update 和哪个 effect 阶段。**
+
+<Question id="q-output-state" related="react/props-state-events" title="下面代码点击一次输出什么？" hot>
+
+```tsx
+const [count, setCount] = useState(0)
+function click() {
+  setCount(count + 1)
+  setCount(count + 1)
+}
+```
+
+通常最终是 `1`，因为两个 action 都捕获了当前 render 的 `count = 0`。如果写成两个函数式更新，最终是 `2`。
+</Question>
+
+<Question id="q-output-effect" related="react/use-effect" title="effect 清理函数什么时候执行？" hot>
+依赖变化时，新 effect 创建前执行旧 effect 的 cleanup。组件卸载时执行最后一次 cleanup。开发 Strict Mode 可能额外经历一次 setup → cleanup → setup。
+</Question>
+
+<Question id="q-output-key" related="react/lists-forms" title="列表改成 key={index} 可能出现什么？">
+在头部插入、删除或排序后，位置仍然相同的 Fiber 可能被错误复用，输入框和局部 state 会跟着位置移动，而不是跟着业务实体移动。
+</Question>
+
+<Question id="q-output-object" related="react/purity-immutability" title="直接修改对象后 setState 可能有什么问题？">
+
+```tsx
+user.name = "Grace"
+setUser(user)
+```
+
+传入同一个引用会让引用比较无法识别清晰变化，也破坏前后快照。应创建新对象：`setUser((current) => ({ ...current, name: "Grace" }))`。
+</Question>
+
+<Question id="q-output-effect-loop" related="react/debugging" title="为什么下面的 effect 可能无限执行？">
+
+```tsx
+const options = { page, size }
+useEffect(() => load(options), [options])
+```
+
+每次 render 都创建新对象，`options` 引用始终变化。可以把原始字段写进依赖，或让 options 在正确边界稳定，并处理请求取消。
+</Question>
+
+<Question id="q-output-context" related="react/context-custom-hooks" title="Provider value 为什么会导致消费者频繁更新？">
+如果写成 `value={{ user, login }}`，Provider 每次 render 都生成新对象。即使字段相同，消费者也会观察到引用变化。可以稳定 value，拆 Context，或缩小读取范围。
+</Question>
+

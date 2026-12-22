@@ -1,0 +1,61 @@
+**好的状态设计先减少 state 数量，再选择更新方式。能从现有 props 和 state 计算出来的值，不要重复存储。**
+
+## 最小状态原则
+
+下面的 UI 可以由 `items` 和 `query` 计算得到：
+
+```tsx
+const [items, setItems] = useState<Item[]>([])
+const [query, setQuery] = useState("")
+
+const visibleItems = items.filter((item) => item.name.includes(query))
+```
+
+不要再维护 `visibleItems`，否则需要 effect 同步两个来源，容易出现一帧旧数据或更新遗漏。
+
+## 状态拆分
+
+把变化频率不同、更新逻辑不同或生命周期不同的值拆开：
+
+```tsx
+const [query, setQuery] = useState("")
+const [selectedId, setSelectedId] = useState<string | null>(null)
+const [isOpen, setIsOpen] = useState(false)
+```
+
+只有当字段必须一起变化、一起校验或共享同一 reducer 时，才放在同一个对象里。
+
+## 状态归一化
+
+复杂数据中避免同时保存对象和对象 id：
+
+```tsx
+const [byId, setById] = useState<Record<string, User>>({})
+const [ids, setIds] = useState<string[]>([])
+const selected = selectedId ? byId[selectedId] : undefined
+```
+
+归一化可以避免同一个实体在多个数组里重复，更新也更容易定位。
+
+## 状态机思维
+
+异步请求不应该用多个互相矛盾的布尔值：
+
+```tsx
+type Status = "idle" | "pending" | "success" | "error"
+type State = { status: Status; data: Data | null; error: Error | null }
+```
+
+一个 `status` 可以表达互斥状态，reducer 能限制非法转移。
+
+## 重置和初始化
+
+- prop 变化时是否要保留现有 state，要先定义产品语义
+- 需要完全重置子树时，使用稳定且有意义的新 key
+- 昂贵的初始计算使用惰性初始化函数
+- 不要用 effect 监听每个 prop 再重置一堆 state，优先调整组件身份或数据来源
+
+<Callout title="状态建模检查表">
+问自己四遍：这个值能否计算出来、是否有两个来源、是否能处于矛盾组合、它应该由哪个组件拥有。回答清楚后再写 Hook。
+</Callout>
+

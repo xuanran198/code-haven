@@ -197,19 +197,392 @@ export const techs: Tech[] = [
   {
     slug: "react",
     title: "React",
-    description: "组件、Hooks、状态管理和性能优化。",
+    description: "用一条短路径掌握 React：从 UI 心智模型、Hooks 和状态流，到 Fiber、调度、Reconciliation 与 Commit 源码。",
     category: "frontend",
     badge: "Re",
     color: "bg-sky-500 text-white",
     sections: [
       {
-        title: "Hooks",
+        title: "学习路线",
         level: "basic",
         items: [
+          {
+            slug: "learning-path",
+            title: "React 学习路线",
+            description: "用一次更新串起组件、状态、渲染、协调和提交，给出适合快速入门与源码进阶的阅读顺序。",
+          },
+          {
+            slug: "react-map",
+            title: "React 知识地图与速查表",
+            description: "把 React API、运行时、React DOM、工程实践和源码模块放到一张地图里，按问题快速定位。",
+          },
+        ],
+      },
+      {
+        title: "核心基础",
+        level: "basic",
+        items: [
+          {
+            slug: "mental-model",
+            title: "React 的心智模型",
+            description: "UI 是 state 的函数，组件、元素、渲染和提交各自做什么。",
+          },
+          {
+            slug: "jsx-and-components",
+            title: "JSX 与组件",
+            description: "JSX、函数组件、props、组合和组件边界，写出可复用的 UI。",
+          },
+          {
+            slug: "props-state-events",
+            title: "Props、State 和事件",
+            description: "单向数据流、state 快照、事件处理和批量更新。",
+          },
+          {
+            slug: "lists-forms",
+            title: "列表、Key 和表单",
+            description: "列表渲染的身份问题、稳定 key，以及受控表单的最小模式。",
+          },
+          {
+            slug: "composition-and-reuse",
+            title: "组合、插槽与复用边界",
+            description: "children、render prop、组合组件和高阶组件，理解复用逻辑的不同层次。",
+          },
+          {
+            slug: "purity-immutability",
+            title: "纯函数、不可变数据与状态更新",
+            description: "为什么 React 要求 render 纯净，如何安全更新对象、数组和嵌套状态。",
+          },
+          {
+            slug: "conditional-rendering",
+            title: "条件渲染与组件身份",
+            description: "条件、短路、空值、位置和 key 如何共同决定组件是否保留状态。",
+          },
+          {
+            slug: "forms-patterns",
+            title: "表单模式与校验",
+            description: "受控、非受控、字段状态、提交、校验、文件和动态字段的完整模式。",
+          },
+        ],
+      },
+      {
+        title: "Hooks 与状态",
+        level: "basic",
+        items: [
+          {
+            slug: "use-state-reducer",
+            title: "useState 和 useReducer",
+            description: "状态更新队列、函数式更新、惰性初始化和 reducer 的取舍。",
+          },
           {
             slug: "use-effect",
             title: "useEffect",
             description: "副作用、依赖数组、清理函数和常见问题。",
+          },
+          {
+            slug: "use-ref-memo",
+            title: "useRef、useMemo 和 useCallback",
+            description: "保存可变值、缓存计算结果和稳定函数引用，理解何时值得优化。",
+          },
+          {
+            slug: "context-custom-hooks",
+            title: "Context 与自定义 Hook",
+            description: "共享状态、订阅边界和自定义 Hook 的组合方式。",
+          },
+          {
+            slug: "state-structure",
+            title: "状态结构与派生数据",
+            description: "选择最小状态、避免重复存储、处理对象数组和复杂状态的建模方法。",
+          },
+          {
+            slug: "sharing-state",
+            title: "状态提升、状态同步与重置",
+            description: "多个组件共享状态、同步更新、重置状态和保留状态的设计方法。",
+          },
+          {
+            slug: "rules-of-hooks",
+            title: "Hooks 规则与闭包陷阱",
+            description: "调用顺序、依赖数组、陈旧闭包、稳定引用和 ESLint 规则背后的原因。",
+          },
+          {
+            slug: "use-layout-effect",
+            title: "useLayoutEffect 与布局同步",
+            description: "DOM 更新后的同步读取、测量、修正和与 useEffect 的时机差异。",
+          },
+          {
+            slug: "use-id",
+            title: "useId 与可访问性标识",
+            description: "生成稳定关联 id，处理 label、输入框和服务端渲染中的一致性。",
+          },
+          {
+            slug: "use-imperative-handle",
+            title: "useImperativeHandle 与命令式接口",
+            description: "暴露聚焦、滚动和媒体控制等有限命令式能力，保持组件边界清晰。",
+          },
+          {
+            slug: "use-sync-external-store",
+            title: "useSyncExternalStore 与外部状态",
+            description: "安全订阅浏览器 API、缓存和外部 store，理解快照与并发渲染的一致性。",
+          },
+          {
+            slug: "use-transition-deferred",
+            title: "useTransition 与 useDeferredValue",
+            description: "把更新分成紧急和非紧急两类，保持输入响应并延后昂贵计算。",
+          },
+        ],
+      },
+      {
+        title: "渲染与实践",
+        level: "advanced",
+        items: [
+          {
+            slug: "render-and-commit",
+            title: "渲染、提交和批量更新",
+            description: "一次更新如何经过 trigger、render、commit，以及为什么 render 必须保持纯净。",
+          },
+          {
+            slug: "suspense-and-transitions",
+            title: "Transition、Suspense 和异步 UI",
+            description: "区分紧急更新与非紧急更新，让异步内容有可控的加载体验。",
+          },
+          {
+            slug: "performance-debugging",
+            title: "性能优化和调试",
+            description: "用 Profiler 定位瓶颈，合理使用 memo、缓存和列表虚拟化。",
+          },
+          {
+            slug: "react-dom-api",
+            title: "React DOM API：createRoot、Portal 与 flushSync",
+            description: "根节点、Portal、hydrateRoot、flushSync 和客户端入口的使用边界。",
+          },
+          {
+            slug: "update-queue-batching",
+            title: "更新队列、批量更新与 flushSync",
+            description: "setState 如何排队、合并和按优先级处理，以及何时需要同步刷新。",
+          },
+          {
+            slug: "strict-mode",
+            title: "Strict Mode 与开发期检查",
+            description: "双重调用、effect 重放、弃用 API 检查和为什么开发环境行为不同。",
+          },
+          {
+            slug: "events",
+            title: "React 事件系统",
+            description: "事件委托、合成事件、冒泡捕获、事件优先级和与原生事件的边界。",
+          },
+          {
+            slug: "portals",
+            title: "Portal 与跨 DOM 容器渲染",
+            description: "弹窗、浮层和焦点管理，理解 Portal 的 DOM 位置与 React 树位置。",
+          },
+          {
+            slug: "error-boundaries",
+            title: "错误边界与故障隔离",
+            description: "捕获渲染错误、展示降级 UI、记录错误和处理事件与异步错误的边界。",
+          },
+          {
+            slug: "hydration",
+            title: "SSR、Hydration 与一致性",
+            description: "服务端 HTML 如何接管为可交互 UI，常见不一致来源和排查顺序。",
+          },
+          {
+            slug: "server-components",
+            title: "React Server Components 基础",
+            description: "服务端组件、客户端组件、模块边界、序列化和数据流的基本模型。",
+          },
+          {
+            slug: "react-compiler",
+            title: "React Compiler 与自动优化",
+            description: "编译器如何识别纯组件和稳定值，手写 memo 与编译优化的关系。",
+          },
+        ],
+      },
+      {
+        title: "现代 API 与兼容能力",
+        level: "advanced",
+        items: [
+          {
+            slug: "react-modern-apis",
+            title: "React 19+ 现代 API 速查",
+            description: "use、useActionState、useOptimistic、useFormStatus、useEffectEvent、cache 和 ViewTransition 的定位与边界。",
+          },
+          {
+            slug: "class-components",
+            title: "Class Component 与生命周期",
+            description: "类组件、setState、生命周期、PureComponent、错误边界和现代项目中的兼容边界。",
+          },
+        ],
+      },
+      {
+        title: "工程实践",
+        level: "advanced",
+        items: [
+          {
+            slug: "memoization-strategy",
+            title: "memo、useMemo 与 useCallback 的策略",
+            description: "从数据流和测量结果出发，决定是否缓存、缓存什么以及如何避免过度优化。",
+          },
+          {
+            slug: "testing",
+            title: "React 测试方法",
+            description: "组件测试、用户行为、异步状态、Mock、快照和可维护测试边界。",
+          },
+          {
+            slug: "accessibility",
+            title: "React 可访问性",
+            description: "语义 HTML、键盘操作、焦点、表单标签、ARIA 和动态内容公告。",
+          },
+          {
+            slug: "architecture-patterns",
+            title: "React 组件架构模式",
+            description: "容器与展示、复合组件、状态 reducer、依赖注入和 feature 边界。",
+          },
+          {
+            slug: "state-management",
+            title: "状态管理选型",
+            description: "局部 state、Context、外部 store、服务端缓存和 URL 状态的边界。",
+          },
+          {
+            slug: "debugging",
+            title: "React 调试排错清单",
+            description: "白屏、无限渲染、状态丢失、effect 重复、hydration 错误和性能问题的排查路径。",
+          },
+        ],
+      },
+      {
+        title: "源码原理",
+        kind: "source",
+        level: "advanced",
+        items: [
+          {
+            slug: "source-architecture",
+            title: "React 源码总览：从入口到 commit",
+            description: "从 react、react-dom 到 reconciler 和 scheduler，建立源码阅读地图。",
+          },
+          {
+            slug: "source-fiber",
+            title: "Fiber 树和双缓冲",
+            description: "Fiber 节点保存什么，current 与 workInProgress 如何支持可中断渲染。",
+          },
+          {
+            slug: "source-reconciliation",
+            title: "Reconciliation：Diff、Key 与复用",
+            description: "React 如何比较新旧子树，为什么 key 决定组件身份和状态是否保留。",
+          },
+          {
+            slug: "source-hooks",
+            title: "Hooks 的实现：链表、Dispatcher 与更新队列",
+            description: "Hooks 为什么不能写在条件分支里，以及一次 setState 如何进入下一次 render。",
+          },
+          {
+            slug: "source-scheduler-lanes",
+            title: "Scheduler 与 Lanes：更新如何被调度",
+            description: "协作式调度、优先级 lane 和可中断 render 的关系。",
+          },
+          {
+            slug: "source-commit",
+            title: "Commit 阶段：DOM 变更与 Effects",
+            description: "Fiber 标记如何转成宿主变更，ref、layout effect 和 passive effect 何时执行。",
+          },
+          {
+            slug: "source-create-element",
+            title: "JSX、createElement 与 element 对象",
+            description: "JSX 转换、element 的 type、props、key、ref 和开发期冻结。",
+          },
+          {
+            slug: "source-work-loop",
+            title: "Work Loop：beginWork、completeWork 与遍历",
+            description: "Fiber 工作单元如何进入、完成和切换，递归模型如何变成可暂停循环。",
+          },
+          {
+            slug: "source-update-queue",
+            title: "Update Queue：状态更新如何排队",
+            description: "update、共享队列、base state、函数式 action 和不同优先级的跳过与重放。",
+          },
+          {
+            slug: "source-context",
+            title: "Context 源码：Provider、读取与传播",
+            description: "Context value 如何保存，消费者如何建立依赖，Provider 变化如何传播到子树。",
+          },
+          {
+            slug: "source-events",
+            title: "事件系统源码：委托、插件与优先级",
+            description: "根容器监听、事件提取、合成事件对象、传播路径和事件优先级。",
+          },
+          {
+            slug: "source-effects",
+            title: "Effects 源码：依赖比较与执行队列",
+            description: "Hook effect 如何记录、比较依赖、标记 Fiber，并在提交后执行清理和创建。",
+          },
+          {
+            slug: "source-suspense",
+            title: "Suspense 源码：挂起、重试与边界",
+            description: "Thenable、Suspense 边界、fallback、ping 和挂起子树的恢复路径。",
+          },
+          {
+            slug: "source-error-boundary",
+            title: "错误边界源码：捕获、卸载与恢复",
+            description: "渲染错误如何沿 Fiber 向上寻找边界，如何生成捕获更新并显示降级 UI。",
+          },
+          {
+            slug: "source-dom-host-config",
+            title: "React DOM Host Config：Fiber 如何连接浏览器",
+            description: "宿主配置、实例创建、属性更新、文本节点、事件和 commit 的 DOM 适配层。",
+          },
+          {
+            slug: "source-hydration",
+            title: "Hydration 源码：服务端树如何接管",
+            description: "服务端 DOM 与 Fiber 对齐、可恢复错误、插入缺失节点和事件接管。",
+          },
+          {
+            slug: "source-server-components",
+            title: "Server Components 源码：Flight 与模块引用",
+            description: "服务端输出、客户端模块引用、序列化协议和客户端恢复组件树的基本链路。",
+          },
+          {
+            slug: "source-mini-react",
+            title: "手写 Mini React：从 element 到 Hooks",
+            description: "分阶段实现 createElement、Fiber、协调、commit、useState 和调度器。",
+          },
+        ],
+      },
+      {
+        title: "面试速查",
+        kind: "interview",
+        items: [
+          {
+            slug: "interview-react-core",
+            title: "React 核心面试题",
+            description: "组件、状态、Hooks、key、受控组件和性能优化的高频问法。",
+          },
+          {
+            slug: "interview-react-source",
+            title: "React 源码与性能面试题",
+            description: "Fiber、Reconciliation、Lanes、Commit 和渲染性能的高频问法。",
+          },
+          {
+            slug: "interview-react-hooks",
+            title: "React Hooks 面试题",
+            description: "Hooks 规则、闭包、依赖、useMemo、useEffect、Context 和外部 store。",
+          },
+          {
+            slug: "interview-react-rendering",
+            title: "React 渲染与并发面试题",
+            description: "render、commit、batching、key、Strict Mode、Suspense、Transition 和 Hydration。",
+          },
+          {
+            slug: "interview-react-performance",
+            title: "React 性能面试题",
+            description: "重复渲染、memo、Profiler、列表优化、状态切分和性能定位。",
+          },
+          {
+            slug: "interview-react-coding",
+            title: "React 手写与场景题",
+            description: "手写 Hooks、受控组件、发布订阅、状态容器、异步请求和组件设计。",
+          },
+          {
+            slug: "interview-react-output",
+            title: "React 看代码说输出",
+            description: "state 快照、批量更新、effect 顺序、闭包和 key 导致的状态变化题。",
           },
         ],
       },

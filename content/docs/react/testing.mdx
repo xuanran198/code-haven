@@ -1,0 +1,41 @@
+**React 测试应该验证用户能看到和完成的行为，而不是组件内部调用了多少次 Hook。**
+
+## 测试层次
+
+| 层次 | 验证内容 | 适合发现 |
+| --- | --- | --- |
+| 纯函数测试 | reducer、格式化、校验 | 边界和状态转移错误 |
+| 组件测试 | 交互、可见文本、表单和异步状态 | 组件行为回归 |
+| 集成测试 | 多组件和真实路由数据流 | 组合问题 |
+| 端到端测试 | 浏览器中的完整用户流程 | 环境、网络和关键路径问题 |
+
+## 从用户行为开始
+
+```tsx
+render(<LoginForm />)
+await user.type(screen.getByLabelText("邮箱"), "ada@example.com")
+await user.click(screen.getByRole("button", { name: "登录" }))
+expect(await screen.findByText("欢迎回来")).toBeVisible()
+```
+
+优先使用 role、label 和可见文本查询。不要把 class、内部 state 或组件私有函数作为测试 API。
+
+## 异步测试
+
+- 等待用户能观察到的结果，而不是等待任意时间
+- 使用 `findBy...` 或显式等待条件
+- 测试 loading、success、error 和取消路径
+- 清理 mock、计时器、订阅和网络请求
+
+## Mock 边界
+
+Mock 外部网络、时间和随机数，但保留组件内部的数据流。Mock 太多会让测试只验证 mock 的行为，无法发现真实组合问题。
+
+## 快照测试
+
+小而稳定的结构适合快照。大块页面快照噪声高，改动时很难判断差异是否影响用户。
+
+<Callout title="测试目标">
+测试应该保护组件的公开行为。实现可以从 `useState` 改成 reducer、从一个 DOM 结构改成另一个 DOM 结构，只要用户行为和可访问输出仍然正确，测试就不应阻止重构。
+</Callout>
+

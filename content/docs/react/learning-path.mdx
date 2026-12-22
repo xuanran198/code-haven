@@ -1,0 +1,45 @@
+**React 的主线只有一条：状态改变，React 重新计算 UI，再把差异提交给宿主环境。**先沿这条主线学习，再进入 Hooks 和源码，记忆点会互相连接。
+
+## 三段式学习法
+
+| 阶段 | 目标 | 推荐文章 |
+| --- | --- | --- |
+| 速学 | 30 分钟内能写出可维护的组件 | [心智模型](/docs/react/mental-model)、[JSX 与组件](/docs/react/jsx-and-components)、[Props、State 和事件](/docs/react/props-state-events)、[列表、Key 和表单](/docs/react/lists-forms) |
+| 应用 | 能处理真实项目里的状态和异步 UI | [useState 和 useReducer](/docs/react/use-state-reducer)、[useEffect](/docs/react/use-effect)、[Context 与自定义 Hook](/docs/react/context-custom-hooks)、[渲染、提交和批量更新](/docs/react/render-and-commit) |
+| 原理 | 能从源码解释一次更新 | [源码总览](/docs/react/source-architecture)、[Fiber 树](/docs/react/source-fiber)、[Reconciliation](/docs/react/source-reconciliation)、[Hooks 实现](/docs/react/source-hooks)、[调度与 Lanes](/docs/react/source-scheduler-lanes)、[Commit 阶段](/docs/react/source-commit) |
+
+## 读每篇文章时只回答四个问题
+
+1. 这个 API 或阶段解决什么问题？
+2. 数据从哪里来，又沿哪条路径流动？
+3. 哪些值决定组件身份和更新时机？
+4. 出错时先检查哪个边界？
+
+## 一次更新的总图
+
+```text
+用户操作
+  ↓
+setState / dispatch
+  ↓
+创建更新并放入队列
+  ↓
+render：遍历 Fiber，计算下一棵树
+  ↓
+reconciliation：比较新旧子节点并打标记
+  ↓
+commit：修改 DOM，执行 ref 和 effects
+```
+
+<Callout title="源码阅读建议">
+先用一个计数器和一个列表观察行为，再把现象对应到 Fiber、更新队列和 Commit。不要一开始就从几万行源码顺读。
+</Callout>
+
+## 完成标准
+
+- [ ] 能解释为什么组件函数会再次执行，但 DOM 不一定全部重建
+- [ ] 能说明 `key` 为什么影响状态保留
+- [ ] 能区分 render 阶段和 commit 阶段
+- [ ] 能说出 `useEffect`、`useLayoutEffect` 和事件处理的执行边界
+- [ ] 能用一张图讲清楚一次 `setState` 的路径
+

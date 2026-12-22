@@ -1,0 +1,64 @@
+**Props 是父组件传给子组件的输入，state 是组件自己保留的记忆，事件是子组件把用户意图传回数据拥有者的通道。**
+
+## 单向数据流
+
+```tsx
+function Counter({ value, onChange }: { value: number; onChange: (value: number) => void }) {
+  return <button onClick={() => onChange(value + 1)}>{value}</button>
+}
+
+function App() {
+  const [count, setCount] = useState(0)
+  return <Counter value={count} onChange={setCount} />
+}
+```
+
+`App` 拥有 `count`，`Counter` 只负责展示和报告变化。这样状态来源明确，多个子组件也能共享同一份数据。
+
+## State 是快照
+
+```tsx
+function Example() {
+  const [count, setCount] = useState(0)
+
+  function handleClick() {
+    setCount(count + 1)
+    setCount(count + 1)
+  }
+
+  return <button onClick={handleClick}>{count}</button>
+}
+```
+
+同一次事件里，`count` 仍是本次 render 的快照，所以结果通常是 `1`。需要基于前一个值连续更新时，使用函数式更新：
+
+```tsx
+setCount((current) => current + 1)
+setCount((current) => current + 1)
+```
+
+## 事件处理
+
+- 传函数，不要传调用结果：`onClick={save}`，不是 `onClick={save()}`
+- 事件里先表达用户意图，再让状态拥有者决定如何更新
+- 需要阻止默认行为时调用 `event.preventDefault()`
+- 不要把派生值重复存进 state，优先在 render 中计算
+
+## 状态提升
+
+两个组件需要同步时，把状态移到它们最近的公共父组件，再通过 props 和回调连接。状态越靠近真正的使用者，数据流越容易追踪。
+
+<Callout title="常见误区">
+调用 `setState` 不会立即改变当前函数里的变量。它安排下一次 render，当前事件处理函数会继续使用当前快照。
+</Callout>
+
+## 速查
+
+| 需求 | 选择 |
+| --- | --- |
+| 父组件传入配置 | props |
+| 组件需要跨 render 记住值 | state |
+| 子组件通知父组件 | 回调 prop |
+| 连续依赖前一个状态 | 函数式更新 |
+| 多处共享同一状态 | 提升到最近公共父组件 |
+

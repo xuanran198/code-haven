@@ -1,0 +1,45 @@
+**Portal 只改变节点的 DOM 容器，不改变它在 React 树里的父子关系。**
+
+## 基本用法
+
+```tsx
+function Modal({ children }: { children: React.ReactNode }) {
+  const container = document.getElementById("modal-root")!
+  return createPortal(
+    <div role="dialog" aria-modal="true">{children}</div>,
+    container
+  )
+}
+```
+
+## React 树和 DOM 树
+
+```text
+React 树                 DOM 树
+App                      #root
+└─ Modal                  └─ button
+   └─ Dialog              #modal-root
+                         └─ Dialog
+```
+
+Dialog 在 DOM 上离开了 `#root`，但仍然可以读取 App 提供的 Context，事件也会沿 React 父级传播。
+
+## 常见场景
+
+- 模态框和全局遮罩
+- 下拉菜单、Tooltip 和浮层
+- 不受父容器 `overflow: hidden` 影响的内容
+- 与现有 DOM 容器集成的微前端区域
+
+## 焦点管理
+
+Portal 不会自动处理焦点。打开对话框时要把焦点移入，关闭时恢复原元素，阻止背景内容被键盘访问，并提供 Escape 关闭行为。
+
+## SSR 和容器存在
+
+服务端没有 `document`。创建 Portal 容器要放在浏览器可用的边界，或让宿主页面在渲染前提供固定容器，避免首屏结构不一致。
+
+<Callout title="事件陷阱">
+不要根据 DOM 祖先关系判断 React 事件父级。Portal 的事件传播遵循 React 树，调试时要同时画出 React 树和 DOM 树。
+</Callout>
+

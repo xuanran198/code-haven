@@ -1,0 +1,44 @@
+**可访问性从语义 HTML 和键盘路径开始，再用 ARIA 补充无法表达的关系。**
+
+## 先用正确元素
+
+- 可点击操作使用 `button`
+- 页面导航使用 `a`
+- 表单输入配套 `label`
+- 结构使用 `header`、`nav`、`main`、`aside` 和 `footer`
+- 列表使用真实的 `ul`、`ol` 和 `li`
+
+不要把 `<div onClick>` 当成按钮。它缺少键盘、焦点、角色和默认行为。
+
+## 表单关联
+
+```tsx
+const id = useId()
+
+<label htmlFor={id}>邮箱</label>
+<input id={id} aria-describedby={`${id}-hint`} aria-invalid={Boolean(error)} />
+<p id={`${id}-hint`}>请输入工作邮箱</p>
+```
+
+错误提示要能被屏幕阅读器读到，输入框要反映错误状态。
+
+## 键盘和焦点
+
+- 所有可操作元素都能通过 Tab 访问
+- `Enter` 和 `Space` 行为符合元素语义
+- 弹窗打开后焦点进入弹窗，关闭后恢复原位置
+- 不要随意使用 `tabIndex` 大于 0
+- 不能用颜色作为唯一状态提示
+
+## 动态内容
+
+异步加载、错误和成功反馈要有可感知的文本。必要时用 `role="status"` 或 `aria-live` 公告，但避免每次字符变化都触发朗读。
+
+## React 细节
+
+组件拆分不应破坏 DOM 语义。Portal 中的弹窗仍然要管理焦点和背景遮罩，Context 也不能替代 label、role 和键盘行为。
+
+<Callout title="验证方法">
+先只用键盘完成核心流程，再用浏览器无障碍树检查角色、名称和状态，最后用屏幕阅读器验证动态反馈。
+</Callout>
+

@@ -1,0 +1,44 @@
+**先测量，再优化。React 性能问题通常来自重复计算、过大的更新范围、列表节点太多或副作用触发了额外更新。**
+
+## 先看三件事
+
+1. 哪个组件 commit 最慢
+2. 它为什么重新渲染，是 props、state、context 还是父组件传递
+3. 这次工作是否真的影响了用户可见内容
+
+React DevTools Profiler 可以显示提交耗时、组件渲染原因和交互范围。
+
+## 优化顺序
+
+### 缩小状态范围
+
+把输入框的临时状态放在输入组件附近，避免每次输入都让整页重新计算。
+
+### 稳定数据边界
+
+```tsx
+const options = useMemo(() => ({ sort, filter }), [sort, filter])
+const onSelect = useCallback((id: string) => select(id), [select])
+return <ResultList options={options} onSelect={onSelect} />
+```
+
+只有当子组件使用 `memo` 或这些引用作为依赖时，稳定引用才有意义。
+
+### 减少列表工作
+
+- 用稳定 key
+- 分页或虚拟化超长列表
+- 避免在每一行里重复做昂贵转换
+- 把不相关的状态更新隔离到更小的子树
+
+## 常见反优化
+
+- 给每个组件都加 `memo`
+- 用 `useMemo` 包住简单的加法和属性读取
+- 把派生数据存进 state，再用 effect 同步
+- 为了“少 render”牺牲组件可读性
+
+<Callout title="完成标准">
+优化后重新录制同一条交互，比较 commit 次数、总耗时和交互延迟。只看到代码里多了缓存，不能证明用户真的更快。
+</Callout>
+

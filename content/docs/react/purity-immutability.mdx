@@ -1,0 +1,54 @@
+**React 需要纯 render 和可追踪的状态变化。不可变更新不是为了形式，而是为了让引用比较、调试和并发重试都可靠。**
+
+## 纯函数的要求
+
+render 只根据输入计算输出，不产生外部可见的副作用：
+
+```tsx
+function Price({ cents }: { cents: number }) {
+  return <span>{(cents / 100).toFixed(2)}</span>
+}
+```
+
+下面这些行为不应该放进 render：
+
+- 修改传入的 props 或 context
+- 修改模块级变量、单例或浏览器 DOM
+- 发起请求、启动定时器、注册监听
+- 调用会修改外部对象的函数
+
+## 对象的不可变更新
+
+```tsx
+const [user, setUser] = useState({ name: "Ada", address: { city: "Paris" } })
+
+setUser((current) => ({
+  ...current,
+  address: { ...current.address, city: "London" },
+}))
+```
+
+只复制修改路径上的对象。没有修改的分支可以复用引用。
+
+## 数组的不可变操作
+
+```tsx
+setItems((current) => [...current, newItem])
+setItems((current) => current.filter((item) => item.id !== id))
+setItems((current) => current.map((item) => item.id === id ? { ...item, done: true } : item))
+```
+
+避免直接调用 `push`、`splice`、`sort` 修改 state 里的数组。需要排序时先复制：
+
+```tsx
+const sorted = [...items].sort(compareItems)
+```
+
+## 引用比较为什么重要
+
+React 和很多优化工具会先比较引用。直接修改旧对象后再次传入同一个引用，组件可能无法判断哪个分支变了，也会让调试工具失去清晰的前后快照。
+
+<Callout title="可变对象的例外">
+`useRef` 的 `current` 本来就是用于保存可变值的容器。它不会触发 render，所以不要把需要显示的内容放进去。
+</Callout>
+

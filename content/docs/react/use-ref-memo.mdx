@@ -1,0 +1,45 @@
+**`useRef` 保存跨 render 的可变容器，`useMemo` 和 `useCallback` 缓存计算结果或函数引用。它们都不是“让组件少渲染”的默认开关。**
+
+## `useRef`
+
+```tsx
+const inputRef = useRef<HTMLInputElement>(null)
+
+function focusInput() {
+  inputRef.current?.focus()
+}
+
+return <input ref={inputRef} />
+```
+
+修改 `ref.current` 不会触发 render。它适合保存 DOM 节点、定时器 id、上一次值和第三方实例。需要显示在 UI 里的值仍然应该放进 state。
+
+## `useMemo`
+
+```tsx
+const visibleTodos = useMemo(
+  () => todos.filter((todo) => todo.title.includes(query)),
+  [todos, query]
+)
+```
+
+它缓存计算结果，依赖变化时重新计算。计算很轻时，直接计算通常更清楚。
+
+## `useCallback`
+
+```tsx
+const handleSave = useCallback(() => saveDraft(draft), [draft])
+```
+
+它缓存函数引用，只有在依赖变化时创建新函数。只有当子组件使用 `memo`、或函数作为另一个 Hook 的依赖时，稳定引用才通常有价值。
+
+## 三个判断
+
+1. 这段计算真的贵吗？先用 Profiler 观察
+2. 子组件真的因为引用变化而重复工作吗？
+3. 缓存的依赖是否完整且稳定？
+
+<Callout title="不要用缓存修正逻辑">
+如果代码依赖 `useMemo` 才能正确工作，通常说明数据流或副作用边界有问题。缓存是性能手段，不是语义保证。
+</Callout>
+

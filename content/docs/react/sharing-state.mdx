@@ -1,0 +1,49 @@
+**共享状态的设计顺序是提升、下沉、拆分和订阅。不要因为两个组件都读到一个值，就立刻把所有状态放进全局容器。**
+
+## 提升到最近公共父组件
+
+```tsx
+function Accordion() {
+  const [openId, setOpenId] = useState<string | null>(null)
+
+  return items.map((item) => (
+    <Panel
+      key={item.id}
+      open={openId === item.id}
+      onToggle={() => setOpenId(item.id)}
+    />
+  ))
+}
+```
+
+公共父组件成为单一事实来源，子组件通过 props 读取和报告变化。
+
+## 状态下沉
+
+如果状态只服务于一个输入框或弹窗，就把它留在最小的组件边界。下沉可以减少父组件和无关兄弟组件的更新范围。
+
+## 受控与非受控组件
+
+组件库常提供两种模式：
+
+```tsx
+<Tabs value={value} onValueChange={setValue} />
+<Tabs defaultValue="profile" />
+```
+
+受控模式把状态交给调用者，非受控模式由组件内部管理初始值。一个实例只应该明确选择一种来源。
+
+## 重置状态的三种方式
+
+1. 调用明确的 `reset` 事件，适合保留组件身份
+2. 提供新的 `key`，适合切换到完全不同的实体
+3. 拆成两个组件，让 React 根据树位置管理生命周期
+
+## 跨层共享
+
+Context 适合稳定环境值和低频共享状态。高频数据需要更细粒度的订阅边界，避免整个 Provider 子树都重新计算。
+
+<Callout title="选型顺序">
+先用局部 state，再尝试提升或下沉，随后用 Context 解决明确的跨层依赖。只有当状态需要独立订阅、持久化、调试或跨页面协调时，再引入外部 store。
+</Callout>
+

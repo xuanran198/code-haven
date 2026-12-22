@@ -1,0 +1,41 @@
+**Work Loop 把 Fiber 树遍历拆成可重复执行的工作单元，beginWork 进入节点，completeWork 完成节点并向上汇总。**
+
+## 单个工作单元
+
+```text
+performUnitOfWork(fiber)
+  → beginWork(fiber)
+  → 如果有 child，处理 child
+  → 没有 child 时 completeWork
+  → 回到 sibling 或 return
+```
+
+React 不需要一次递归调用栈走完整棵树，可以把“下一个 Fiber”保存下来，在浏览器需要时让出执行权。
+
+## beginWork 做什么
+
+- 根据 Fiber tag 处理函数组件、类组件、HostRoot 和宿主节点
+- 读取 pending props、更新队列和 context
+- 执行组件 render 或调用生命周期
+- 生成新的子 element，并进入子协调
+- 判断子树是否可以 bailout
+
+## completeWork 做什么
+
+- 创建或复用宿主实例
+- 准备属性、文本和子节点信息
+- 把子树的 flags 和 lanes 汇总到父 Fiber
+- 返回下一个兄弟或父节点
+
+## 递归模型与循环模型
+
+递归实现容易理解，但深树会占用调用栈，也无法在中间让出。Fiber 用 `child / sibling / return` 三个指针把递归关系显式化，循环就能保存进度。
+
+## bailout
+
+如果当前 Fiber 的 props、context 和 lanes 都没有需要处理的变化，React 可以跳过它的工作，但仍要确认子树是否有 `childLanes`。跳过当前节点不等于永远跳过后代。
+
+<Callout title="阅读源码的观察点">
+跟踪“下一个工作 Fiber”比死记函数名更重要。每次问自己当前节点从哪里进入、完成后去哪、子树的 flags 怎样返回到 root。
+</Callout>
+

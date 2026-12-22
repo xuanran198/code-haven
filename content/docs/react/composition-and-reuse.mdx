@@ -1,0 +1,84 @@
+**React 的复用优先复用结构和数据流，再复用实现细节。组合通常比继承更容易保持边界清晰。**
+
+## `children` 组合
+
+```tsx
+function Dialog({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div role="dialog" className="dialog">
+      <h2>{title}</h2>
+      <div>{children}</div>
+    </div>
+  )
+}
+
+<Dialog title="删除文件">
+  <p>删除后无法恢复。</p>
+  <button onClick={removeFile}>确认</button>
+</Dialog>
+```
+
+`Dialog` 不需要知道内容的业务细节，只定义容器语义和布局。
+
+## 具名插槽
+
+使用多个 props 表达稳定的区域：
+
+```tsx
+function Page({ header, sidebar, children }: {
+  header: React.ReactNode
+  sidebar: React.ReactNode
+  children: React.ReactNode
+}) {
+  return (
+    <>
+      <header>{header}</header>
+      <aside>{sidebar}</aside>
+      <main>{children}</main>
+    </>
+  )
+}
+```
+
+## Render prop
+
+当容器掌握状态，但调用者决定如何呈现时，可以传函数：
+
+```tsx
+function DataState<T>({ data, children }: { data: T; children: (data: T) => React.ReactNode }) {
+  return <>{children(data)}</>
+}
+```
+
+它灵活，但类型和嵌套成本较高。状态逻辑可以独立复用时，优先考虑自定义 Hook。
+
+## 复用方式的层次
+
+| 需求 | 方式 |
+| --- | --- |
+| 复用一段结构 | `children` 或具名区域 |
+| 复用状态逻辑 | 自定义 Hook |
+| 统一包裹并改变组件能力 | 高阶组件 |
+| 统一数据和布局协议 | 复合组件 |
+| 复用纯显示元素 | 普通组件 |
+
+## 复合组件
+
+Tabs、Select、Menu 这类组件可以共享一个 Context，由子组件读取当前状态：
+
+```tsx
+<Tabs defaultValue="profile">
+  <Tabs.List>
+    <Tabs.Trigger value="profile">资料</Tabs.Trigger>
+    <Tabs.Trigger value="security">安全</Tabs.Trigger>
+  </Tabs.List>
+  <Tabs.Panel value="profile">...</Tabs.Panel>
+</Tabs>
+```
+
+复合组件的重点是定义可理解的组合协议，Context 只是实现手段。
+
+<Callout title="边界判断">
+如果组件只能通过十几个布尔 props 组合出不同状态，通常说明应该改成 children、具名区域或复合组件，让结构直接表达意图。
+</Callout>
+

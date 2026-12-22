@@ -1,0 +1,57 @@
+**React 源码可以沿着一条主链阅读：公共 API 创建 element，reconciler 管理 Fiber 和更新，scheduler 选择工作时机，host config 把结果交给 DOM。**
+
+## 先看哪几个包
+
+React 仓库的目录会随版本调整，但职责通常分成这些部分：
+
+| 职责 | 关注点 |
+| --- | --- |
+| `react` | `createElement`、Hooks、Context 等公共 API |
+| `react-reconciler` | Fiber、更新队列、协调、render 和 commit |
+| `scheduler` | 任务队列、让出执行权和优先级 |
+| `react-dom` / DOM bindings | 根节点、事件系统和 DOM host 操作 |
+
+不要从入口文件一路往下读。先确定一次更新要回答的五个问题：
+
+1. 更新对象是谁，挂在哪棵树上？
+2. 更新以什么优先级进入队列？
+3. render 阶段怎样生成 workInProgress？
+4. Diff 结果怎样记录成 flags？
+5. commit 怎样把 flags 变成宿主变更？
+
+## 从一个按钮开始
+
+```tsx
+function Counter() {
+  const [count, setCount] = useState(0)
+  return <button onClick={() => setCount((value) => value + 1)}>{count}</button>
+}
+```
+
+点击后可以按这个顺序跟踪：
+
+```text
+dispatchSetState
+  → 创建 update
+  → 标记 root 有待处理工作
+  → 选择 lanes
+  → beginWork / completeWork 遍历 Fiber
+  → 记录 flags
+  → commitRoot
+  → 更新 DOM 并执行 effects
+```
+
+函数名会随版本变化，阶段边界更稳定。读源码时优先找“谁创建 update、谁消费 update、谁提交 flags”。
+
+## 建议的源码阅读顺序
+
+1. [Fiber 树和双缓冲](/docs/react/source-fiber)
+2. [Reconciliation](/docs/react/source-reconciliation)
+3. [Hooks 实现](/docs/react/source-hooks)
+4. [Scheduler 与 Lanes](/docs/react/source-scheduler-lanes)
+5. [Commit 阶段](/docs/react/source-commit)
+
+<Callout title="版本边界">
+源码目录和内部函数名可能变化。把本文的阶段关系当作地图，把本地安装的 React 版本当作最终实现，以行为和调用链交叉验证结论。
+</Callout>
+

@@ -1,0 +1,42 @@
+**并发 UI 的核心是把更新分成“必须马上响应”和“可以稍后完成”两类，再给等待中的内容一个明确边界。**
+
+## Transition
+
+输入框的回显属于紧急更新，过滤结果属于非紧急更新：
+
+```tsx
+const [query, setQuery] = useState("")
+const [isPending, startTransition] = useTransition()
+
+function handleChange(event: React.ChangeEvent<HTMLInputElement>) {
+  const nextQuery = event.target.value
+  setQuery(nextQuery)
+  startTransition(() => {
+    setFilter(nextQuery)
+  })
+}
+```
+
+React 可以优先让输入保持流畅，再处理较重的列表更新。Transition 中的更新不应该直接控制文本输入的 value。
+
+## Suspense
+
+```tsx
+<Suspense fallback={<Spinner />}>
+  <Results query={query} />
+</Suspense>
+```
+
+Suspense 是加载边界。子树暂时无法完成时，React 显示 fallback，并在内容准备好后重新尝试这部分子树。边界应该放在用户能理解的内容区域，避免整页一起闪烁。
+
+## 设计加载状态
+
+- 保留用户仍然需要看到的旧内容
+- 让 fallback 的尺寸接近真实内容，减少布局跳动
+- 把错误边界和 Suspense 边界放在同一层级考虑
+- 不把所有异步操作都包成 Transition，先确认用户体验是否真的需要
+
+<Callout title="心智模型">
+Suspense 管“这部分 UI 何时能继续”，Transition 管“这次更新可以让位给谁”。两者都服务于更新调度，不是请求库或缓存库的替代品。
+</Callout>
+

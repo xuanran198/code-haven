@@ -1,0 +1,47 @@
+**`useSyncExternalStore` 用统一的 subscribe 和 snapshot 协议，把 React 外部的数据源接入并发渲染。**
+
+## 基本形状
+
+```tsx
+const online = useSyncExternalStore(
+  (onChange) => {
+    window.addEventListener("online", onChange)
+    window.addEventListener("offline", onChange)
+    return () => {
+      window.removeEventListener("online", onChange)
+      window.removeEventListener("offline", onChange)
+    }
+  },
+  () => navigator.onLine,
+  () => true
+)
+```
+
+参数分别是订阅函数、客户端快照函数和服务端快照函数。snapshot 必须能代表当前外部状态，且没有变化时保持稳定结果。
+
+## 为什么不直接在 effect 里订阅
+
+`useEffect` 订阅通常要等到 commit 后才建立，中间可能出现 UI 读取旧快照。`useSyncExternalStore` 让 React 在 render 期间读取一致快照，并在外部变化时重新检查。
+
+## 外部 store 的最小协议
+
+```ts
+type Store<T> = {
+  getSnapshot: () => T
+  subscribe: (listener: () => void) => () => void
+}
+```
+
+store 应该在值真的变化时通知订阅者，并返回可调用的取消函数。
+
+## 适合的场景
+
+- 浏览器在线状态、媒体查询和窗口尺寸
+- WebSocket 或共享缓存
+- 独立的状态容器
+- 多个 React 根节点共享的数据源
+
+<Callout title="快照稳定性">
+不要在 `getSnapshot` 里每次返回新对象，否则 React 会认为数据一直在变化。可以缓存对象，或返回不可变数据的稳定引用。
+</Callout>
+

@@ -1,0 +1,34 @@
+**Hooks 面试题先回答调用顺序和闭包，再解释依赖、更新队列和副作用时机。**
+
+<Question id="q-hook-order" related="react/rules-of-hooks" title="Hooks 为什么不能放在条件和循环里？" hot>
+函数组件 Fiber 保存一条 Hook 链表，React 按调用顺序读取第 0、1、2 个 Hook。条件或循环改变顺序后，当前调用会读到错误的状态槽位，导致 state 和 effect 错位。
+</Question>
+
+<Question id="q-effect-deps" related="react/use-effect" title="useEffect 的依赖数组到底表示什么？" hot>
+它描述 effect 闭包依赖的外部输入。React 用 Object.is 比较前后依赖，任何一个变化就清理旧 effect 并创建新 effect。依赖数组不是“想让它运行几次”的配置。
+</Question>
+
+<Question id="q-stale-closure" related="react/rules-of-hooks" title="什么是陈旧闭包，怎么修复？" hot>
+每次 render 都会创建新的函数和变量。异步回调如果捕获了旧 render 的值，就会读取陈旧快照。根据场景使用完整依赖、函数式更新、ref 或取消过期请求，不能一概而论地删依赖。
+</Question>
+
+<Question id="q-usememo" related="react/use-ref-memo" title="useMemo 一定会让性能更好吗？">
+不一定。它增加依赖比较和缓存管理成本，只在计算昂贵、结果引用稳定能让子树跳过工作，或确实需要稳定依赖时有收益。先用 Profiler 证明瓶颈。
+</Question>
+
+<Question id="q-ref-state" related="react/use-ref-memo" title="useRef 和 useState 的区别是什么？" hot>
+两者都能跨 render 保存值，但修改 ref.current 不触发 render，修改 state 会安排下一次 render。显示在 UI 中的值用 state，定时器 id、DOM 节点和上一次值等非视觉数据可以用 ref。
+</Question>
+
+<Question id="q-context-rerender" related="react/context-custom-hooks" title="Context 更新会导致哪些组件重新计算？">
+读取该 Context 的消费者会收到更新。Provider value 如果每次 render 都创建新对象，也会让无关字段的消费者重新计算。可以拆 Context、稳定 value 或使用细粒度订阅。
+</Question>
+
+<Question id="q-external-store" related="react/use-sync-external-store" title="为什么有 useSyncExternalStore？">
+它提供 subscribe 和 snapshot 协议，让 React 在 render 中读取一致快照，并在外部变化时重新检查。直接在 effect 里订阅可能在 commit 前后出现读取不一致，尤其是并发渲染场景。
+</Question>
+
+<Question id="q-layout-effect" related="react/use-layout-effect" title="useLayoutEffect 和 useEffect 怎么选？">
+需要在 DOM 更新后、浏览器绘制前同步测量或修正布局时使用 layout effect。订阅、请求、定时器和普通外部同步使用 effect。layout effect 会阻塞绘制，不能默认替代 effect。
+</Question>
+

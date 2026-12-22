@@ -1,0 +1,46 @@
+**Commit 阶段把 render 阶段记录的 flags 变成外部可见的结果，是 React 和 DOM、ref、effect 交界的地方。**
+
+## 先看三类工作
+
+不同版本的内部函数会变化，但可以按这三个阶段理解：
+
+| 阶段 | 典型工作 |
+| --- | --- |
+| before mutation | 读取提交前信息，处理快照类工作 |
+| mutation | 插入、删除、移动节点，更新属性和文本 |
+| layout | DOM 已更新，执行 ref 和需要同步读取布局的 effect |
+
+Passive effect（`useEffect`）会在提交完成后由后续调度执行。它不阻塞当前 DOM 提交，但清理和创建仍然遵守依赖变化顺序。
+
+## flags 从哪里来
+
+render 遍历 Fiber 时，会根据 props、子节点、ref 和 effect 的变化记录 flags。commit 不需要重新推导整棵树，只消费这些标记：
+
+```text
+完成一个 Fiber
+  → 发现属性变化，添加 Update
+  → 发现子节点删除，添加 Deletion
+  → 发现 effect，添加对应 effect 标记
+  → commit 按顺序消费 flags
+```
+
+## 提交与外部系统
+
+commit 期间可以修改 DOM，因为此时 React 已经决定要提交这棵树。组件 render 期间直接修改 DOM 会绕过这套顺序，导致后续 render 覆盖手动修改，或在 render 被丢弃时留下脏状态。
+
+## Effect 的顺序
+
+当依赖变化或组件卸载时，旧 effect 的清理会先发生，再创建新 effect。开发环境的 Strict Mode 还可能额外执行一次清理和创建，用来暴露不对称的副作用。
+
+<Callout title="调试问题">
+看到 DOM 已经更新但 effect 还没执行，先区分 layout effect 和 passive effect。它们属于不同的提交后时机，不要用“组件函数执行了”推断 effect 已经完成。
+</Callout>
+
+## 速查
+
+- render 负责计算和打标记
+- commit 负责消费 flags
+- DOM 变更只应发生在 commit 或明确的 effect 边界
+- layout effect 适合同步布局读取
+- passive effect 适合订阅和外部系统同步
+

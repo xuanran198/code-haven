@@ -1,0 +1,56 @@
+**手写 Mini React 的目的不是复制 React，而是用最小代码复现 element、Fiber、协调、commit、Hooks 和调度之间的关系。**
+
+## 第一阶段：element
+
+```ts
+function createElement(type: string | Function, props: Record<string, unknown> | null, ...children: unknown[]) {
+  return { type, props: { ...(props ?? {}), children } }
+}
+```
+
+先让 `createElement("button", null, "保存")` 产生可解释的对象。
+
+## 第二阶段：同步 render
+
+实现 `render(element, container)`，根据 element 类型创建 DOM，递归处理 children，并把文本转换成文本节点。
+
+## 第三阶段：Fiber
+
+把递归树拆成：
+
+```ts
+type Fiber = {
+  type: unknown
+  props: Record<string, unknown>
+  dom: Node | null
+  parent: Fiber | null
+  child: Fiber | null
+  sibling: Fiber | null
+  alternate: Fiber | null
+  effectTag?: "PLACEMENT" | "UPDATE" | "DELETION"
+}
+```
+
+## 第四阶段：work loop
+
+用 `requestIdleCallback` 或显式时间预算处理一个 Fiber 工作单元，完成后返回下一个工作节点。注意浏览器真正的 React 使用专门 Scheduler，不要把 demo API 当成生产实现。
+
+## 第五阶段：协调和 commit
+
+把新 children 与旧 `alternate` 对比，生成 placement、update、deletion 标记。render 阶段只记录标记，commit 阶段统一修改 DOM。
+
+## 第六阶段：useState
+
+为每个函数 Fiber 保存 Hook 数组或链表，按调用顺序读取。setter 把 action 放进队列，重新从 root 开始 render。
+
+## 第七阶段：限制和练习
+
+- 先支持单根、函数组件、文本和数组
+- 再加入 key、删除、事件和 effect
+- 最后加入优先级、暂停和错误边界
+- 每一步都写一个能观察行为的 demo
+
+<Callout title="学习成果">
+完成 Mini React 后，应该能把每个 demo 行为映射回真实 React 的 element、Fiber、Update Queue、Work Loop 和 Commit，而不是只记住几个 API 名称。
+</Callout>
+

@@ -1,0 +1,41 @@
+**React 排错先定位阶段，再定位数据源。先问是 render、commit、effect、事件还是宿主环境出错。**
+
+## 白屏或组件不显示
+
+1. 查看控制台是否有 render 错误
+2. 检查条件分支和返回的 `null`
+3. 检查错误边界是否吞掉了错误
+4. 检查 CSS、Portal 容器和 DOM 层级
+
+## 无限渲染
+
+常见原因：
+
+```tsx
+useEffect(() => {
+  setValue({ ...value })
+}, [value])
+```
+
+每次 effect 都创建新对象，依赖永远变化。检查 effect 是否在写回它自己的依赖、是否在 render 中调用 setter、是否创建了不稳定对象。
+
+## 状态丢失
+
+检查组件是否因为 `type`、`key`、数组位置或条件分支变化而重新挂载。不要先把问题归因于 `useState`。
+
+## Effect 重复
+
+开发 Strict Mode 可能重放 effect。确认 cleanup 对称、订阅可以重复建立和取消、请求有取消或过期结果保护。
+
+## Hydration 错误
+
+对比服务端和客户端的首个 render，重点检查时间、随机数、浏览器 API、locale、数据快照和非法 HTML。
+
+## 性能问题
+
+用 Profiler 记录哪次 commit 慢、哪些组件重复计算、props 哪个引用变化。再检查列表数量、状态范围和昂贵派生计算。
+
+<Callout title="调试记录模板">
+记录用户操作、触发的 update、render 的组件、commit 的变化、effect 的执行和最终可见结果。沿阶段记录比只看一条错误信息更快。
+</Callout>
+

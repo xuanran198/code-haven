@@ -1,0 +1,54 @@
+**一次更新分成 trigger、render、commit 三步。组件函数执行属于 render，DOM 改变属于 commit。**
+
+## Trigger：为什么开始更新
+
+更新通常来自三类来源：
+
+- 首次渲染
+- state 或 reducer 更新
+- 父组件重新渲染带来的子树计算
+
+调用 state setter 只会安排下一次 render，不会直接修改当前 DOM。
+
+## Render：计算下一棵树
+
+render 阶段会执行组件函数，读取 props、state 和 context，得到新的 element 树。React 可能因为优先级、Suspense 或开发检查而多次执行这一步，所以必须保持纯净：
+
+```tsx
+function Price({ amount }: { amount: number }) {
+  // 可以计算派生值
+  const formatted = amount.toFixed(2)
+
+  // 不要在 render 中做这些事
+  // document.title = formatted
+  // fetch("/api/price")
+  // externalStore.set(...)
+
+  return <span>{formatted}</span>
+}
+```
+
+## Commit：把结果提交出去
+
+React 比较前后树后，会执行插入、删除、属性更新和 ref 绑定等操作。提交完成后，浏览器才能看到新的 DOM。
+
+```text
+render 可以重试、暂停、丢弃
+commit 会产生外部可见的变化
+```
+
+## 批量更新
+
+同一轮事件或异步回调里发生的多个 state 更新通常会合并计算，减少重复 render 和 commit。需要连续基于旧值更新时，仍然要使用函数式更新。
+
+## Effect 放在哪
+
+- 纯计算：直接放在 render
+- 需要同步布局的 DOM 读取或写入：`useLayoutEffect`
+- 订阅、定时器和外部系统同步：`useEffect`
+- 用户操作产生的直接结果：事件处理函数
+
+<Callout title="调试方法">
+先在组件里记录 render 次数，再用 Profiler 观察 commit 次数。render 多不一定是问题，真正需要优化的是昂贵计算或不必要的外部提交。
+</Callout>
+

@@ -20,8 +20,6 @@ export function TitleUpdater() {
 }
 ```
 
-在 Next.js 的 App Router 里，用到 `useEffect` 的组件要在文件顶部写上 `"use client"`。
-
 ## 依赖数组
 
 依赖数组决定 effect 什么时候重新执行：
@@ -106,8 +104,6 @@ useEffect(() => {
   }
 }, [userId])
 ```
-
-在 Next.js 里，能在服务端组件里直接获取的数据，优先在服务端获取，不用 `useEffect`。
 
 ## 小结
 

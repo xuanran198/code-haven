@@ -1,0 +1,37 @@
+**React 事件系统把原生事件接入 React 树，完成事件提取、传播、优先级标记和更新调度。**
+
+## 根容器监听
+
+现代 React 通常在 root 容器附近注册少量原生监听，而不是给每个 JSX 元素都绑定同样的浏览器 listener。事件到达后，系统根据 DOM 节点找到对应 Fiber 和 props。
+
+## 事件提取
+
+```text
+native event
+  → 识别事件类型
+  → 创建或复用合成事件对象
+  → 收集捕获和冒泡 listeners
+  → 按 React 树路径执行
+  → listener 中的 update 进入对应 lane
+```
+
+## 合成事件
+
+合成事件提供统一的 `target`、`currentTarget`、`preventDefault` 和 `stopPropagation` 接口。具体浏览器事件仍然来自宿主环境，React 只是统一了接入和传播模型。
+
+## 传播路径
+
+DOM Portal 改变了节点的物理位置，但 React 事件可以沿 Fiber return 链回到逻辑父级。因此事件路径不能只用 `parentNode` 推断。
+
+## 事件优先级
+
+离散事件、连续事件和默认事件会映射到不同调度优先级。事件处理函数中的 state 更新会继承上下文，决定 render 何时开始。
+
+## 原生监听的边界
+
+在 effect 中用 `addEventListener` 时，React 不会替你管理传播和清理。必须使用稳定 handler 并在 cleanup 中移除，还要注意原生 listener 与 React listener 的顺序。
+
+<Callout title="源码阅读顺序">
+先看 root listener，再看事件类型到 listener 的提取，最后看 dispatch 如何进入 Fiber 和 update lane。不要从某个 `onClick` 属性直接跳到 DOM 操作。
+</Callout>
+

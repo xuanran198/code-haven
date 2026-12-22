@@ -1,0 +1,53 @@
+**Class Component 是 React 的旧式组件模型，但仍然出现在维护中的项目、错误边界和面试题里。理解它能帮助你读懂历史代码和 Fiber 更新路径。**
+
+## 基本形状
+
+```tsx
+class Counter extends React.Component<{}, { count: number }> {
+  state = { count: 0 }
+
+  increment = () => {
+    this.setState((current) => ({ count: current.count + 1 }))
+  }
+
+  render() {
+    return <button onClick={this.increment}>{this.state.count}</button>
+  }
+}
+```
+
+## 生命周期
+
+| 阶段 | 典型方法 | 关注点 |
+| --- | --- | --- |
+| 挂载 | `constructor`、`render`、`componentDidMount` | 初始化、首次提交后的副作用 |
+| 更新 | `shouldComponentUpdate`、`render`、`componentDidUpdate` | 比较输入、提交后的同步 |
+| 卸载 | `componentWillUnmount` | 清理订阅、定时器和资源 |
+| 错误 | `getDerivedStateFromError`、`componentDidCatch` | fallback 和错误上报 |
+
+旧的 `componentWillMount`、`componentWillReceiveProps` 和 `componentWillUpdate` 在并发渲染下存在语义问题，不应在新代码中使用。
+
+## `setState`
+
+`setState` 会创建更新，不是同步修改 `this.state`。依赖前一个值时使用函数式写法，多个更新可能批量处理。
+
+## PureComponent
+
+`PureComponent` 对 props 和 state 做浅比较。它不能解决深层可变对象、新函数和 context 变化导致的更新，也不是所有组件都应该继承的基类。
+
+## 函数组件迁移
+
+| 类组件概念 | 函数组件对应 |
+| --- | --- |
+| state | `useState` / `useReducer` |
+| `componentDidMount` + `componentDidUpdate` | 视副作用拆成 `useEffect` 或 layout effect |
+| `componentWillUnmount` | effect cleanup |
+| instance field | `useRef` |
+| error boundary | 仍通常需要 class 边界或宿主提供的边界组件 |
+
+不要机械地把每个生命周期拼进一个大 effect。先按外部系统和清理边界拆分。
+
+<Callout title="面试重点">
+类组件和函数组件最终都会进入 Fiber、更新队列、协调和 commit。差异主要在状态 API、生命周期表达和实例模型，不是两套完全无关的渲染器。
+</Callout>
+

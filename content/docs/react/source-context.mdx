@@ -1,0 +1,34 @@
+**Context 源码的关键是两个动作：Provider 改变 value 时传播依赖，消费者读取时把自己登记为依赖者。**
+
+## Context 保存什么
+
+Context 对象需要保存默认值和当前渲染过程中的 value。不同 renderer 可能维护不同的当前值，避免多个渲染器互相覆盖。
+
+## Provider 更新
+
+```text
+Provider value 变化
+  → 比较新旧 value
+  → 找到读取过该 Context 的消费者
+  → 给消费者和相关父路径标记 childLanes
+  → 下一轮 render 重新计算受影响子树
+```
+
+Context 不是简单地让所有后代重新执行。React 会记录依赖关系，尽量缩小传播范围，但 Provider value 本身的引用稳定性仍然很重要。
+
+## 消费者依赖
+
+组件执行 `useContext` 或读取 Context 时，当前 Fiber 记录它依赖哪个 Context。后续 Provider 更新才能找到需要重新检查的 Fiber。
+
+## 多个 Provider
+
+嵌套 Provider 会形成 value 栈。进入子树时压入新值，离开时恢复父值。渲染中断和恢复时必须保持 push/pop 对称，否则后续组件会读到错误 value。
+
+## Context 与 selector
+
+基础 Context 读取通常以整个 value 为依赖。把多个高频字段放进一个大对象，会让无关消费者也收到更新。拆分 Context 或引入选择器和外部 store 可以缩小更新范围。
+
+<Callout title="源码练习">
+先实现一个单线程 Context 栈，再增加 Provider 嵌套和消费者依赖。重点是值的作用域、进入退出对称和更新传播。
+</Callout>
+

@@ -1,0 +1,42 @@
+**`useId` 生成与组件树位置相关的稳定 id，主要用来关联 label、input、描述和错误信息。**
+
+## 关联表单元素
+
+```tsx
+function EmailField() {
+  const id = useId()
+
+  return (
+    <div>
+      <label htmlFor={id}>邮箱</label>
+      <input id={id} aria-describedby={`${id}-hint`} />
+      <p id={`${id}-hint`}>我们不会公开你的邮箱。</p>
+    </div>
+  )
+}
+```
+
+组件被复用多次时，每次调用都会得到不同的 id，不需要调用方手工拼接随机值。
+
+## 为什么不用随机数
+
+随机数在服务端和客户端生成结果不同，会造成 hydration 不一致。`useId` 由 React 根据树位置生成，服务端和客户端可以保持对应。
+
+## 不要把它当业务 id
+
+`useId` 适合 DOM 关联，不适合数据库主键、列表 key、缓存 key 或跨请求持久化 id。业务实体应使用后端或数据层提供的稳定身份。
+
+## 多个字段
+
+可以用同一个 id 作为前缀生成关联属性：
+
+```tsx
+const id = useId()
+const inputId = `${id}-input`
+const errorId = `${id}-error`
+```
+
+<Callout title="可访问性检查">
+有了 id 还要保证 label 的 `htmlFor`、输入框的 `id` 和 `aria-describedby` 指向真实节点。id 本身不能替代语义标签和错误提示。
+</Callout>
+

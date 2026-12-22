@@ -1,0 +1,47 @@
+**Hooks 能按调用顺序找到自己的状态，是因为每个函数组件 Fiber 都保存着一条 Hook 链表。**
+
+## Mount 和 Update
+
+组件第一次 render 时，React 为每次 Hook 调用创建节点并串成链表。后续 render 按同样的调用顺序走旧链表，读取并更新对应节点：
+
+```text
+Fiber.memoizedState
+  ↓
+Hook 0 → Hook 1 → Hook 2 → null
+```
+
+因此 Hooks 不能写进条件分支、循环或嵌套函数。调用顺序改变后，`useState` 可能读到上一轮属于另一个 Hook 的节点。
+
+## Dispatcher
+
+React 在 render 开始时设置当前 dispatcher。mount 和 update 使用不同实现，但对外暴露同样的 `useState`、`useEffect` 等 API。Hook API 本身不需要知道当前处于哪一轮，它把工作交给 dispatcher。
+
+## State Hook 的更新路径
+
+```text
+setState(action)
+  → 创建 update
+  → 放入 Hook 的 update queue
+  → 标记 Fiber 和 root 的待处理 lanes
+  → 下一轮 render 消费 queue
+  → 按顺序应用 action，得到新 state
+```
+
+函数式更新之所以可靠，是因为它在消费队列时接收“当前正在计算的 state”，而不是捕获某次旧 render 的变量。
+
+## Effect Hook
+
+Effect 节点会保存 create、destroy 和依赖。依赖变化时，React 为它记录 effect 标记，commit 阶段再按对应时机执行创建和清理。
+
+<Callout title="源码练习">
+先实现一个只有 `useState` 的 Hook 链表，再加入 `useEffect` 的依赖比较。重点是“按顺序读取节点”，不是复制完整 React API。
+</Callout>
+
+## 速查
+
+- Hook 状态挂在 Fiber 上
+- Hook 节点按调用顺序串成链表
+- setter 把 update 放入队列
+- dispatcher 区分 mount 和 update
+- 条件调用会破坏索引对应关系
+

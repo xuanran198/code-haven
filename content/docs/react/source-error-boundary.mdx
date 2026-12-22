@@ -1,0 +1,35 @@
+**错误边界把渲染阶段的异常转换成捕获更新，并沿 Fiber 树向上寻找能够处理错误的边界。**
+
+## 错误传播
+
+```text
+子 Fiber render 抛出 Error
+  → work loop 记录异常
+  → 向 return 链寻找 class Error Boundary
+  → 为边界创建捕获更新
+  → unwind 子路径并标记需要卸载的部分
+  → 下一轮 render 显示 fallback
+```
+
+如果整棵树没有边界，React 会让未处理错误继续传播，通常导致 root 子树卸载。
+
+## 捕获更新
+
+边界通过 `getDerivedStateFromError` 计算 fallback state，通过 `componentDidCatch` 做上报。源码中它们最终都表现为一类更新，进入边界自己的队列并参与调度。
+
+## unwind 的意义
+
+异常跳出子树时，React 需要恢复 Context、Host context 和 work loop 中的栈状态。只找到边界而不恢复这些栈，会污染后续兄弟节点的渲染环境。
+
+## 事件错误为什么不同
+
+事件处理器在 commit 后由浏览器事件调用，不属于 render work loop 的异常路径。它需要业务代码自己捕获和展示错误。
+
+## 恢复和重试
+
+重试通常意味着重置边界 state、改变 key 或重新获取数据。错误边界不会自动让失败子树从错误状态恢复。
+
+<Callout title="源码与面试关键词">
+回答错误边界时可以按“捕获位置、更新类型、fallback render、componentDidCatch 上报、未捕获时卸载 root”五步展开。
+</Callout>
+

@@ -1,0 +1,44 @@
+**`useLayoutEffect` 在 DOM 更新后同步运行，适合读取布局并立即修正视觉结果。其他副作用优先使用 `useEffect`。**
+
+## 测量并定位浮层
+
+```tsx
+function Tooltip({ anchorRef }: { anchorRef: React.RefObject<HTMLElement | null> }) {
+  const tooltipRef = useRef<HTMLDivElement>(null)
+
+  useLayoutEffect(() => {
+    const anchor = anchorRef.current
+    const tooltip = tooltipRef.current
+    if (!anchor || !tooltip) return
+
+    const rect = anchor.getBoundingClientRect()
+    tooltip.style.transform = `translate(${rect.left}px, ${rect.bottom}px)`
+  })
+
+  return <div ref={tooltipRef}>说明</div>
+}
+```
+
+同步测量可以避免用户看到先出现在错误位置、再跳到正确位置的闪烁。
+
+## 与 `useEffect` 的区别
+
+| Hook | 时机 | 适合 |
+| --- | --- | --- |
+| `useLayoutEffect` | DOM 更新后、浏览器绘制前的同步边界 | 测量和修正布局 |
+| `useEffect` | 提交完成后的后续调度 | 订阅、请求、定时器和外部同步 |
+
+layout effect 会阻塞绘制。大量计算放进去会让页面卡顿。
+
+## 服务端环境
+
+服务端没有布局 API。共享组件需要考虑服务端渲染环境，不能在没有 DOM 的阶段读取 `window`、`document` 或元素尺寸。
+
+## `useInsertionEffect`
+
+它为 CSS-in-JS 库提供更早的样式插入边界。业务组件通常不需要使用，不能用它替代 layout effect 或 effect。
+
+<Callout title="判断方法">
+如果删除 effect 后只是数据同步失败，用 `useEffect`。如果会先显示错误布局，再跳到正确位置，才考虑 `useLayoutEffect`。
+</Callout>
+

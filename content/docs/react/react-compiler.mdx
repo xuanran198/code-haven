@@ -1,0 +1,37 @@
+**React Compiler 通过分析组件和 Hook 的纯度，自动插入必要的缓存，目标是减少手写 memoization 的负担。**
+
+## 它试图优化什么
+
+```tsx
+function ProductList({ products, query }: Props) {
+  const filtered = products.filter((product) => product.name.includes(query))
+  return <List items={filtered} />
+}
+```
+
+如果组件和依赖满足编译器的纯度约束，工具可能自动复用 `filtered` 或稳定传给子组件的值。
+
+## 编译器依赖的前提
+
+- render 没有修改外部状态
+- props、state 和局部变量的读写符合可分析规则
+- Hook 调用遵守规则
+- 不依赖隐式全局变化或不透明的副作用
+
+编译器不能把不纯代码变得正确。
+
+## 和手写缓存的关系
+
+`memo`、`useMemo` 和 `useCallback` 仍然是理解数据流和兼容旧代码的重要知识。启用编译器后，手写缓存要根据实际测量和编译器提示决定是否保留。
+
+## 排查编译后行为
+
+1. 先确认组件语义在没有缓存时是正确的
+2. 观察编译器是否跳过了组件或给出诊断
+3. 用 Profiler 比较编译前后的交互
+4. 对少量无法分析的代码使用局部边界，而不是全局关闭优化
+
+<Callout title="学习顺序">
+先掌握纯 render、不可变数据和 Hook 依赖，再学习 Compiler。否则很难判断是代码语义问题、缓存问题还是编译限制。
+</Callout>
+

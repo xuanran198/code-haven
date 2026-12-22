@@ -1,0 +1,35 @@
+**Suspense 通过捕获子树抛出的 thenable，把“暂时无法完成”转成边界状态，并在 promise 解决后安排重试。**
+
+## 挂起的基本路径
+
+```text
+子组件读取未完成资源
+  → 抛出 thenable
+  → work loop 捕获并找到最近 Suspense 边界
+  → 标记边界显示 fallback
+  → 为 thenable 注册 ping
+  → promise 完成后安排重试
+```
+
+这里的 thenable 是“具有 then 方法的对象”。它不是普通错误，也不代表请求一定成功。
+
+## fallback 与主内容
+
+边界会保存主内容和 fallback 的关系。首次挂起时可以显示 fallback，重试成功后恢复主内容。更新优先级决定 React 是立即切换、保留旧内容，还是把工作放进 transition。
+
+## ping 和重试
+
+thenable 完成后，ping 回调会标记相关 root 有工作。下一轮 render 重新尝试挂起子树，如果所有依赖都准备好，就沿正常 reconciliation 和 commit 路径完成。
+
+## SuspenseList 和边界设计
+
+多个边界可以分别加载，产品需要决定显示顺序、保留旧内容和 fallback 的布局。过大的边界会造成整块闪烁，过小的边界会增加协调复杂度。
+
+## 和错误边界的区别
+
+thenable 表示“等待”，Error 表示“失败”。两者在 render 阶段都需要向上寻找边界，但恢复机制不同。
+
+<Callout title="阅读源码提示">
+把 Suspense 当成一种 render 控制流，而不是 fetch API。重点跟踪“谁抛出 thenable、谁捕获、谁标记 fallback、谁在完成后 ping root”。
+</Callout>
+

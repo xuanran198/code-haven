@@ -1,0 +1,26 @@
+**手写题先定义公开行为和边界，再写最小实现。不要一开始复制框架的全部异常和并发处理。**
+
+<Question id="q-coding-usestate" related="react/source-mini-react" title="如何手写一个最小 useState？" hot>
+为当前函数组件保存一个 Hook 数组或链表，用调用顺序读取 state。setter 把 action 放入队列并触发 root 重新 render，下一轮按顺序消费值 action 和函数式 action。面试时要说明多组件和嵌套 render 的限制。
+</Question>
+
+<Question id="q-coding-effect" related="react/source-effects" title="如何手写 useEffect 的核心？">
+保存 create、destroy 和 deps。每次 render 用 Object.is 比较依赖，变化时记录 effect 标记。commit 后先调用旧 destroy，再调用新 create。还要处理卸载、空依赖和开发期重放。
+</Question>
+
+<Question id="q-coding-event" related="react/source-events" title="如何设计一个发布订阅 Hook？">
+store 维护 listeners，subscribe 添加并返回取消函数，emit 通知所有监听者。React 接入时优先使用 useSyncExternalStore，保证 render 读取的 snapshot 和订阅更新一致。
+</Question>
+
+<Question id="q-coding-request" related="react/use-effect" title="如何避免请求竞态？" hot>
+每次请求记录当前参数和取消能力。依赖变化或卸载时 AbortController.abort，响应回来后只接受仍然对应当前请求的结果。loading、success、error 和取消要有明确状态。
+</Question>
+
+<Question id="q-coding-controlled" related="react/forms-patterns" title="如何实现一个受控输入组件？">
+value 由 props 提供，用户输入通过 onChange 报告新值，组件自身不再保存第二份真实值。需要默认值时选择非受控模式，不要让同一实例在两种模式间切换。
+</Question>
+
+<Question id="q-coding-modal" related="react/portals" title="如何实现一个可访问的 Modal？">
+使用 Portal 挂到独立容器，提供 dialog 和 aria-modal，打开时保存并转移焦点，限制背景焦点，支持 Escape 和遮罩关闭，关闭后恢复原焦点。错误和加载状态单独设计边界。
+</Question>
+

@@ -1,0 +1,57 @@
+**React 的知识可以分成五层：描述 UI、管理状态、执行更新、连接宿主环境、阅读源码。**学习时先从上到下建立使用能力，再从下到上解释实现。
+
+## 五层知识地图
+
+| 层次 | 要回答的问题 | 关键知识 |
+| --- | --- | --- |
+| 描述 UI | 组件应该显示什么 | JSX、element、props、children、条件和列表 |
+| 管理状态 | 数据由谁拥有、怎样变化 | `useState`、`useReducer`、Context、状态提升、不可变更新 |
+| 执行更新 | 一次更新怎样变成 UI | render、reconciliation、commit、batching、effects |
+| 连接平台 | React 怎样接入浏览器 | React DOM、事件、ref、Portal、hydration、可访问性 |
+| 源码与性能 | 为什么这样设计、怎样定位问题 | Fiber、Update Queue、Lanes、Scheduler、Profiler、Suspense |
+
+## API 速查
+
+| API | 解决的问题 | 先读哪篇 |
+| --- | --- | --- |
+| `useState` | 简单局部状态 | [useState 和 useReducer](/docs/react/use-state-reducer) |
+| `useReducer` | 事件驱动的复杂状态 | [状态结构与派生数据](/docs/react/state-structure) |
+| `useEffect` | 同步外部系统 | [useEffect](/docs/react/use-effect) |
+| `useRef` | 保存不触发渲染的值 | [useRef、useMemo 和 useCallback](/docs/react/use-ref-memo) |
+| `useContext` | 跨层读取共享值 | [Context 与自定义 Hook](/docs/react/context-custom-hooks) |
+| `useMemo` / `useCallback` | 缓存计算或引用 | [缓存策略](/docs/react/memoization-strategy) |
+| `useTransition` | 标记非紧急更新 | [Transition 与 deferred value](/docs/react/use-transition-deferred) |
+| `useSyncExternalStore` | 订阅 React 外部的数据源 | [外部状态](/docs/react/use-sync-external-store) |
+| `createPortal` | 把子树放进另一个 DOM 容器 | [Portal](/docs/react/portals) |
+| `createRoot` | 创建客户端根节点 | [React DOM API](/docs/react/react-dom-api) |
+
+## 源码阅读地图
+
+```text
+JSX / createElement
+        ↓
+element 对象
+        ↓
+FiberRoot + Fiber 树
+        ↓
+Update Queue + Lanes
+        ↓
+Work Loop：beginWork / completeWork
+        ↓
+Reconciliation：复用、插入、删除、移动
+        ↓
+Commit：DOM、ref、layout effect
+        ↓
+Passive effects / Scheduler / 下一轮更新
+```
+
+## 面试复习地图
+
+1. 先能说清 props、state、key、effect 和 render/commit
+2. 再解释 Hooks 链表、Fiber 双缓冲、Update Queue 和 Lanes
+3. 最后练习输出题、手写题和性能场景题
+
+<Callout title="快速学习策略">
+每学一个 API，都用同一套模板记录：它解决什么问题、数据从哪里来、什么时候执行、会触发哪一轮 render、什么情况下会失效。这个模板也适用于源码和面试回答。
+</Callout>
+

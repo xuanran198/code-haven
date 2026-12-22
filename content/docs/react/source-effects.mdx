@@ -1,0 +1,38 @@
+**Effect 源码把副作用保存成带依赖的节点，render 阶段只比较并标记，commit 及其后的调度阶段才执行 create 和 destroy。**
+
+## Effect 节点
+
+概念上，一个 effect 需要保存：
+
+```ts
+type Effect = {
+  create: () => void | (() => void)
+  destroy: (() => void) | undefined
+  deps: unknown[] | null
+  tag: number
+  next: Effect
+}
+```
+
+多个 effect 会形成一个环状或线性链表，Fiber 在提交时按顺序遍历。
+
+## 依赖比较
+
+依赖数组存在时，React 对每个依赖做 `Object.is` 比较。所有依赖都相等时，可以复用上一次 effect，不设置需要执行的标记。任一依赖变化，就需要先清理旧 effect，再创建新 effect。
+
+## Mount 与 Update
+
+首次 render 为 effect 建立节点并标记 mount。后续 render 复用 Hook 节点，比较新旧依赖，决定是 no-op 还是添加 effect 标记。
+
+## Commit 时机
+
+layout effect 在 DOM 提交后同步处理。passive effect 不阻塞当前提交，通常进入后续调度。卸载和依赖变化时，旧 destroy 必须先执行。
+
+## 为什么 render 不能执行 effect
+
+render 可能被中断或丢弃。如果 render 期间就请求、订阅或写 DOM，React 无法为没有提交的树回滚副作用。
+
+<Callout title="源码排错">
+遇到 effect 重复，分别查看 Hook 节点是否复用、依赖比较是否变化、Fiber 是否被卸载重挂载，以及 Strict Mode 是否在开发期重放。
+</Callout>
+

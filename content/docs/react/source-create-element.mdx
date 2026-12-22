@@ -1,0 +1,54 @@
+**JSX 最终生成 element 对象，element 是描述 UI 的不可变数据，不是 Fiber，也不是 DOM 节点。**
+
+## JSX 到 element
+
+```tsx
+const element = <Button color="blue">保存</Button>
+```
+
+经过 JSX transform 后，语义接近：
+
+```tsx
+jsx(Button, { color: "blue", children: "保存" })
+```
+
+不同构建配置会使用 `jsx`、`jsxs` 或开发期版本，但最终都产生 React element。
+
+## element 的核心字段
+
+```ts
+type Element = {
+  type: string | Function
+  key: string | null
+  ref: unknown
+  props: Record<string, unknown>
+  // 开发环境还可能包含标识和校验信息
+}
+```
+
+`type` 决定使用原生宿主组件还是函数组件，`key` 参与子节点身份匹配，`props` 保存输入和 children。
+
+## props 的处理
+
+JSX 中的 `key` 和 `ref` 参与 React 内部工作，通常不会作为普通 props 传进组件。剩余属性会被合并成 props 对象，children 可能是单个值或数组。
+
+## element 和 Fiber 的区别
+
+```text
+一次 render 产生 element
+       ↓
+reconciler 根据 element 创建或复用 Fiber
+       ↓
+Fiber 跨 render 保存 state、队列、flags 和树关系
+```
+
+element 可以被重新创建，Fiber 才负责保持组件实例语义。
+
+## 为什么开发环境可能冻结
+
+冻结 element 和 props 可以尽早暴露“修改 React 输入”的错误。生产构建会减少这类检查，不应该依赖对象可变性。
+
+<Callout title="源码阅读入口">
+从 JSX transform 的输出开始，依次跟踪 element 创建、root.render、reconcileChildFibers 和 Fiber 构造，比直接从 DOM 操作逆推更容易。
+</Callout>
+
