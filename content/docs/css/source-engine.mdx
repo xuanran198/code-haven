@@ -1,0 +1,101 @@
+**CSS 源码阅读要沿着“文本 → 规则 → 计算样式 → 布局对象 → 绘制记录”追踪。** Chromium 中 Blink 负责 CSS 解析、样式匹配、布局和绘制，具体目录会随版本调整，阅读时优先抓数据结构和生命周期。
+
+## 源码入口和职责
+
+可以从 Chromium 的 Blink 目录按下面的职责寻找入口。
+
+| 阶段 | 关注对象 | 需要回答的问题 |
+| --- | --- | --- |
+| Token 化和解析 | CSS tokenizer、parser、CSSRule | 文本如何变成规则树和声明 |
+| CSSOM | StyleSheet、CSSStyleRule、CSS declaration | 脚本如何读取和修改规则 |
+| 样式匹配 | Selector checker、StyleResolver | 一个元素如何找到匹配规则 |
+| 计算样式 | ComputedStyle、StyleCascade | 继承、层叠和默认值如何合并 |
+| 失效传播 | Style invalidation | class、属性和伪类变化影响哪些节点 |
+| 布局 | LayoutObject、LayoutBox、LayoutNG | 尺寸、位置和约束如何计算 |
+| 绘制 | Paint property tree、DisplayItem | 如何生成绘制指令和图层属性 |
+| 合成 | Compositing、cc layer | 哪些内容进入独立图层 |
+
+## CSS 文本到 CSSOM
+
+CSS parser 先把字符流分成标识符、数字、函数、块和声明，再按 CSS 语法构造规则对象。错误恢复遵循规范，未知声明通常会被丢弃，浏览器可以继续解析后续规则。
+
+```text
+字符流
+  ↓ tokenizer
+token 序列
+  ↓ parser
+规则、选择器、声明和值
+  ↓ CSSOM / StyleSheet
+样式规则集合
+```
+
+脚本修改 `element.style` 时会生成或更新 inline declaration。修改 stylesheet 规则会影响共享的样式表，浏览器需要让受影响文档重新计算样式。
+
+## 样式匹配和层叠
+
+样式计算通常不会为每个元素从头扫描所有规则。浏览器会按选择器类型建立索引，再对候选规则进行匹配。匹配成功后，层叠算法结合来源、层、重要性、特异性和顺序选出声明，随后处理继承和计算值。
+
+```text
+元素状态变化
+  ↓
+失效集合判断
+  ↓
+候选选择器匹配
+  ↓
+层叠和继承
+  ↓
+ComputedStyle
+```
+
+class、id、属性、伪类和 DOM 结构变化会触发不同范围的失效。高效的 CSS 不是只看选择器字符数，而是要减少无必要的失效范围和 DOM 规模。
+
+## LayoutNG 和布局树
+
+DOM 树和布局树不是同一棵树。`display: none` 节点不会创建布局对象，伪元素可能创建布局对象，匿名盒子会补足布局结构。LayoutNG 以约束和 fragment 为核心，父级把可用空间、百分比和 writing mode 传给子树，子树返回尺寸和位置结果。
+
+一次布局可以从根节点开始，也可以从局部脏节点开始。几何属性变化可能向祖先传播，contain、独立格式化上下文和固定尺寸可以缩小影响范围。
+
+## 绘制和合成
+
+布局结果会进入绘制阶段，生成背景、边框、文本、阴影和图片的 DisplayItem。浏览器再根据 transform、clip、effect 和滚动属性构造 property trees，决定哪些内容可以独立合成。
+
+```text
+ComputedStyle
+  ↓
+Layout fragments
+  ↓
+Display items
+  ↓
+Paint chunks / property trees
+  ↓
+compositor frame
+```
+
+`transform` 和 `opacity` 动画在满足条件时可以只更新合成属性。`filter`、混合模式、大面积阴影和过多图层会增加栅格化与 GPU 内存成本。
+
+## 如何验证源码理解
+
+1. 在 DevTools Performance 录制一次 class 切换，定位 `Recalculate Style`、`Layout` 和 `Paint`。
+2. 对比修改 `color`、`width`、`transform` 时的 trace 事件。
+3. 在 Rendering 面板打开 Paint flashing 和 Layer borders，确认源码推断是否对应真实图层。
+4. 使用 Chromium trace 的 `blink_style`、`blink`、`cc` 类别观察主线程和合成线程的调用关系。
+
+源码阅读不要把某个文件名当成稳定 API。版本升级后优先重新确认调用链、数据结构和职责边界。
+
+## 手写实验
+
+可以做一个最小 CSS 引擎实验，逐步实现选择器、层叠和布局。
+
+```js
+function matchRule(element, rule) {
+  return rule.selector === `.${element.className}`
+}
+
+function computeStyle(element, rules) {
+  return rules
+    .filter((rule) => matchRule(element, rule))
+    .reduce((style, rule) => ({ ...style, ...rule.declarations }), {})
+}
+```
+
+这个实验只用于理解数据流。真实浏览器还要处理继承、伪类、匿名盒子、字体、writing mode、动画和无效化优化。

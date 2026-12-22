@@ -1,0 +1,33 @@
+PWA 面试要说明资源缓存、业务数据、Service Worker 生命周期和更新一致性之间的区别。
+
+<Question id="q-pwa-components" related="pwa/core" title="PWA 由哪些能力组成？">
+Manifest 描述安装信息和启动方式，Service Worker 处理生命周期、fetch、推送和后台事件，Cache Storage 缓存资源，IndexedDB 保存结构化离线数据。安装体验还取决于 HTTPS、图标、scope 和浏览器策略。
+</Question>
+
+<Question id="q-pwa-lifecycle" related="pwa/core" title="Service Worker 为什么有 waiting 阶段？" hot>
+新脚本安装成功后进入 waiting，避免直接打断仍由旧版本控制的页面。所有旧控制页面退出后才会激活。skipWaiting 可以提前激活，但要处理旧页面、新缓存和数据 schema 不兼容的风险。
+</Question>
+
+<Question id="q-pwa-cache" related="pwa/core" title="Cache First 和 Network First 怎么选？">
+Cache First 适合版本化静态资源和图标，Network First 适合需要新鲜度且允许离线回退的内容。HTML、API、用户私密数据和实时数据需要独立设计，不能对所有请求使用同一种策略。
+</Question>
+
+<Question id="q-pwa-offline" related="pwa/offline-sync" title="离线应用为什么需要 IndexedDB？">
+Cache Storage 更适合 Request/Response 资源，IndexedDB 适合结构化对象、草稿、队列和索引。离线编辑需要把实体和待同步操作放在本地事务中，再通过幂等键、版本和冲突策略与服务端同步。
+</Question>
+
+<Question id="q-pwa-sync" related="pwa/offline-sync" title="后台同步如何避免重复提交？">
+每个操作生成稳定的 idempotency key，服务端保存处理结果并返回同一结果。客户端记录 pending、sending、succeeded 和失败状态，重试使用退避和上限，业务冲突进入明确的恢复流程。
+</Question>
+
+<Question id="q-pwa-update" related="pwa/source-service-worker" title="PWA 更新后为什么用户仍看到旧代码？">
+可能是旧 Service Worker 仍处于 waiting，页面由旧版本控制，缓存 key 未变或更新检查没有触发。要检查 registration 状态、scope、Application 面板、Network 的缓存来源和 activate 清理逻辑。
+</Question>
+
+<Question id="q-pwa-scope" related="pwa/source-service-worker" title="Service Worker 的 scope 由什么决定？">
+默认 scope 是脚本所在目录及其子目录，也可以在 register 时指定更窄范围。更宽的 scope 需要脚本响应头允许，页面路径、部署子目录和 basePath 都要一起验证。
+</Question>
+
+<Question id="q-pwa-security" related="pwa/offline-sync" title="离线缓存有哪些安全风险？">
+缓存可能长期保存私密数据，在共享设备、浏览器同步、备份和退出登录场景中扩大暴露面。应最小化缓存内容、设置过期和用户隔离，登出时清理或失效私密缓存。
+</Question>

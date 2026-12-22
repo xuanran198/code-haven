@@ -1,0 +1,109 @@
+**WebRTC 面向低延迟实时媒体和点对点数据，WebTransport 面向基于 HTTP/3 的可靠流与不可靠数据报。** 两者都需要明确连接建立、拥塞、重连、权限和服务端架构。
+
+## WebRTC 的连接流程
+
+```text
+创建 RTCPeerConnection
+  ↓ addTrack / addTransceiver
+createOffer → setLocalDescription
+  ↓ 信令服务器转发 SDP
+对端 setRemoteDescription
+  ↓ createAnswer → setLocalDescription
+信令服务器转发 answer
+  ↓ ICE candidates
+ICE connectivity checks
+  ↓ STUN / TURN 选择路径
+DTLS + SRTP / SCTP
+  ↓
+音视频轨道和 DataChannel
+```
+
+信令不是 WebRTC 规范的一部分，可以使用 WebSocket、HTTP 或其他消息系统。SDP 描述媒体能力和候选信息，ICE 负责寻找可用路径，STUN 帮助发现公网映射，TURN 在直连失败时中继流量。
+
+## RTCPeerConnection 基础
+
+```js
+const pc = new RTCPeerConnection({
+  iceServers: [{ urls: "stun:stun.example.com" }],
+})
+
+localStream.getTracks().forEach((track) => {
+  pc.addTrack(track, localStream)
+})
+
+pc.ontrack = (event) => {
+  remoteVideo.srcObject = event.streams[0]
+}
+
+pc.onicecandidate = ({ candidate }) => {
+  if (candidate) signaling.send({ type: "candidate", candidate })
+}
+```
+
+生产环境要准备 TURN，监听 `connectionstatechange`、`iceconnectionstatechange`、`signalingstatechange` 和 `icecandidateerror`。网络切换、设备切换和后台恢复都需要重新协商或重建连接。
+
+## Track、Transceiver 和媒体控制
+
+Track 是媒体流，Transceiver 维护一个发送方向和接收方向。`replaceTrack()` 可以切换摄像头或屏幕而不重新协商，`RTCRtpSender.setParameters()` 可以调整编码层、码率和优先级。
+
+多人会议通常使用 SFU 转发不同参与者的媒体轨道，MCU 在服务端混合后发送一条流。SFU 更适合低延迟和客户端布局，MCU 更容易控制输出但服务端计算和延迟更高。
+
+## WebRTC DataChannel
+
+DataChannel 基于 SCTP，支持 ordered、可靠或部分可靠传输。
+
+```js
+const channel = pc.createDataChannel("events", {
+  ordered: false,
+  maxRetransmits: 2,
+})
+
+channel.onopen = () => channel.send(JSON.stringify({ type: "cursor", x: 10 }))
+channel.onmessage = (event) => consume(JSON.parse(event.data))
+```
+
+光标、游戏状态和实时指标可以接受丢包，文档操作、权限和交易状态需要可靠有序传输或独立 HTTP API。
+
+## WebTransport
+
+WebTransport 通过 HTTPS 建立会话，提供双向可靠流、单向流和 Datagram。流适合有序可靠的文件和消息，Datagram 适合可以丢失或乱序的实时状态。
+
+```js
+const transport = new WebTransport("https://api.example.com/session")
+await transport.ready
+
+const stream = await transport.createBidirectionalStream()
+const writer = stream.writable.getWriter()
+await writer.write(new TextEncoder().encode("hello"))
+await writer.close()
+
+const datagramWriter = transport.datagrams.writable.getWriter()
+await datagramWriter.write(new Uint8Array([1, 2, 3]))
+```
+
+服务端需要支持 HTTP/3、QUIC 和 WebTransport 会话，浏览器还会执行 HTTPS、证书、CORS 和权限相关检查。应用需要处理 `ready`、`closed`、流错误、网络切换和重连。
+
+## 选型对比
+
+| 技术 | 方向 | 可靠性 | 适合 |
+| --- | --- | --- | --- |
+| HTTP / fetch | 请求响应 | 可靠 | 普通 API、文件和页面资源 |
+| SSE | 服务端到客户端 | 可靠、有序 | 事件推送和简单实时状态 |
+| WebSocket | 双向 | 可靠、有序 | 聊天、控制信令和实时业务 |
+| WebRTC | 点对点或媒体服务器 | 媒体可调、DataChannel 可选 | 音视频、低延迟媒体和点对点数据 |
+| WebTransport | 双向流和数据报 | 流可靠，数据报可丢失 | HTTP/3 实时协议、游戏和大规模实时数据 |
+
+## 质量与排障
+
+WebRTC 用 `getStats()` 观察 RTT、丢包、抖动、码率、帧率、解码时间和候选路径。出现卡顿时先判断采集、编码、网络、服务端转发还是解码渲染瓶颈。
+
+```js
+const stats = await pc.getStats()
+for (const report of stats.values()) {
+  if (report.type === "inbound-rtp") {
+    console.log(report.packetsLost, report.jitter, report.framesPerSecond)
+  }
+}
+```
+
+重连要有退避、连接状态机、房间状态恢复和旧连接清理。不要在每次 `iceconnectionstatechange` 时无条件创建新连接，否则容易产生重复媒体和资源泄漏。

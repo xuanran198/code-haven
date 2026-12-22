@@ -1,0 +1,118 @@
+**PWA 把 Web 页面组合成可安装、可离线、可恢复的应用体验。** 核心能力来自 Web App Manifest、Service Worker、Cache Storage、IndexedDB、推送和浏览器的安装策略。
+
+## PWA 的组成
+
+```text
+页面 UI
+  ├─ Manifest：名称、图标、启动方式和显示模式
+  ├─ Service Worker：安装、缓存、fetch、推送和后台事件
+  ├─ Cache Storage：请求与响应缓存
+  ├─ IndexedDB：结构化离线数据
+  └─ Web App 安装：浏览器根据清单和用户行为提供安装入口
+```
+
+PWA 不是一个单独框架。页面仍然运行在浏览器中，离线体验取决于资源缓存、数据模型、更新策略和失败恢复。
+
+## Web App Manifest
+
+```json
+{
+  "name": "学习工作台",
+  "short_name": "工作台",
+  "start_url": "/app",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#111827",
+  "background_color": "#ffffff",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
+```
+
+`start_url`、`scope`、图标、显示模式和主题颜色需要与部署路径一致。使用 `basePath`、子目录部署或多租户域名时，要检查清单 URL、Service Worker scope 和资源地址。
+
+## Service Worker 生命周期
+
+Service Worker 脚本由浏览器注册、安装、等待、激活和控制页面。
+
+```text
+register()
+  ↓
+install → 预缓存静态资源
+  ↓ skipWaiting 或等待旧版本页面关闭
+activate → 清理旧缓存、声明控制范围
+  ↓
+fetch / message / push / sync
+```
+
+```js
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches.open("app-v1").then((cache) =>
+      cache.addAll(["/", "/app.js", "/styles.css"])
+    )
+  )
+})
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((key) => key !== "app-v1").map((key) => caches.delete(key)))
+    )
+  )
+})
+```
+
+`event.waitUntil` 告诉浏览器异步任务的生命周期。安装失败会让新版本无法激活，激活失败会保留旧版本。更新策略要避免新旧页面使用不兼容的缓存和数据格式。
+
+## 缓存策略
+
+| 策略 | 行为 | 适合 |
+| --- | --- | --- |
+| Cache First | 先读缓存，失败再请求 | 版本化静态资源、图标 |
+| Network First | 先请求，失败回退缓存 | 文章、列表和可接受旧数据的页面 |
+| Stale While Revalidate | 先返回缓存，后台刷新 | 头像、配置和常用内容 |
+| Network Only | 只走网络 | 实时数据、支付和权限请求 |
+| Cache Only | 只读缓存 | 安装时预缓存的离线页面 |
+
+缓存策略要按资源类型设计。HTML 和 JS 版本关系最敏感，API 数据需要过期、验证和清理，用户私密数据要评估持久化与退出登录行为。
+
+## 离线回退
+
+```js
+self.addEventListener("fetch", (event) => {
+  if (event.request.mode !== "navigate") return
+
+  event.respondWith(
+    fetch(event.request).catch(() => caches.match("/offline.html"))
+  )
+})
+```
+
+离线页面要告诉用户当前状态、可用操作和重试方式。只缓存静态壳不能自动让业务数据离线可用，还要为查询、编辑和同步设计数据模型。
+
+## 调试 PWA
+
+Application 面板可以查看 Manifest、Service Worker、Cache Storage、IndexedDB 和 Clear storage。Network 面板查看 `from ServiceWorker`、响应状态和缓存来源。调试时可使用 Update on reload、Bypass for network、Unregister 和离线模拟。
+
+## 安装和更新注意事项
+
+- HTTPS 是生产 PWA 的基础，开发环境通常使用 localhost。
+- Service Worker 的 scope 受脚本路径和注册选项限制。
+- `skipWaiting` 与 `clientsClaim` 会让新代码更快接管，但可能让旧页面和新缓存短暂不兼容。
+- 缓存名要带版本并在 activate 中清理旧版本。
+- 失败的预缓存不要留下半成品缓存。
+- 退出登录时清除或隔离用户私密缓存。
+
+## 速查
+
+| 需求 | 组合 |
+| --- | --- |
+| 可安装 | Manifest + HTTPS + 图标 |
+| 离线打开 | 预缓存 + 导航回退 |
+| 离线读取数据 | Cache Storage 或 IndexedDB |
+| 后台同步 | IndexedDB + Background Sync |
+| 推送通知 | Push API + Notification + Service Worker |
+| 排查缓存 | Application + Network + Clear storage |

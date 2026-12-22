@@ -1,0 +1,92 @@
+**前端安全的核心是控制数据进入哪里、以什么身份执行、能访问哪些资源。** 浏览器提供同源策略、CORS、Cookie 属性、CSP、沙箱和权限模型，应用需要把这些边界配置成完整的防线。
+
+## 威胁模型
+
+先区分攻击者能力和保护目标。
+
+| 场景 | 攻击者能力 | 保护目标 |
+| --- | --- | --- |
+| 存储型 XSS | 把脚本写入数据库并等待用户打开 | 账户、页面和同源数据 |
+| 反射型 XSS | 诱导用户访问包含恶意参数的链接 | 当前页面和用户操作 |
+| CSRF | 借助用户已有 Cookie 发起请求 | 修改状态的接口 |
+| 点击劫持 | 把页面嵌入透明 iframe | 用户点击和敏感操作 |
+| 供应链攻击 | 污染依赖、脚本或 CDN | 构建产物和运行时 |
+| 数据泄露 | 读取日志、URL、Storage 或错误信息 | Token、个人数据和业务秘密 |
+
+安全设计先确定数据分类、信任边界、身份凭证、可接受的损失和审计方式。客户端校验改善体验，服务端仍必须执行最终权限判断。
+
+## 同源策略和 CORS
+
+源由协议、主机和端口组成。浏览器把不同源的脚本限制在受控的读取、写入和通信边界内。CORS 是服务器通过响应头声明允许哪些跨源请求，浏览器根据声明决定是否把响应交给脚本。
+
+简单请求和预检请求的触发条件不同。非简单请求先发送 `OPTIONS`，服务器要返回允许的 method、headers 和 origin。带凭证时不能使用通配符 `*`，必须明确 Origin，并设置 `Access-Control-Allow-Credentials: true`。
+
+```http
+Access-Control-Allow-Origin: https://app.example.com
+Access-Control-Allow-Credentials: true
+Access-Control-Allow-Methods: GET, POST, PUT
+Access-Control-Allow-Headers: Content-Type, Authorization
+Vary: Origin
+```
+
+CORS 控制浏览器脚本读取响应，不能当作服务端鉴权。接口仍然需要检查身份、权限、CSRF 和输入。
+
+## XSS 防护
+
+XSS 发生在不可信数据被当成 HTML、JavaScript、URL 或 CSS 解释时。常见来源包括搜索参数、评论、富文本、Markdown、SVG、文件名和第三方脚本。
+
+| 上下文 | 安全做法 |
+| --- | --- |
+| 文本节点 | 使用 `textContent` 或框架默认转义 |
+| HTML | 使用可信 sanitizer，限制标签、属性和 URL 协议 |
+| 属性 | 按属性类型编码，禁止把用户值拼进事件属性 |
+| URL | 解析协议和主机，拒绝 `javascript:` 等危险协议 |
+| JavaScript | 不把用户值拼入 `eval`、`new Function` 或脚本字符串 |
+| CSS | 避免把不可信值拼入 style 和选择器 |
+
+```js
+title.textContent = userInput
+// 需要富文本时先通过可信 sanitizer 处理
+content.innerHTML = sanitizeHtml(markdownToHtml(userInput))
+```
+
+不要把 `innerHTML`、`dangerouslySetInnerHTML`、模板字符串和 Markdown 渲染本身视为安全。安全取决于输入是否可信、输出上下文和 sanitizer 配置。
+
+## Cookie、Session 和 CSRF
+
+`HttpOnly` 防止脚本读取 Cookie，`Secure` 要求 HTTPS，`SameSite` 限制跨站请求携带 Cookie，`Domain` 和 `Path` 控制发送范围。认证 Cookie 通常应设置 `Secure; HttpOnly; SameSite=Lax`，跨站业务需要基于威胁模型选择 `SameSite=None; Secure`。
+
+CSRF 防护可以组合 SameSite、CSRF token、Origin/Referer 校验和服务端状态检查。只检查自定义请求头并不等于完整防护，跨源表单和导航的行为需要单独验证。
+
+## CSP 和安全响应头
+
+CSP 通过响应头限制脚本、样式、图片、连接和 iframe 的来源。推荐从 `Content-Security-Policy-Report-Only` 逐步收集报告，再切换到强制模式。
+
+```http
+Content-Security-Policy: default-src 'self'; script-src 'self' 'nonce-...'; object-src 'none'; base-uri 'self'; frame-ancestors 'none';
+X-Content-Type-Options: nosniff
+Referrer-Policy: strict-origin-when-cross-origin
+Permissions-Policy: camera=(), microphone=()
+```
+
+`frame-ancestors` 控制谁可以嵌入页面，`X-Frame-Options` 是较旧的兼容机制。HSTS 让浏览器优先使用 HTTPS，SRI 可以校验外部静态资源完整性。
+
+## 安全编码检查
+
+- 所有权限判断放在服务端，前端按钮隐藏只是体验层。
+- 不把 Token、密码和个人信息写入 URL、日志、错误上报和第三方分析参数。
+- 文件上传检查大小、类型、内容签名和存储位置，下载时设置正确的 `Content-Disposition`。
+- 跳转使用允许列表，避免开放重定向。
+- 解析 JSON、CSV、SVG 和 Markdown 时明确输入格式和 sanitizer。
+- 依赖锁文件、审计脚本、限制安装脚本并检查发布产物。
+
+## 速查
+
+| 问题 | 首要检查 |
+| --- | --- |
+| 页面执行了陌生脚本 | XSS、CSP、第三方脚本和依赖 |
+| 跨域请求失败 | Origin、预检、允许 headers、凭证和 Vary |
+| 用户被登出或请求未带 Cookie | Secure、SameSite、Domain、Path、HTTPS |
+| 页面被嵌入 | CSP frame-ancestors、X-Frame-Options |
+| 富文本有风险 | sanitizer、输出上下文和 URL 协议 |
+| 外部脚本被篡改 | SRI、CSP、依赖锁定和供应链审计 |

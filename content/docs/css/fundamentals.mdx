@@ -1,0 +1,181 @@
+**CSS 负责把结构化文档转换成可布局、可绘制的视觉结果。** 学习 CSS 要同时理解选择器匹配、层叠计算、盒模型、格式化上下文和浏览器渲染流水线。只记属性名称很难处理真实项目里的覆盖、布局和响应式问题。
+
+## CSS 的工作模型
+
+浏览器收到 HTML 和 CSS 后，会把 HTML 解析成 DOM，把 CSS 解析成 CSSOM，再为每个元素计算最终样式。布局阶段决定尺寸和位置，绘制阶段生成绘制指令，合成阶段把图层组合成帧。
+
+```text
+HTML → DOM
+CSS  → CSSOM
+DOM + CSSOM → 样式计算 → 布局 → 绘制 → 合成
+```
+
+CSS 声明最终能否生效，取决于来源、层叠层、重要性、特异性、出现顺序和继承。布局问题先看计算后的样式，再看盒模型和父级格式化上下文。
+
+## 选择器和层叠
+
+常用选择器包括类型、类、ID、属性、后代、子代、相邻兄弟、一般兄弟、`:is()`、`:where()`、`:has()` 和伪元素。选择器要表达组件状态和结构关系，避免依赖深层 DOM 路径。
+
+```css
+/* 组件边界清晰，状态放在 class 或 data attribute 上 */
+.card[data-state="open"] .card__body {
+  display: block;
+}
+
+/* :where() 的特异性为 0，适合作为基础样式 */
+:where(.prose h2, .prose h3) {
+  margin-block: 1.5em 0.5em;
+}
+```
+
+特异性可以粗略看成 `(ID, class/attribute/pseudo-class, type/pseudo-element)` 三元组。`!important` 会改变层叠优先级，应该用于明确的基础设施边界，例如无障碍用户样式或第三方覆盖入口。
+
+`inherit` 继承父元素的计算值，`initial` 使用属性初始值，`unset` 在可继承属性上等同于 `inherit`，在不可继承属性上等同于 `initial`，`revert` 回退到更早的层叠来源。
+
+## 盒模型和尺寸
+
+默认 `box-sizing: content-box`，`width` 只表示内容区。项目通常在全局设置 `border-box`，让宽高包含 padding 和 border。
+
+```css
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+.panel {
+  width: min(100% - 2rem, 64rem);
+  margin-inline: auto;
+  padding: 1rem;
+  border: 1px solid var(--border);
+}
+```
+
+元素最终占用的尺寸由内容、padding、border、margin、最小最大约束和父级布局共同决定。`margin` 可以发生折叠，Flex 和 Grid 容器中的 margin 行为又不同，遇到间距问题优先使用 `gap`。
+
+## display 和格式化上下文
+
+`display` 决定元素参与哪种格式化上下文。
+
+| 值 | 主要行为 |
+| --- | --- |
+| `block` | 独占一行，参与块格式化上下文 |
+| `inline` | 参与行内排版，宽高通常由内容决定 |
+| `inline-block` | 保留行内排列，同时拥有盒模型尺寸 |
+| `flex` | 建立 Flex formatting context |
+| `grid` | 建立 Grid formatting context |
+| `none` | 元素和后代不参与布局树 |
+| `contents` | 外层盒子消失，后代参与父级布局，使用时要检查可访问性和语义 |
+
+BFC 能隔离浮动、阻止 margin 折叠并让容器包含内部浮动。常见创建方式包括 `display: flow-root`、非 `visible` 的 overflow、绝对定位和 Flex/Grid 容器。
+
+## Flex 布局
+
+Flex 适合一维布局。主轴由 `flex-direction` 决定，交叉轴与主轴垂直。
+
+```css
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.toolbar__main {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+```
+
+`flex: 1 1 0` 表示元素可以增长和收缩，基础尺寸为 0。Flex 子项默认 `min-width: auto`，长文本可能阻止收缩，需要在允许收缩的子项上设置 `min-width: 0`。`justify-content` 控制主轴分布，`align-items` 控制交叉轴对齐，`align-content` 只在多行时生效。
+
+## Grid 布局
+
+Grid 适合二维布局。显式网格由 `grid-template-columns` 和 `grid-template-rows` 定义，隐式网格由自动放置规则产生。
+
+```css
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 1rem;
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr);
+  align-items: center;
+}
+```
+
+`minmax(0, 1fr)` 能允许轨道收缩，避免长内容撑破网格。`auto-fit` 会折叠空轨道，`auto-fill` 会保留轨道。复杂页面先画出行列和区域，再决定使用显式区域还是自动放置。
+
+## 定位、层叠上下文和 z-index
+
+`static` 使用普通流，`relative` 保留原位置并提供定位参考，`absolute` 脱离普通流，`fixed` 相对视口或特定 containing block 定位，`sticky` 在滚动阈值内表现为相对定位，超过阈值后固定在滚动容器中。
+
+`z-index` 只在同一个层叠上下文内比较。`transform`、`opacity < 1`、`filter`、`isolation: isolate`、定位元素配合 z-index 等都可能创建新的层叠上下文。看到 z-index 失效时，先沿祖先检查层叠上下文，而不是继续增大数值。
+
+## 响应式设计
+
+优先使用流式布局、`min()`、`max()`、`clamp()` 和容器查询，让组件根据可用空间变化。
+
+```css
+.title {
+  font-size: clamp(1.5rem, 5vw, 3rem);
+}
+
+.card-grid {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: 1fr;
+}
+
+@container (min-width: 40rem) {
+  .card-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+```
+
+媒体查询适合页面或设备环境，容器查询适合组件自身的可用空间。响应式断点应由内容自然决定，避免只按设备型号写断点。
+
+## 颜色、字体和可访问性
+
+使用 CSS 自定义属性集中管理颜色、间距、字体和圆角。颜色要同时满足文本对比度、焦点可见性和禁用状态的可辨识性。字体加载要考虑 `font-display`、字体回退和布局偏移。
+
+```css
+:root {
+  color-scheme: light dark;
+  --surface: light-dark(#ffffff, #16181d);
+  --text: light-dark(#1b1d22, #f4f5f7);
+  --focus: #4f8cff;
+}
+
+button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+```
+
+减少动画时使用 `prefers-reduced-motion`，高对比和键盘焦点不能只依赖颜色变化。
+
+## 调试和性能
+
+DevTools 的 Elements 面板查看 Computed 和 Box Model，Rendering 面板查看 Paint flashing，Performance 面板查看 Recalculate Style、Layout 和 Paint。改动几何属性通常会影响布局，改动颜色和阴影可能触发绘制，独立图层上的 `transform` 和 `opacity` 更容易由合成线程处理。
+
+避免在循环里交替写样式和读取布局。批量读完尺寸后再写样式，或者使用 class 切换和 `requestAnimationFrame` 合并更新。`will-change` 会增加图层和内存成本，只在明确需要时使用。
+
+## 速查
+
+| 需求 | 首选方案 |
+| --- | --- |
+| 一维排列 | Flex |
+| 二维卡片和页面骨架 | Grid |
+| 元素相对容器响应 | Container Queries |
+| 页面级响应 | Media Queries |
+| 居中 | Flex/Grid 的对齐属性 |
+| 统一主题 | CSS Variables |
+| 流畅动画 | `transform`、`opacity` |
+| 只影响当前组件的基础样式 | `:where()` 或组件层级 |
+| 排查覆盖问题 | Computed、Styles、层叠顺序和特异性 |

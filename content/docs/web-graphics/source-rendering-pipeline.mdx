@@ -1,0 +1,86 @@
+**图形源码阅读要把页面 API、Canvas/SVG 实现、命令缓冲、GPU 进程和显示合成串起来。** JavaScript 调用一次 `draw`，并不等于 GPU 立即执行一次绘制。
+
+## Canvas 2D 到显示
+
+```text
+CanvasRenderingContext2D API
+  ↓
+绘制状态和命令记录
+  ↓
+Skia / display list
+  ↓
+栅格化线程或 GPU
+  ↓
+图层 / 合成帧
+  ↓
+屏幕显示
+```
+
+Canvas 2D 需要维护 transform、clip、paint、path 和 bitmap 资源。部分绘制会缓存或批处理，读取像素、改变尺寸和频繁切换状态会触发更高成本。
+
+## WebGL 命令路径
+
+```text
+JavaScript WebGL binding
+  ↓ 参数校验和状态机
+command buffer / GLES translation
+  ↓ IPC
+GPU process
+  ↓ driver
+GPU command queue
+  ↓
+framebuffer / compositor
+```
+
+WebGL binding 负责 API 参数、对象身份和错误状态，GPU 进程执行图形命令并隔离驱动崩溃风险。shader 编译、纹理上传和 framebuffer 切换可能有同步或异步成本。
+
+## WebGPU 命令路径
+
+WebGPU 在浏览器中维护 adapter、device、resource、pipeline、bind group 和 command encoder。验证层检查资源使用、格式、绑定和生命周期，再把命令转换到平台图形 API，例如 Vulkan、Metal、Direct3D 或其他后端。
+
+```text
+WebGPU JavaScript API
+  ↓ validation / resource tracking
+command encoder
+  ↓ queue.submit
+browser graphics backend
+  ↓
+platform GPU API
+  ↓
+GPU process / driver / device
+```
+
+显式资源模型让浏览器更容易检查和调度，但应用需要自己管理 buffer、texture、pipeline、bind group 和设备丢失恢复。
+
+## SVG 的另一条路径
+
+SVG 元素属于 DOM，样式计算和布局会生成图形对象，事件命中和可访问性依赖 DOM 树。SVG 适合少量可交互元素，大量节点会增加样式、布局和内存成本。SVG 也可以作为图片进入 Canvas 或 GPU 纹理，路径会随使用方式变化。
+
+## 图形性能验证
+
+1. 用 Performance 观察脚本、Raster、GPU 和 Composite 轨道。
+2. 用 DevTools Rendering 打开 FPS、Paint flashing 和 Layer borders。
+3. 比较每帧 draw call、纹理上传、Canvas 尺寸和主线程对象分配。
+4. 模拟上下文丢失、设备切换、页面隐藏和低端 GPU。
+5. 对照 CPU fallback 和 GPU 路径，确认优化收益来自真实瓶颈。
+
+## 手写最小渲染器
+
+可以先实现一个 Canvas 命令列表，再加入批处理。
+
+```js
+const commands = []
+
+function rect(x, y, width, height, color) {
+  commands.push({ type: "rect", x, y, width, height, color })
+}
+
+function render(ctx) {
+  for (const command of commands) {
+    ctx.fillStyle = command.color
+    ctx.fillRect(command.x, command.y, command.width, command.height)
+  }
+}
+```
+
+继续扩展可以加入状态排序、脏区域、离屏缓存、纹理图集和 hit testing，从而理解真实图形引擎为什么要把 API 调用转换成中间命令。

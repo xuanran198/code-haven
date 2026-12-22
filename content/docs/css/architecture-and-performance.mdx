@@ -1,0 +1,114 @@
+**CSS 工程化的目标是让样式边界可预测、运行成本可测量、组件修改不产生意外影响。** 复杂项目要把层叠、命名、主题、构建和运行时性能一起设计。
+
+## 层叠层和样式边界
+
+`@layer` 可以显式定义层叠顺序。层的顺序优先于普通选择器特异性，适合把 reset、基础、组件、工具类和覆盖层拆开。
+
+```css
+@layer reset, base, components, utilities, overrides;
+
+@layer reset {
+  *, *::before, *::after { box-sizing: border-box; }
+}
+
+@layer components {
+  .button { border-radius: 0.5rem; }
+}
+```
+
+第三方样式放入独立层，业务覆盖层放在后面。这样可以减少 `!important`，也不会因为引入库的选择器稍微变长就破坏覆盖关系。
+
+## CSS 架构
+
+常见组织方式包括按页面组织、按组件组织、BEM、Utility-first 和 CSS Modules。选择方式要与团队规模、组件复用范围和构建工具匹配。
+
+| 方案 | 优点 | 边界 |
+| --- | --- | --- |
+| BEM | 命名和依赖关系清晰 | 类名较长，组合能力依赖约定 |
+| CSS Modules | 默认局部作用域，适合组件 | 跨组件主题和全局覆盖需要额外入口 |
+| Utility-first | 组合快速，设计约束集中 | HTML class 较长，需要统一 token |
+| CSS-in-JS | 样式和组件逻辑靠近 | 运行时成本、SSR 和提取策略要评估 |
+| 原子 CSS | 复用率高，产物可控 | 调试和语义命名需要工具支持 |
+
+组件样式应拥有明确的输入和输出。输入包括 token、状态和尺寸，输出包括 DOM 结构、class 和可访问状态。不要让组件依赖页面祖先的任意选择器。
+
+## 主题和设计 Token
+
+Token 分为原始值、语义值和组件值。主题切换只替换语义 token，组件代码保持稳定。
+
+```css
+:root {
+  --color-blue-600: #2563eb;
+  --space-3: 0.75rem;
+  --color-action: var(--color-blue-600);
+}
+
+[data-theme="dark"] {
+  --color-action: #8ab4ff;
+}
+
+.button {
+  color: white;
+  background: var(--color-action);
+  padding: var(--space-3) 1rem;
+}
+```
+
+在 JS 中切换主题时优先修改根元素的 data attribute 或 class。批量更新 token 比为每个节点写行内样式更容易维护，也更利于缓存和调试。
+
+## 动画和交互性能
+
+动画分成布局动画、绘制动画和合成动画。`width`、`height`、`top`、`left` 可能触发布局，`color`、`background`、`box-shadow` 通常需要绘制，独立图层上的 `transform`、`opacity` 更适合高频动画。
+
+```css
+.drawer {
+  transform: translateX(100%);
+  transition: transform 180ms ease;
+}
+
+.drawer[data-open="true"] {
+  transform: translateX(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+```
+
+使用 `content-visibility: auto` 延迟长列表屏幕外内容的布局和绘制，配合 `contain-intrinsic-size` 预估尺寸。`contain` 可以限制布局、绘制和尺寸影响范围，但要验证 sticky、百分比尺寸和可访问性行为。
+
+## CSS 构建流水线
+
+典型流程包括解析、PostCSS 插件、嵌套转换、前缀处理、模块化命名、压缩、提取和资源指纹。
+
+1. 解析入口和 `@import`，建立依赖图。
+2. 运行语法转换、变量处理、嵌套和浏览器前缀插件。
+3. 按组件或入口提取 CSS，生成 source map。
+4. 压缩空白、合并规则、删除安全的未使用声明。
+5. 输出带 hash 的资源并设置长期缓存。
+
+删除未使用 CSS 必须区分静态 class、动态拼接、第三方模板和服务端渲染输出。动态 class 应通过 safelist 或显式映射告诉构建工具。
+
+## 运行时性能排查
+
+Performance 录制时关注 `Recalculate Style`、`Layout`、`Paint` 和 `Composite Layers`。出现长时间样式计算时，检查 DOM 规模、选择器复杂度、频繁 class 切换和强制同步布局。出现图层数量过多时，检查 `will-change`、transform、filter、视频和重叠元素。
+
+CSS 性能优化顺序可以固定为：减少不必要的 DOM 和样式范围，减少同步布局，避免每帧创建新样式对象，最后再考虑选择器微优化。先用 trace 证明瓶颈，再改代码。
+
+## 组件库和 SSR
+
+组件库需要同时提供样式入口、变量入口、reset 约定和构建产物。消费端要明确 CSS 是全量引入、按组件引入还是按页面提取。SSR 场景要防止服务端和客户端生成不同 class 名称，也要避免关键 CSS 延迟导致首屏闪烁。
+
+CSS-in-JS 需要关注服务端注入顺序、hydration 一致性、运行时序列化和缓存。Tailwind 等原子化方案需要关注动态类名扫描、插件顺序和设计 token 的单一来源。
+
+## 进阶清单
+
+- `@scope`、CSS Nesting、`color-mix()` 和相对颜色
+- Container Query Units、Subgrid 和 Anchor Positioning
+- 关键 CSS、预加载字体和避免 FOIT/FOUT
+- CSS 规则覆盖率和产物体积预算
+- 主题切换、打印样式、强制颜色和高对比模式
+- 组件 API、slot 样式边界和 Shadow DOM

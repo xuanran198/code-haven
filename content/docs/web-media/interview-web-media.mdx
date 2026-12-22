@@ -1,0 +1,33 @@
+Web 多媒体面试要从媒体对象、传输路径、权限和故障恢复回答。
+
+<Question id="q-media-stream" related="web-media/core" title="MediaStream、Track 和 MediaRecorder 有什么关系？">
+MediaStream 是轨道集合，MediaStreamTrack 表示音频或视频源，MediaRecorder 从 MediaStream 读取并编码为 Blob。轨道可以同时连接到 video、录制器、Web Audio 和 WebRTC，停止轨道会影响所有消费者。
+</Question>
+
+<Question id="q-media-permission" related="web-media/core" title="getUserMedia 为什么经常失败？">
+常见原因是非安全上下文、用户拒绝、没有设备、设备被占用、约束无法满足、页面没有用户手势或权限策略禁止。要区分 NotAllowedError、NotFoundError、NotReadableError 和 OverconstrainedError，并提供恢复 UI。
+</Question>
+
+<Question id="q-webrtc-flow" related="web-media/webrtc-webtransport" title="WebRTC 建立连接需要哪些步骤？" hot>
+创建 PeerConnection，添加 track 或 transceiver，交换 offer/answer 和 ICE candidate，使用 STUN/TURN 找到路径，经过 DTLS 建立安全连接，媒体通过 SRTP、数据通过 SCTP 传输。信令服务器负责转发协商消息，但不属于 WebRTC 标准本身。
+</Question>
+
+<Question id="q-webrtc-turn" related="web-media/webrtc-webtransport" title="为什么生产环境需要 TURN？">
+STUN 只能帮助发现公网映射，NAT、防火墙和企业网络可能阻止点对点直连。TURN 作为中继让双方通过服务器传输媒体，增加带宽和成本，但提高连接成功率。生产系统要监控候选类型和中继比例。
+</Question>
+
+<Question id="q-webrtc-sfu" related="web-media/webrtc-webtransport" title="SFU 和 MCU 如何选择？">
+SFU 转发参与者的媒体流，客户端负责布局和部分解码，延迟与服务端成本较低。MCU 在服务端混合输出，客户端负担小但服务端计算和延迟更高。会议规模、布局、录制和终端能力决定选择。
+</Question>
+
+<Question id="q-webtransport" related="web-media/webrtc-webtransport" title="WebTransport 和 WebSocket 有什么区别？">
+WebSocket 提供可靠有序的双向字节流，生态成熟。WebTransport 基于 HTTP/3，提供多个可靠流和可丢失的数据报，适合需要区分可靠消息与实时状态的协议。服务端部署、浏览器兼容和重连模型要一起评估。
+</Question>
+
+<Question id="q-media-stats" related="web-media/webrtc-webtransport" title="WebRTC 卡顿怎么定位？">
+先看 getStats 的 RTT、丢包、jitter、码率、帧率、解码时间和候选路径，再判断采集、编码、网络、SFU、解码还是渲染瓶颈。不要只看服务器 CPU 或页面 FPS。
+</Question>
+
+<Question id="q-media-source" related="web-media/source-media-pipeline" title="浏览器如何播放一个视频？">
+网络层取得资源后，容器 demux 出音视频 packet，解码器生成音频帧和视频帧，音频送到输出设备，视频进入合成和 GPU 显示。缓冲、时间戳、丢帧、硬件解码和页面生命周期共同影响播放。
+</Question>

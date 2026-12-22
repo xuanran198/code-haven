@@ -1,0 +1,84 @@
+**离线应用的难点在数据一致性。** 资源缓存解决“页面能打开”，离线数据模型解决“用户能继续工作”，同步协议解决“重新联网后如何合并”。
+
+## 离线数据分层
+
+| 数据 | 推荐存储 | 关键问题 |
+| --- | --- | --- |
+| JS、CSS、图标 | Cache Storage | 版本和清理 |
+| 查询结果 | Cache Storage 或 IndexedDB | 过期和重新验证 |
+| 表单草稿 | IndexedDB | schema 升级和隐私 |
+| 待同步操作 | IndexedDB | 幂等、顺序和重试 |
+| 登录凭证 | HttpOnly Cookie 或内存 | 过期、登出和跨标签页 |
+
+IndexedDB 适合结构化对象、索引和事务。不要把大量业务对象只放进 Local Storage，它是同步 API，容量、类型和并发模型都不适合离线数据库。
+
+## Outbox 同步模式
+
+客户端把用户操作写入 outbox，再由同步器按顺序发送。每条操作要有客户端 ID、用户 ID、实体版本、幂等键和创建时间。
+
+```text
+用户编辑
+  ↓ 本地事务
+实体表 + outbox 表
+  ↓ 联网或后台同步
+服务端按 idempotency key 处理
+  ↓ 返回版本 / 冲突
+更新本地实体和 outbox 状态
+```
+
+服务端必须支持幂等，否则重试会造成重复创建或重复扣款。同步状态要区分 pending、sending、succeeded、retryable 和 permanent-error。
+
+## 冲突解决
+
+常见策略包括最后写入获胜、服务端版本拒绝、字段级合并、操作变换和 CRDT。选择取决于数据类型和业务损失。
+
+```ts
+type Change = {
+  id: string
+  entityId: string
+  baseVersion: number
+  patch: Record<string, unknown>
+  idempotencyKey: string
+}
+```
+
+编辑器、白板和协作文档需要比普通表单更强的合并模型。支付、库存和权限数据要让服务端成为最终裁决者，客户端离线状态只能表示待提交意图。
+
+## Background Sync 和重试
+
+后台同步适合可重试的短任务，例如上传草稿和发送分析事件。浏览器可能因为电量、网络、权限和生命周期延迟执行，应用不能把它当作准时任务调度器。
+
+重试使用指数退避和随机抖动，区分网络失败、5xx、429、4xx 和业务冲突。达到上限后进入人工恢复或错误队列，不能无限重试。
+
+## Push 和通知
+
+Push 事件通常由 Service Worker 接收，通知要说明来源、内容和点击后的目标。用户拒绝通知后要停止反复申请，通知点击要校验深链路径和登录状态。
+
+## 版本和 schema 升级
+
+缓存版本和 IndexedDB schema 需要独立管理。升级步骤应支持旧页面仍在运行、Service Worker 更新中途失败、多个标签页同时打开和用户离线很久后重新上线。
+
+```js
+const request = indexedDB.open("workbench", 3)
+request.onupgradeneeded = () => {
+  const db = request.result
+  if (!db.objectStoreNames.contains("outbox")) {
+    db.createObjectStore("outbox", { keyPath: "id" })
+  }
+}
+```
+
+schema 迁移要可重入，旧字段要有默认值，失败时保留可恢复数据。删除数据库和缓存是破坏性操作，需要在版本迁移中谨慎处理。
+
+## 离线安全
+
+离线缓存可能在设备上长期存在。敏感数据要最小化、加过期时间并在退出账号时清理。共享设备、浏览器同步和备份都会扩大持久化数据的暴露范围。
+
+## 验证清单
+
+1. 首次安装、刷新、更新和回滚都能打开页面。
+2. 断网时静态页面、已读数据和草稿行为符合产品约定。
+3. 重复同步不会产生重复操作。
+4. 网络从离线切回在线时不会覆盖新数据。
+5. 退出账号后旧账号缓存和 outbox 得到隔离或清理。
+6. schema 升级失败时有恢复路径和错误提示。

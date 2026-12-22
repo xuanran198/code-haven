@@ -1,0 +1,93 @@
+**Web 图形和可视化要先选择正确的渲染模型。** SVG 适合可访问的矢量元素，Canvas 2D 适合像素绘制，WebGL 适合成熟的 GPU 图形管线，WebGPU 适合现代图形和通用 GPU 计算。
+
+## 技术选型
+
+| 技术 | 渲染对象 | 适合 | 主要边界 |
+| --- | --- | --- | --- |
+| SVG | DOM 中的矢量节点 | 图标、流程图、少量交互图形 | 节点过多时 DOM 和样式成本高 |
+| Canvas 2D | 像素画布 | 画笔、热力图、简单图表 | 需要自己处理命中、可访问性和重绘 |
+| WebGL | GPU 光栅化图形 | 3D、海量点、复杂动画 | GLSL、资源生命周期和调试复杂 |
+| WebGPU | 现代 GPU 图形和计算 | 高性能 2D/3D、计算着色器 | 浏览器和设备能力需要检测 |
+| D3 | 数据到图形的计算与绑定 | 自定义可视化、交互和动画 | 需要选择 SVG 或 Canvas 作为输出 |
+| ECharts | 图表组件和交互框架 | 业务图表、坐标轴、Tooltip | 自定义极致渲染时需要理解内部管线 |
+
+## Canvas 2D 基础
+
+```html
+<canvas id="chart" width="800" height="400"></canvas>
+```
+
+```js
+const canvas = document.querySelector("#chart")
+const dpr = window.devicePixelRatio
+const width = 800
+const height = 400
+canvas.width = width * dpr
+canvas.height = height * dpr
+canvas.style.width = `${width}px`
+canvas.style.height = `${height}px`
+
+const ctx = canvas.getContext("2d")
+ctx.scale(dpr, dpr)
+ctx.fillStyle = "#2563eb"
+ctx.fillRect(20, 20, 120, 80)
+```
+
+Canvas 的绘制状态包括 transform、fillStyle、strokeStyle、clip、globalAlpha 和 composite operation。高分辨率屏幕要扩大 backing store 并按 DPR 缩放，否则图形会模糊。
+
+## 坐标、缩放和命中检测
+
+可视化通常要把数据坐标映射到屏幕坐标。
+
+```js
+function scale(value, domainMin, domainMax, rangeMin, rangeMax) {
+  return rangeMin + ((value - domainMin) / (domainMax - domainMin)) * (rangeMax - rangeMin)
+}
+```
+
+Canvas 没有 DOM 节点命中。可以保存图形的几何数据，点击时把指针坐标转换为数据坐标，再使用矩形、圆形或空间索引判断目标。大量点使用网格索引、四叉树或 GPU picking，避免逐个遍历。
+
+## SVG 和 D3
+
+SVG 元素拥有 DOM 身份、事件、可访问名称和 CSS 样式。D3 常用于比例尺、坐标轴、数据转换、布局和过渡。
+
+```js
+const x = d3.scaleLinear().domain([0, 100]).range([0, 600])
+const y = d3.scaleLinear().domain([0, 100]).range([300, 0])
+
+svg.selectAll("circle")
+  .data(points, (point) => point.id)
+  .join("circle")
+  .attr("cx", (point) => x(point.value))
+  .attr("cy", (point) => y(point.score))
+  .attr("r", 4)
+```
+
+数据 key 要稳定，更新时使用 enter/update/exit 或 `join` 保持元素身份。SVG 图表要提供标题、轴标签、焦点状态和可替代的数据表。
+
+## 大数据量渲染
+
+- 先聚合、抽样或按视口加载数据。
+- 只绘制可见范围，滚动和缩放使用节流或 requestAnimationFrame。
+- 交互层和绘制层分离，静态背景可以缓存到离屏画布。
+- Canvas 2D 使用 `OffscreenCanvas` 和 Worker 时要处理 Transferable 与同步。
+- WebGL/WebGPU 把顶点、颜色和索引放入 GPU buffer，减少每帧 JavaScript 循环。
+
+## 交互和可访问性
+
+图表要支持键盘、焦点、Tooltip 的可读文本、颜色之外的差异和屏幕阅读器摘要。Canvas 和 WebGL 需要额外提供隐藏表格、ARIA 描述或数据下载入口。动画要响应 `prefers-reduced-motion`。
+
+## 性能排查
+
+Performance 看脚本、Canvas 绘制、GPU 栅格化和合成时间。关注每帧分配、纹理上传、过大的画布、频繁读取像素和上下文丢失。`canvas.toDataURL()` 可能产生大字符串，优先使用异步 `toBlob()`。
+
+## 速查
+
+| 需求 | 选择 |
+| --- | --- |
+| 可访问矢量图 | SVG |
+| 简单自定义绘制 | Canvas 2D |
+| 3D 和成熟生态 | WebGL |
+| GPU 计算和现代管线 | WebGPU |
+| 业务图表 | ECharts |
+| 自定义数据到图形 | D3 + SVG/Canvas |

@@ -1,0 +1,92 @@
+**WebGL 和 WebGPU 都把大量计算放到 GPU，但编程模型不同。** WebGL 基于状态机和 GLSL，WebGPU 显式管理 adapter、device、pipeline、buffer 和 bind group，适合更可预测的现代 GPU 管线。
+
+## WebGL 上下文和着色器
+
+```js
+const gl = canvas.getContext("webgl2", { antialias: true })
+if (!gl) throw new Error("WebGL2 unavailable")
+
+const vertexSource = `#version 300 es
+in vec2 position;
+void main() {
+  gl_Position = vec4(position, 0.0, 1.0);
+}`
+
+const fragmentSource = `#version 300 es
+precision highp float;
+out vec4 color;
+void main() {
+  color = vec4(0.1, 0.4, 0.9, 1.0);
+}`
+```
+
+顶点着色器处理顶点位置和属性，片元着色器决定像素颜色。典型流程是创建 shader、编译、创建 program、链接、创建 buffer、绑定 attribute、设置 uniform，最后调用 `drawArrays` 或 `drawElements`。
+
+## WebGL 资源模型
+
+| 资源 | 作用 |
+| --- | --- |
+| Buffer | 顶点、索引和实例数据 |
+| Texture | 图片、颜色、深度和计算输入 |
+| Framebuffer | 离屏渲染目标 |
+| Program | 链接后的顶点和片元着色器 |
+| Uniform | 每次绘制或每个对象的常量 |
+| Vertex Array | attribute 与 buffer 的绑定状态 |
+
+资源创建、上传和销毁要有明确生命周期。纹理尺寸、格式、过滤、mipmap 和颜色空间会直接影响内存和效果。监听 `webglcontextlost` 和 `webglcontextrestored`，上下文丢失后要重建资源。
+
+## WebGPU 初始化
+
+```js
+const adapter = await navigator.gpu?.requestAdapter()
+if (!adapter) throw new Error("WebGPU unavailable")
+const device = await adapter.requestDevice()
+const context = canvas.getContext("webgpu")
+const format = navigator.gpu.getPreferredCanvasFormat()
+
+context.configure({ device, format, alphaMode: "premultiplied" })
+```
+
+WebGPU 把设备错误、validation error 和 uncaptured error 暴露给应用。生产代码要监听 `device.lost`，并把能力检测、降级路径和资源重建写进状态机。
+
+## Buffer、Pipeline 和 Bind Group
+
+```js
+const module = device.createShaderModule({
+  code: `@vertex
+fn vertexMain(@builtin(vertex_index) index: u32) -> @builtin(position) vec4f {
+  var positions = array<vec2f, 3>(vec2f(0.0, 0.6), vec2f(-0.6, -0.6), vec2f(0.6, -0.6));
+  return vec4f(positions[index], 0.0, 1.0);
+}`,
+})
+```
+
+Render pipeline 绑定顶点状态、着色器、目标格式和混合规则。Bind group 把 uniform、storage buffer 和 texture 按布局绑定到 shader。命令编码器记录 render pass 或 compute pass，再提交到 queue。
+
+## Compute Shader
+
+WebGPU 的 compute pipeline 可以处理粒子、图像、矩阵和数据转换。线程工作组的大小、storage buffer、同步和读写冲突需要明确设计。
+
+```text
+CPU 创建 buffer 和 bind group
+  ↓ command encoder
+compute pass dispatchWorkgroups
+  ↓ queue.submit
+GPU 执行并写回 storage buffer
+```
+
+GPU 计算只有在数据量足够大、传输和同步成本可摊薄时才有优势。每帧把少量数据频繁从 CPU 复制到 GPU 可能比 JavaScript 计算更慢。
+
+## WebGL 与 WebGPU 选型
+
+| 维度 | WebGL | WebGPU |
+| --- | --- | --- |
+| 编程模型 | 隐式状态机 | 显式资源和命令 |
+| Shader | GLSL ES | WGSL |
+| 计算能力 | 通过绘制间接实现 | 原生 Compute Pipeline |
+| 调试 | 依赖浏览器工具和扩展 | 需要 validation、trace 和 shader 检查 |
+| 生态 | 成熟，库多 | 现代，能力更强但需要检测和降级 |
+
+## 性能和降级
+
+优先批量绘制，减少状态切换和 shader 切换，复用 buffer 与 texture。用 requestAnimationFrame 对齐显示帧，避免每个数据点创建 JS 对象。WebGPU 不可用时可以降级到 WebGL、Canvas 或静态图片，但要保持交互和可访问性基本可用。

@@ -1,0 +1,41 @@
+CSS 面试回答要从层叠、布局约束和渲染影响展开，避免只背属性名称。
+
+<Question id="q-css-specificity" related="css/fundamentals" title="CSS 特异性如何计算？">
+特异性可以按 ID、class/属性/伪类、标签/伪元素三个维度比较。比较从左到右，前一维不同就决定结果。`!important`、层叠层、来源和出现顺序还会影响最终声明。工程中优先用 `@layer`、组件边界和低特异性选择器解决覆盖问题。
+</Question>
+
+<Question id="q-css-box" related="css/fundamentals" title="content-box 和 border-box 有什么区别？">
+`content-box` 的 width 和 height 只表示内容区，padding 和 border 会额外占空间。`border-box` 把 padding 和 border 计算在指定尺寸里。多数项目对全局元素使用 `border-box`，可以让网格和表单尺寸更容易预测。
+</Question>
+
+<Question id="q-css-bfc" related="css/fundamentals" title="BFC 能解决哪些问题？">
+BFC 是独立的块格式化上下文，可以隔离内部浮动、阻止与外部的 margin 折叠，并让容器计算包含浮动内容。`display: flow-root` 是表达意图较清晰的创建方式，不能把所有布局问题都用 overflow 隐式解决。
+</Question>
+
+<Question id="q-css-flex-grid" related="css/fundamentals" title="Flex 和 Grid 怎么选？">
+Flex 适合一维的行或列排列，Grid 适合同时控制行列的二维布局。导航、工具栏和表单行通常用 Flex，页面骨架和卡片矩阵通常用 Grid。真实选择取决于布局约束，而不是元素数量。
+</Question>
+
+<Question id="q-css-z-index" related="css/fundamentals" title="z-index 为什么经常看起来失效？">
+`z-index` 只在同一层叠上下文中比较。祖先的 transform、opacity、filter、isolation 或定位加 z-index 可能创建新的层叠上下文。排查时沿祖先检查上下文和绘制顺序，单纯增大 z-index 往往不能跨越上下文边界。
+</Question>
+
+<Question id="q-css-layout-thrashing" related="css/architecture-and-performance" title="什么是布局抖动，如何排查？" hot>
+布局抖动是循环中交替写样式和读取 offsetWidth、getBoundingClientRect 等布局信息，浏览器被迫反复同步计算布局。用 Performance 查找 Layout 事件，先批量读取，再批量写入，或用 class 和 requestAnimationFrame 合并更新。
+</Question>
+
+<Question id="q-css-animation" related="css/architecture-and-performance" title="为什么 transform 通常比 top 更适合动画？">
+top 可能改变几何关系并触发布局和绘制，transform 在满足合成条件时只更新图层变换。它不是绝对规则，图层创建、纹理上传和复杂效果也有成本，最终要用 Performance trace 和图层面板验证。
+</Question>
+
+<Question id="q-css-container" related="css/fundamentals" title="媒体查询和容器查询有什么区别？">
+媒体查询根据视口或设备环境决定样式，适合页面级布局。容器查询根据组件容器的尺寸决定样式，适合可复用组件在不同父级中自适应。组件库通常需要容器查询减少对页面断点的依赖。
+</Question>
+
+<Question id="q-css-source" related="css/source-engine" title="浏览器如何把 CSS 变成像素？">
+浏览器把 CSS 文本解析为规则和 CSSOM，结合 DOM 做选择器匹配、层叠和继承，生成 ComputedStyle。布局阶段计算盒子尺寸和位置，绘制阶段生成 DisplayItem，最后由合成器组合图层并提交显示。
+</Question>
+
+<Question id="q-css-architecture" related="css/architecture-and-performance" title="大型项目如何组织 CSS？">
+先建立 token、层叠层和组件边界，再选择 CSS Modules、BEM、Utility-first 或 CSS-in-JS。把第三方样式放到独立层，减少全局选择器和高特异性覆盖，构建阶段做未使用 CSS、资源指纹和 source map 检查。
+</Question>

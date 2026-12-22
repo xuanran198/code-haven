@@ -1,0 +1,100 @@
+**测试工具源码可以按四条链路阅读：发现测试、创建环境、执行模块和断言报告。** Vitest、Jest、Playwright 和 Testing Library 的 API 不同，但底层都在解决隔离、调度、观察和结果汇总。
+
+## 测试运行器总架构
+
+```text
+配置文件
+  ↓
+测试文件扫描与过滤
+  ↓
+worker / 项目进程调度
+  ↓
+模块解析、转换和环境初始化
+  ↓
+describe / test 注册
+  ↓
+钩子、测试函数和断言执行
+  ↓
+结果收集、覆盖率和 reporter
+```
+
+运行器需要维护测试文件、项目配置、worker、生命周期和 reporter 的状态。并行执行时，测试文件之间通常隔离在不同 worker，单个文件内部是否并行则取决于工具和配置。
+
+## 模块转换和环境
+
+浏览器不直接执行 TypeScript、JSX 和部分现代语法。测试工具会根据扩展名和配置转换模块，再交给 Node 或浏览器环境执行。转换器需要保持 source map，让错误堆栈回到源文件。
+
+测试环境常见为 Node、jsdom 或真实浏览器。jsdom 提供部分 DOM API，但没有真实布局、绘制、媒体管线和浏览器安全边界。涉及 `getBoundingClientRect`、Canvas、媒体播放和 CSS 行为时，应该使用真实浏览器测试。
+
+## Mock 和模块边界
+
+模块 mock 需要在模块加载前注册，否则被测模块可能已经缓存了真实依赖。运行器要维护模块缓存、mock 工厂和恢复策略。
+
+```text
+import A
+  ↓ resolve
+module cache
+  ↓ mock registry 命中
+mock factory / real module
+  ↓
+被测模块执行
+```
+
+好的 mock 贴近外部边界。把整个业务模块替换成 mock 会让测试失去价值，替换网络、时间、随机数和系统 IO 更容易保持真实业务逻辑。
+
+## Worker 调度和隔离
+
+worker 池负责分发测试文件、传递配置和汇总结果。worker 之间需要隔离全局变量、模块缓存、临时目录、端口和数据库记录。并行加速的上限受 CPU、内存、浏览器实例和外部服务容量影响。
+
+测试使用随机顺序时，可以发现隐藏的全局状态和清理缺失。失败重试会增加诊断信息，但应保留第一次失败的 trace 和日志。
+
+## Testing Library 的查询模型
+
+Testing Library 的核心不是 DOM 查询函数本身，而是通过可访问树模拟用户查找。`getByRole` 会依赖元素语义、名称和状态，查询失败通常能暴露产品可访问性问题。
+
+组件测试还要处理 `act`、事件队列、MutationObserver 和异步查询。用户事件库会模拟更完整的键盘、焦点和指针序列，直接调用 `fireEvent` 适合低层事件验证。
+
+## 浏览器自动化协议
+
+Playwright、Cypress 和其他工具需要控制浏览器上下文、页面、网络、输入、截图和 trace。浏览器自动化层还要处理进程启动、协议连接、页面崩溃、目标切换和资源回收。
+
+```text
+测试 runner
+  ↓ automation client
+浏览器协议连接
+  ↓
+Browser → Context → Page / Frame / Worker
+  ↓
+DOM、网络、输入、截图和 trace 事件
+```
+
+浏览器上下文提供比新建进程更低成本的隔离。Cookie、Local Storage、权限和缓存通常属于上下文或来源边界，测试夹具要明确清理范围。
+
+## 覆盖率实现
+
+JavaScript 覆盖率通常通过插桩或 V8 原生计数收集。插桩适合跨环境但会改变代码，原生计数开销较低但需要把 URL、source map 和执行范围映射回源文件。报告要区分未执行代码、不可达分支和测试没有覆盖的业务路径。
+
+## 手写最小测试运行器
+
+```js
+const tests = []
+
+export function test(title, fn) {
+  tests.push({ title, fn })
+}
+
+export async function run() {
+  const results = []
+  for (const item of tests) {
+    try {
+      await item.fn()
+      results.push({ title: item.title, status: "passed" })
+    } catch (error) {
+      results.push({ title: item.title, status: "failed", error })
+    }
+  }
+  return results
+}
+```
+
+继续扩展时加入 `describe` 树、before/after 钩子、断言、超时、并发 worker、报告器和 source map，就能观察测试框架从注册到执行的核心状态变化。

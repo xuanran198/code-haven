@@ -1,0 +1,76 @@
+**Service Worker 源码阅读重点是注册、版本更新、事件派发和请求拦截。** 它位于页面执行环境之外，由浏览器按生命周期启动和回收。
+
+## 注册到控制页面
+
+```text
+navigator.serviceWorker.register()
+  ↓
+ServiceWorkerRegistration
+  ↓ 下载 / 比较脚本
+install worker
+  ↓ install 成功
+waiting worker
+  ↓ 旧控制页面退出或 skipWaiting
+active worker
+  ↓ clientsClaim 或下一次导航
+controlled clients
+```
+
+注册对象包含 installing、waiting、active 和 scope。脚本 URL、scope、更新检查和响应缓存都会影响最终控制范围。
+
+## 事件模型
+
+Service Worker 是事件驱动的。浏览器按需启动 worker，派发 install、activate、fetch、message、push、sync 等事件，事件完成后可以回收执行环境。
+
+`event.waitUntil` 延长事件生命周期，`event.respondWith` 把 fetch 事件交给自定义响应。没有调用它们时，浏览器继续默认处理。
+
+```js
+self.addEventListener("fetch", (event) => {
+  const url = new URL(event.request.url)
+  if (url.origin !== self.location.origin) return
+
+  event.respondWith(
+    caches.match(event.request).then((cached) => cached || fetch(event.request))
+  )
+})
+```
+
+## 更新算法
+
+浏览器会在导航、注册调用或特定时间检查脚本更新。新脚本下载并执行 install 后进入 waiting，避免直接打断仍由旧版本控制的页面。`skipWaiting()` 可以提前激活，`clientsClaim()` 可以让 active worker 立即接管未控制页面。
+
+提前接管会带来缓存、数据 schema 和页面代码不一致风险。大型应用通常设计版本协商、刷新提示和兼容期，而不是无条件跳过 waiting。
+
+## Fetch 拦截边界
+
+Fetch 事件只影响被 scope 覆盖的请求。导航、同源资源、跨源资源、opaque response、POST 请求和缓存匹配的行为不同。Service Worker 不能访问任意浏览器进程资源，也不能绕过 CORS 和权限模型。
+
+## Cache Storage 和响应对象
+
+Cache Storage 按 Request/Response 组合保存响应。缓存 key 包含 URL 和匹配选项，业务要明确忽略 query、Vary、认证和语言参数的规则。缓存 Response 后要注意 body 只能消费一次，必要时使用 `clone()`。
+
+## 与浏览器进程的边界
+
+页面通过 `navigator.serviceWorker` 与 worker 通信，浏览器负责注册、生命周期、网络和权限。worker 运行在独立的 JavaScript 执行环境中，不共享页面的普通对象和 DOM。消息使用结构化克隆或 Transferable。
+
+## 源码实验
+
+1. 注册 v1，再修改脚本为 v2，观察 installing、waiting 和 active。
+2. 同时打开两个标签页，比较 skipWaiting 前后的控制关系。
+3. 为导航、JS、图片和 API 使用不同缓存策略，断网后逐项验证。
+4. 在 Application 面板执行 Update、Unregister、Bypass for network，并对照 Network 事件。
+5. 模拟安装失败和 activate 失败，确认旧版本仍然可恢复。
+
+## 调试数据流
+
+```text
+页面 fetch()
+  ↓
+Service Worker scope 命中
+  ↓ fetch event
+缓存匹配 / 网络请求 / fallback
+  ↓ respondWith
+页面收到 Response
+```
+
+当页面收到旧数据时，沿这条链路分别检查 scope、缓存 key、缓存版本、网络响应和更新时机，不要只删除浏览器缓存后判断问题已经解决。

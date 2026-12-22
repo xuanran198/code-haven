@@ -1,0 +1,107 @@
+**Web 多媒体把采集、编码、传输、解码、播放和权限连接成一条链路。** 先分清 MediaStream、音视频轨道、编码格式、实时传输和播放管线，再选择 WebRTC、WebTransport、WebSocket 或普通 HTTP。
+
+## 媒体对象模型
+
+```text
+设备 / 文件 / 网络
+  ↓
+MediaStreamTrack
+  ↓
+MediaStream
+  ├─ <video> / <audio>
+  ├─ MediaRecorder
+  ├─ Web Audio
+  └─ RTCPeerConnection
+```
+
+`MediaStream` 是轨道集合，`MediaStreamTrack` 表示音频或视频源。轨道有 kind、enabled、muted、readyState、settings 和 constraints。关闭轨道要调用 `stop()`，否则摄像头和麦克风可能继续占用。
+
+## 播放音视频
+
+```html
+<video id="player" controls playsinline preload="metadata"></video>
+<button id="play">播放</button>
+```
+
+```js
+const player = document.querySelector("#player")
+player.src = "/media/lesson.mp4"
+
+document.querySelector("#play").addEventListener("click", async () => {
+  await player.play()
+})
+```
+
+浏览器可能因为自动播放策略拒绝带声音的 `play()`。把播放放在用户手势中，使用 `muted`、`playsinline` 和明确的错误处理。`preload` 只是提示，不能保证浏览器一定下载。
+
+## 摄像头、麦克风和屏幕
+
+```js
+const stream = await navigator.mediaDevices.getUserMedia({
+  audio: { echoCancellation: true, noiseSuppression: true },
+  video: { width: { ideal: 1280 }, facingMode: "user" },
+})
+
+video.srcObject = stream
+video.play()
+```
+
+摄像头和麦克风需要安全上下文、用户授权和明确的 UI 说明。约束是理想值和必须值的组合，实际结果要用 `track.getSettings()` 检查。设备切换使用 `enumerateDevices()`，设备标签通常要在用户授权后才完整显示。
+
+屏幕共享使用 `getDisplayMedia()`，每次调用都要有用户手势和浏览器选择器。共享结束时监听 `track.onended`，及时更新 UI 和关闭连接。
+
+## MediaRecorder
+
+MediaRecorder 把 MediaStream 编码成 Blob，适合录音、录屏和短视频。
+
+```js
+const chunks = []
+const recorder = new MediaRecorder(stream, { mimeType: "video/webm;codecs=vp9,opus" })
+
+recorder.ondataavailable = (event) => {
+  if (event.data.size) chunks.push(event.data)
+}
+recorder.onstop = () => {
+  const blob = new Blob(chunks, { type: recorder.mimeType })
+  const url = URL.createObjectURL(blob)
+  video.src = url
+}
+
+recorder.start(1000)
+```
+
+先用 `MediaRecorder.isTypeSupported()` 检查编码组合，再决定容器和上传格式。长录制要分片、处理内存和断点续传，停止后及时释放 Object URL。
+
+## Web Audio
+
+Web Audio 以 AudioContext 和节点图处理音频。
+
+```js
+const context = new AudioContext()
+const source = context.createMediaStreamSource(stream)
+const analyser = context.createAnalyser()
+analyser.fftSize = 2048
+source.connect(analyser)
+
+const data = new Uint8Array(analyser.frequencyBinCount)
+function draw() {
+  analyser.getByteFrequencyData(data)
+  renderSpectrum(data)
+  requestAnimationFrame(draw)
+}
+draw()
+```
+
+AudioContext 可能处于 suspended，通常要在用户手势后 `resume()`。音量、采样率、延迟和跨域媒体要分别处理，避免无意中把麦克风流输出回扬声器造成回声。
+
+## 编码、容器和兼容性
+
+容器描述音视频如何封装，编解码器负责压缩和还原。MP4、WebM、HLS 和 DASH 不是同一层概念。浏览器能力用 `canPlayType`、`MediaRecorder.isTypeSupported` 和 WebCodecs 能力检测，不要只看文件扩展名。
+
+## 权限和资源释放
+
+- 采集前解释用途，采集结束调用每条轨道的 `stop()`。
+- 页面隐藏、路由离开和设备切换时暂停或释放资源。
+- 远程媒体处理 CORS、跨源隔离、自动播放和用户手势。
+- 权限拒绝、设备拔出、网络断开和编解码失败都要有恢复 UI。
+- 不把录音、摄像头和屏幕内容写入不必要的日志或第三方分析。

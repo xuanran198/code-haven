@@ -1,0 +1,125 @@
+**前端测试的目标是用可重复的反馈保护行为。** 单元测试验证纯逻辑，组件测试验证用户可见行为，端到端测试验证真实页面链路，类型检查、Lint 和构建则保证工程边界。
+
+## 测试分层
+
+| 层级 | 关注对象 | 速度 | 典型工具 |
+| --- | --- | --- | --- |
+| 静态检查 | 类型、语法、规则和导入 | 最快 | TypeScript、ESLint |
+| 单元测试 | 函数、转换器、状态机 | 快 | Vitest、Jest |
+| 组件测试 | DOM、交互、可访问角色和异步状态 | 中等 | Testing Library |
+| 集成测试 | 路由、数据层、多个组件协作 | 中等 | Vitest、Testing Library、MSW |
+| E2E 测试 | 浏览器中的完整用户流程 | 较慢 | Playwright、Cypress |
+| 视觉回归 | 截图和布局差异 | 较慢 | Playwright、Storybook、Chromatic |
+
+测试金字塔不是要求所有项目都严格按比例分配，而是提醒测试越靠近真实浏览器，成本通常越高。高价值业务流程要有 E2E，细节计算则应尽量在更快的单元和组件测试中覆盖。
+
+## 测试行为而不是实现
+
+组件测试优先通过可访问角色、标签和用户可见文本查找元素。这样重构内部 DOM 或 class 时，测试仍然围绕真实行为。
+
+```tsx
+import { render, screen } from "@testing-library/react"
+import { userEvent } from "@testing-library/user-event"
+
+test("提交表单后显示成功消息", async () => {
+  const user = userEvent.setup()
+  render(<SignupForm />)
+
+  await user.type(screen.getByRole("textbox", { name: "邮箱" }), "a@example.com")
+  await user.click(screen.getByRole("button", { name: "提交" }))
+
+  expect(await screen.findByRole("status")).toHaveTextContent("提交成功")
+})
+```
+
+查询优先级通常是 `getByRole`、`getByLabelText`、`getByPlaceholderText`、`getByText`，最后才使用 `getByTestId`。测试里选择不到元素，常常说明页面缺少可访问名称或状态表达。
+
+## Vitest 和 Jest 的核心概念
+
+测试运行器负责发现文件、创建执行环境、运行测试、收集断言并输出报告。常用能力包括 `describe`、`test`、`expect`、生命周期钩子、mock、fake timers、快照和覆盖率。
+
+```ts
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
+
+describe("cache", () => {
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.restoreAllMocks())
+
+  test("过期后重新请求", async () => {
+    const fetcher = vi.fn().mockResolvedValue({ value: 1 })
+    const cache = createCache(fetcher, 1000)
+
+    await cache.get("user")
+    vi.advanceTimersByTime(1001)
+    await cache.get("user")
+
+    expect(fetcher).toHaveBeenCalledTimes(2)
+  })
+})
+```
+
+fake timers 使用后要在每个测试清理，异步代码要区分 `advanceTimersByTime`、`runAllTimers` 和真实 Promise 微任务。mock 应该描述外部边界，例如网络、时间、随机数和文件系统，业务纯函数不需要过度 mock。
+
+## 网络请求和 MSW
+
+组件测试不要依赖真实后端。使用 MSW 在 HTTP 边界拦截请求，可以同时覆盖成功、空数据、慢响应、401、404 和 500。
+
+```ts
+import { http, HttpResponse } from "msw"
+
+export const handlers = [
+  http.get("/api/users", () =>
+    HttpResponse.json([{ id: "1", name: "Ada" }])
+  ),
+]
+```
+
+测试 Loading、Success、Empty、Error 和 Retry 状态时，每个测试都应拥有独立的 handler。请求没有被拦截时让测试失败，比静默访问真实网络更容易发现问题。
+
+## 测试异步和竞态
+
+异步测试要等待用户可见结果，而不是等待内部实现细节。避免随意使用固定 sleep，优先使用 `findBy`、`waitFor` 和明确的事件完成条件。
+
+需要覆盖的竞态包括重复点击、请求乱序、组件卸载后响应到达、路由切换取消和搜索输入防抖。测试应验证旧响应不会覆盖新查询，取消请求后不会更新已卸载组件。
+
+## 覆盖率和质量门禁
+
+覆盖率包括语句、分支、函数和行。高覆盖率不代表行为完整，关键是分支是否覆盖了错误和边界。质量门禁可以组合：
+
+```text
+格式化 → 类型检查 → Lint → 单元测试 → 组件测试
+      → 构建 → E2E 冒烟 → 产物与覆盖率检查
+```
+
+不要只追求全局百分比。对支付、权限、路由、缓存失效和数据转换设置更高的风险门槛，对生成代码和简单类型声明设置合理排除。
+
+## 测试目录和命名
+
+测试可以靠近源码使用 `*.test.ts(x)`，也可以集中放在 `tests` 目录。无论选择哪种方式，都要统一 fixture、mock、测试数据和环境初始化。
+
+```text
+src/
+  order/
+    calculate-total.ts
+    calculate-total.test.ts
+    OrderForm.tsx
+    OrderForm.test.tsx
+tests/
+  setup.ts
+  handlers.ts
+  fixtures/
+```
+
+测试名称描述用户行为和结果，例如“提交无效邮箱时显示错误并阻止请求”。一个测试只验证一个主要行为，失败时能快速定位原因。
+
+## 速查
+
+| 问题 | 方案 |
+| --- | --- |
+| 纯函数正确性 | 单元测试 |
+| 组件交互 | Testing Library + userEvent |
+| API 模拟 | MSW |
+| 时间和随机数 | fake timers、mock Date、mock random |
+| 完整浏览器流程 | Playwright 或 Cypress |
+| 视觉变化 | 截图回归 |
+| 测试不稳定 | 去掉 sleep、隔离数据、等待可见结果 |

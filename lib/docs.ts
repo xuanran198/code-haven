@@ -1388,11 +1388,326 @@ export const techs: Tech[] = [
   {
     slug: "css",
     title: "CSS",
-    description: "布局、Tailwind CSS 和动画。",
+    description: "从层叠、盒模型、Flex、Grid 到响应式、动画、工程化、浏览器样式计算和 CSS 性能。",
     category: "frontend",
     badge: "CSS",
     color: "bg-indigo-500 text-white",
-    sections: [],
+    sections: [
+      {
+        title: "核心基础",
+        level: "basic",
+        items: [
+          {
+            slug: "fundamentals",
+            title: "CSS 核心基础与布局",
+            description: "选择器、层叠、盒模型、格式化上下文、Flex、Grid、定位、响应式和可访问性。",
+          },
+        ],
+      },
+      {
+        title: "架构与性能",
+        level: "advanced",
+        items: [
+          {
+            slug: "architecture-and-performance",
+            title: "CSS 工程化、主题与性能",
+            description: "层叠层、设计 Token、组件样式、构建流水线、动画性能和大型项目架构。",
+          },
+        ],
+      },
+      {
+        title: "源码解析",
+        kind: "source",
+        items: [
+          {
+            slug: "source-engine",
+            title: "浏览器 CSS 引擎源码解析",
+            description: "从 tokenizer、CSSOM、样式匹配、ComputedStyle 到 LayoutNG、绘制和合成。",
+          },
+        ],
+      },
+      {
+        title: "面试题",
+        kind: "interview",
+        items: [
+          {
+            slug: "interview-css",
+            title: "CSS 核心、布局与性能面试题",
+            description: "特异性、BFC、Flex、Grid、层叠上下文、布局抖动、动画和 CSS 源码题。",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    slug: "frontend-testing",
+    title: "前端测试",
+    description: "单元测试、组件测试、E2E、Mock、覆盖率、浏览器自动化和测试工程源码。",
+    category: "frontend",
+    badge: "Test",
+    color: "bg-violet-600 text-white",
+    sections: [
+      {
+        title: "核心基础",
+        level: "basic",
+        items: [
+          {
+            slug: "core",
+            title: "前端测试体系基础",
+            description: "测试分层、Vitest、Jest、Testing Library、MSW、异步测试、覆盖率和质量门禁。",
+          },
+        ],
+      },
+      {
+        title: "E2E 与质量",
+        level: "advanced",
+        items: [
+          {
+            slug: "e2e-and-quality",
+            title: "E2E 测试、视觉回归与 CI",
+            description: "Playwright、Cypress、页面对象、fixture、认证、视觉测试、可访问性和稳定性治理。",
+          },
+        ],
+      },
+      {
+        title: "源码解析",
+        kind: "source",
+        items: [
+          {
+            slug: "source-testing-runtime",
+            title: "测试运行器与浏览器自动化源码",
+            description: "测试发现、worker 调度、模块转换、Mock、Testing Library 和浏览器协议执行链路。",
+          },
+        ],
+      },
+      {
+        title: "面试题",
+        kind: "interview",
+        items: [
+          {
+            slug: "interview-frontend-testing",
+            title: "前端测试体系面试题",
+            description: "测试分层、Mock、异步等待、E2E 稳定性、fixture、覆盖率和测试运行器。",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    slug: "web-security",
+    title: "Web 安全",
+    description: "同源策略、CORS、XSS、CSRF、Cookie、CSP、OAuth、Trusted Types 和供应链安全。",
+    category: "frontend",
+    badge: "Sec",
+    color: "bg-red-600 text-white",
+    sections: [
+      {
+        title: "核心基础",
+        level: "basic",
+        items: [
+          {
+            slug: "core",
+            title: "Web 安全核心知识",
+            description: "威胁模型、同源策略、CORS、XSS、CSRF、Cookie、CSP 和安全编码。",
+          },
+        ],
+      },
+      {
+        title: "纵深防御",
+        level: "advanced",
+        items: [
+          {
+            slug: "advanced-defense",
+            title: "Web 安全进阶与纵深防御",
+            description: "OAuth 2.0、OIDC、PKCE、Trusted Types、跨源隔离、文件安全和供应链治理。",
+          },
+        ],
+      },
+      {
+        title: "源码解析",
+        kind: "source",
+        items: [
+          {
+            slug: "source-browser-security",
+            title: "浏览器安全策略源码解析",
+            description: "从 Origin、Fetch、Cookie、CORS、CSP 到站点隔离和进程通信的安全边界。",
+          },
+        ],
+      },
+      {
+        title: "面试题",
+        kind: "interview",
+        items: [
+          {
+            slug: "interview-web-security",
+            title: "Web 安全面试题",
+            description: "XSS、CSRF、CORS、Cookie、CSP、OAuth、Trusted Types、同源策略和供应链安全。",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    slug: "pwa",
+    title: "PWA 与离线应用",
+    description: "Manifest、Service Worker、Cache Storage、IndexedDB、离线同步、推送和安装更新。",
+    category: "frontend",
+    badge: "PWA",
+    color: "bg-amber-600 text-white",
+    sections: [
+      {
+        title: "核心基础",
+        level: "basic",
+        items: [
+          {
+            slug: "core",
+            title: "PWA 与 Service Worker 基础",
+            description: "Manifest、Service Worker 生命周期、缓存策略、离线回退、安装和 DevTools 调试。",
+          },
+        ],
+      },
+      {
+        title: "离线数据与同步",
+        level: "advanced",
+        items: [
+          {
+            slug: "offline-sync",
+            title: "离线优先、数据同步与冲突解决",
+            description: "IndexedDB、Outbox、幂等、Background Sync、Push、版本迁移和离线安全。",
+          },
+        ],
+      },
+      {
+        title: "源码解析",
+        kind: "source",
+        items: [
+          {
+            slug: "source-service-worker",
+            title: "Service Worker 生命周期与请求拦截源码",
+            description: "注册、安装、等待、激活、fetch 事件、Cache Storage 和页面控制关系。",
+          },
+        ],
+      },
+      {
+        title: "面试题",
+        kind: "interview",
+        items: [
+          {
+            slug: "interview-pwa",
+            title: "PWA 与离线应用面试题",
+            description: "Service Worker 生命周期、缓存策略、离线同步、幂等、更新和安全边界。",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    slug: "web-media",
+    title: "Web 多媒体与实时通信",
+    description: "媒体采集、播放、录制、Web Audio、WebRTC、WebTransport、编解码和实时通信架构。",
+    category: "frontend",
+    badge: "Media",
+    color: "bg-cyan-600 text-white",
+    sections: [
+      {
+        title: "核心基础",
+        level: "basic",
+        items: [
+          {
+            slug: "core",
+            title: "Web 多媒体基础",
+            description: "MediaStream、摄像头、麦克风、屏幕共享、MediaRecorder、Web Audio 和编码兼容性。",
+          },
+        ],
+      },
+      {
+        title: "实时通信",
+        level: "advanced",
+        items: [
+          {
+            slug: "webrtc-webtransport",
+            title: "WebRTC 与 WebTransport",
+            description: "SDP、ICE、STUN、TURN、DataChannel、SFU、QUIC、可靠流和不可靠数据报。",
+          },
+        ],
+      },
+      {
+        title: "源码解析",
+        kind: "source",
+        items: [
+          {
+            slug: "source-media-pipeline",
+            title: "浏览器媒体与实时传输管线源码",
+            description: "HTMLMediaElement、解复用、解码、WebRTC RTP 管线、WebTransport 和 QUIC。",
+          },
+        ],
+      },
+      {
+        title: "面试题",
+        kind: "interview",
+        items: [
+          {
+            slug: "interview-web-media",
+            title: "Web 多媒体与实时通信面试题",
+            description: "MediaStream、权限、WebRTC 连接、TURN、SFU、WebTransport、媒体管线和排障。",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    slug: "web-graphics",
+    title: "Web 图形与可视化",
+    description: "SVG、Canvas、D3、ECharts、WebGL、WebGPU、GPU 管线、交互和可访问性。",
+    category: "frontend",
+    badge: "GPU",
+    color: "bg-fuchsia-600 text-white",
+    sections: [
+      {
+        title: "核心基础",
+        level: "basic",
+        items: [
+          {
+            slug: "core",
+            title: "Web 图形与可视化基础",
+            description: "SVG、Canvas、D3、ECharts、坐标映射、命中检测、大数据量渲染和可访问性。",
+          },
+        ],
+      },
+      {
+        title: "GPU 图形与计算",
+        level: "advanced",
+        items: [
+          {
+            slug: "webgl-webgpu",
+            title: "WebGL、WebGPU 与 GPU 编程",
+            description: "Shader、Buffer、Texture、Pipeline、Bind Group、Compute Shader、性能和降级。",
+          },
+        ],
+      },
+      {
+        title: "源码解析",
+        kind: "source",
+        items: [
+          {
+            slug: "source-rendering-pipeline",
+            title: "浏览器图形渲染管线源码",
+            description: "Canvas、WebGL、WebGPU、命令缓冲、GPU 进程、合成和显示管线。",
+          },
+        ],
+      },
+      {
+        title: "面试题",
+        kind: "interview",
+        items: [
+          {
+            slug: "interview-web-graphics",
+            title: "Web 图形与可视化面试题",
+            description: "SVG、Canvas、WebGL、WebGPU、DPR、GPU 资源、渲染管线和可访问性。",
+          },
+        ],
+      },
+    ],
   },
   {
     slug: "engineering",

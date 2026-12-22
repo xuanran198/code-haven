@@ -1,0 +1,64 @@
+**安全进阶要把身份、内容、浏览器策略和供应链组合成纵深防御。** 单个 Header 或单个库无法覆盖所有边界。
+
+## OAuth 2.0、OIDC 和 Token
+
+前端应用常见 Authorization Code + PKCE 流程。浏览器生成 code verifier 和 challenge，授权服务器返回 code，后端或前端用 verifier 换取 Token。OIDC 在 OAuth 之上提供身份层和 ID Token。
+
+```text
+浏览器生成 verifier
+  ↓ challenge 进入授权请求
+授权服务器登录并回调 code
+  ↓ verifier 校验
+Token endpoint 返回 token
+  ↓
+API 请求携带短期 access token
+```
+
+Token 存储要结合应用架构选择。HttpOnly Cookie 降低脚本读取风险，但需要处理 CSRF 和跨站策略。内存 Token 降低持久化泄露范围，但刷新和多标签页同步更复杂。不要把长期凭证放进 URL 或 Local Storage 后就认为安全。
+
+## Trusted Types
+
+Trusted Types 可以要求危险 DOM sink 只接受可信类型。配合 CSP 的 `require-trusted-types-for 'script'`，可以把 `innerHTML`、`insertAdjacentHTML` 和部分脚本 URL 的使用集中到受控 policy。
+
+```js
+const policy = trustedTypes.createPolicy("app", {
+  createHTML(value) {
+    return sanitizeHtml(value)
+  },
+})
+
+element.innerHTML = policy.createHTML(untrustedHtml)
+```
+
+引入前先统计 sink、建立 sanitizer 和迁移报告，否则会在第三方库或旧代码处大量报错。
+
+## 跨源隔离和能力开放
+
+COOP、COEP 和 CORP 可以建立跨源隔离环境，影响 `SharedArrayBuffer`、跨源资源加载和窗口关系。开启前要盘点第三方脚本、图片、字体、iframe 和 CDN 响应头。
+
+Permissions Policy 可以限制摄像头、麦克风、地理位置、全屏和其他能力的使用范围。权限申请要放在用户明确操作后，并在拒绝和永久拒绝时提供可理解的恢复路径。
+
+## 文件和 URL 安全
+
+文件上传不要信任扩展名和 `Content-Type`。服务端需要做大小限制、魔数检查、病毒扫描、随机文件名和隔离存储。下载文件时避免用户控制的 `Content-Disposition` 和响应类型导致浏览器执行内容。
+
+URL 处理要使用 `new URL()` 解析协议、主机、端口和路径。开放重定向、伪造登录域名、`javascript:` URL 和用户控制的 iframe `src` 都要建立允许列表。
+
+## 第三方脚本和供应链
+
+第三方脚本拥有页面上下文的能力。引入前要评估权限、更新频率、数据发送范围和故障影响。SRI 适合固定版本的静态资源，动态资源需要发布完整性和回滚策略。
+
+依赖治理可以包含锁文件校验、依赖审计、许可证检查、安装脚本限制、构建环境隔离、发布签名和 SBOM。前端产物要检查是否意外包含密钥、内部域名、source map 或调试开关。
+
+## 安全监控
+
+收集 CSP 报告、前端异常、认证失败、权限拒绝、依赖漏洞和异常跳转。日志中脱敏 Token、Cookie、邮箱、手机号和请求体。安全告警要关联发布版本、来源页面和用户操作，但不要把敏感上下文发送给不必要的第三方。
+
+## 安全评审清单
+
+1. 列出所有输入来源和危险输出 sink。
+2. 画出浏览器、BFF、API、身份服务和第三方之间的信任边界。
+3. 检查 Cookie、CORS、CSP、权限策略和 iframe 嵌入策略。
+4. 设计未登录、过期、越权、跨站和重放场景。
+5. 在 CI 中做依赖审计、静态检查、构建产物扫描和安全回归。
+6. 建立报告、修复、验证和回滚的闭环。

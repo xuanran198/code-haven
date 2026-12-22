@@ -1,0 +1,37 @@
+Web 安全面试要围绕攻击路径、浏览器策略和服务端责任回答。
+
+<Question id="q-sec-xss" related="web-security/core" title="XSS 的根因是什么？如何防护？" hot>
+不可信数据进入 HTML、JavaScript、URL 或 CSS 等解释上下文，浏览器把它当成代码执行。防护要按输出上下文编码，富文本使用可信 sanitizer，减少危险 sink，并配合 CSP、Trusted Types 和依赖治理。服务端也要做校验和存储安全。
+</Question>
+
+<Question id="q-sec-csrf" related="web-security/core" title="CSRF 和 XSS 有什么区别？">
+CSRF 借助用户已有凭证诱导浏览器向目标站点发起状态修改请求，重点是请求来源和凭证携带。XSS 是恶意脚本进入页面并在同源上下文执行，能读取页面数据和发起更多操作。SameSite、CSRF token、Origin 校验防 CSRF，输出编码和 CSP 防 XSS。
+</Question>
+
+<Question id="q-sec-cors" related="web-security/core" title="CORS 是安全机制还是服务端鉴权？">
+CORS 是浏览器控制跨源脚本读取响应的机制。服务器仍必须检查身份和权限，因为非浏览器客户端、服务端请求和被动发送请求不受同样的读取限制。带凭证请求需要明确 Origin，不能使用通配符。
+</Question>
+
+<Question id="q-sec-cookie" related="web-security/core" title="HttpOnly、Secure 和 SameSite 分别解决什么问题？">
+HttpOnly 限制脚本读取 Cookie，Secure 要求通过 HTTPS 发送，SameSite 限制跨站请求携带 Cookie。它们降低不同类型的泄露和 CSRF 风险，但不能代替服务端鉴权、输入校验和会话失效策略。
+</Question>
+
+<Question id="q-sec-csp" related="web-security/core" title="CSP 的作用和落地步骤是什么？">
+CSP 通过响应头限制脚本、样式、连接、frame 和资源来源。落地时先用 Report-Only 收集违规，清理 inline script 和不必要的来源，采用 nonce 或 hash，再切换为强制策略并持续收集报告。
+</Question>
+
+<Question id="q-sec-pkce" related="web-security/advanced-defense" title="前端 OAuth 为什么需要 PKCE？">
+PKCE 让客户端生成 verifier 并把 challenge 放进授权请求，换取 code 时再提交 verifier。授权服务器校验二者匹配，即使回调 code 被截获，也难以被没有 verifier 的攻击者兑换 Token。
+</Question>
+
+<Question id="q-sec-trusted-types" related="web-security/advanced-defense" title="Trusted Types 解决什么问题？">
+它要求危险 DOM sink 接受 TrustedHTML 等可信类型，把 HTML 生成集中到受控 policy。配合 sanitizer 和 CSP 可以减少遗漏的 innerHTML 注入点，但仍需要控制输入、依赖和业务权限。
+</Question>
+
+<Question id="q-sec-browser-boundary" related="web-security/source-browser-security" title="浏览器如何执行同源策略？" hot>
+文档和执行环境携带 origin，Fetch、DOM、iframe、Cookie 和权限入口分别检查来源、凭证和策略。网络收到响应不代表脚本一定能读取，CORS、CSP、CORB 等检查可能在交给脚本前过滤结果。
+</Question>
+
+<Question id="q-sec-supply-chain" related="web-security/advanced-defense" title="前端供应链如何治理？">
+锁定依赖版本和完整性，审计依赖与安装脚本，限制构建环境权限，检查产物中的密钥和内部地址，固定第三方资源或使用 SRI，并建立漏洞发现、升级、验证和回滚流程。
+</Question>

@@ -1,0 +1,69 @@
+**浏览器安全源码阅读重点是策略在哪里计算、请求在哪里拦截、凭证在哪里附加。** 同源策略不是一个函数，而是导航、Fetch、Cookie、文档和渲染进程共同执行的边界。
+
+## 安全边界总览
+
+```text
+导航请求
+  ↓
+浏览器进程判断 URL、站点和进程
+  ↓
+网络服务处理连接、Cookie、缓存和响应
+  ↓
+渲染进程创建文档 origin
+  ↓
+Fetch / DOM / iframe API 检查来源、权限和策略
+  ↓
+响应交给脚本、资源管线或浏览器 UI
+```
+
+浏览器进程掌握导航、进程和权限边界，网络服务处理网络协议和 Cookie 等能力，渲染进程执行页面脚本并应用文档策略。具体目录会随 Chromium 版本变化，源码阅读应先确认当前版本的模块职责。
+
+## Origin 和安全上下文
+
+文档 origin 由 scheme、host、port 组成。创建 Document、Frame、Worker 和执行环境时，浏览器要记录 origin、sandbox 标记、跨源隔离状态和安全上下文。Opaque origin 用于部分 sandbox、data URL 和特殊资源，不能简单按字符串比较。
+
+安全上下文会影响摄像头、麦克风、地理位置、Service Worker、SharedArrayBuffer 和其他高权限 API。API 入口通常先检查 secure context、权限状态和文档生命周期。
+
+## Fetch 和 CORS 数据流
+
+Fetch 标准把请求分成构造、重定向、网络处理、响应过滤和交给脚本几个阶段。CORS 检查会根据请求模式、Origin、预检响应和凭证模式决定是否创建可供脚本读取的响应。
+
+```text
+JavaScript fetch()
+  ↓ Request / origin / credentials
+Fetch controller
+  ↓ CORS preflight if needed
+Network service
+  ↓ response headers and body
+CORS / CORB / policy checks
+  ↓
+basic / cors / opaque response
+```
+
+即使网络层收到 200，CORS 失败仍然可以让脚本拿不到响应。调试时要同时观察 Network、Console 和响应头。
+
+## Cookie 和凭证
+
+Cookie 的 Domain、Path、Secure、SameSite、Partitioned 和过期时间参与发送决策。Fetch 的 credentials mode、顶层导航、第三方 Cookie 策略和站点上下文共同决定请求是否携带 Cookie。
+
+源码追踪可以从 Cookie 计算、网络请求头构造和响应 `Set-Cookie` 处理三个方向切入，再对照 DevTools Application 与 Network 的实际结果。
+
+## CSP、Trusted Types 和资源策略
+
+响应头进入文档初始化阶段后，浏览器解析 CSP policy，脚本、样式、连接、worker、frame 和对象加载都在相应入口检查。Trusted Types 还会在危险 DOM sink 处检查值的类型和 policy。
+
+资源加载失败时，先从 Console 的违规信息找到 directive，再追踪对应的执行入口。不要把 CSP 当成输入过滤，它是运行时策略层。
+
+## 站点隔离和进程通信
+
+跨站 Frame 在站点隔离下可能位于不同渲染进程。浏览器通过 Mojo 等 IPC 传递导航、权限、网络和输入消息，渲染进程不能直接读取其他进程内存。`postMessage` 还要经过 target origin 和结构化克隆规则。
+
+## 源码实验
+
+可以设计以下实验验证安全边界。
+
+1. 用不同端口启动两个站点，观察同源策略和 CORS 预检。
+2. 设置不同 SameSite 的 Cookie，比较顶层导航、iframe 和 fetch 的发送结果。
+3. 用 CSP Report-Only 记录 inline script、外部脚本和连接违规。
+4. 用 sandbox iframe、跨源 iframe 和 Worker 对比 origin、权限和消息通信。
+5. 在 DevTools Security、Network、Application 和 Issues 面板核对浏览器诊断。

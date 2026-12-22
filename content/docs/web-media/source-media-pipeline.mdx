@@ -1,0 +1,69 @@
+**媒体源码阅读需要把页面 API、浏览器媒体管线、网络传输和硬件解码分开。** `<video>`、WebRTC 和 WebTransport 共享浏览器调度与权限边界，但数据路径不同。
+
+## HTMLMediaElement 播放管线
+
+```text
+src / MediaSource
+  ↓ resource loading
+容器解析与 demux
+  ↓ 音视频 packet
+decoder / hardware decoder
+  ↓ audio frames / video frames
+audio sink / video compositor
+  ↓
+Audio output / compositor frame / GPU
+```
+
+页面的 `HTMLMediaElement` 负责播放状态、时间线、缓冲和事件。资源加载经过浏览器网络层，容器解析和解码可能位于独立媒体线程或工具进程，视频帧最终进入合成与显示管线。
+
+## MediaStream 和轨道
+
+`getUserMedia` 经过安全上下文、权限和设备选择，再把采集源包装成 MediaStreamTrack。轨道的 constraints 会进入设备能力协商，`applyConstraints` 可能触发重新配置和设备错误。
+
+轨道可以被多个消费者使用，例如同时送到 `<video>` 预览、MediaRecorder 和 RTCPeerConnection。每个消费者对编码、缓冲和生命周期的要求不同，停止轨道会影响所有消费者。
+
+## WebRTC 媒体管线
+
+```text
+采集
+  ↓ capture track
+编码器
+  ↓ RTP packet + RTCP feedback
+ICE / DTLS / SRTP
+  ↓ 网络或 SFU
+抖动缓冲和丢包恢复
+  ↓ 解码器
+远端 MediaStreamTrack
+  ↓
+音频输出 / 视频合成
+```
+
+源码中要重点看 RTP sender/receiver、编码器选择、拥塞控制、NACK/PLI/FIR、抖动缓冲、同步时钟和 `getStats` 映射。连接状态变化由 signaling、ICE、DTLS、媒体和页面生命周期共同影响。
+
+## WebTransport 和 QUIC
+
+WebTransport 在浏览器 API 之下使用 HTTP/3 和 QUIC。QUIC 提供连接级加密、流多路复用和拥塞控制，WebTransport 再暴露双向流、单向流和数据报。
+
+```text
+WebTransport
+  ↓ session / stream / datagram
+HTTP/3
+  ↓
+QUIC connection
+  ↓ TLS 1.3 + UDP
+网络
+```
+
+不同流之间可以减少 TCP 队头阻塞，但应用仍要处理流级顺序、数据报丢失、背压和重连。源码调试要把浏览器 API 事件、网络协议 trace 和服务端会话日志对齐。
+
+## 音频和视频同步
+
+音频和视频使用不同的时钟和缓冲。播放器需要处理时间戳、漂移、丢帧、速率调整和暂停恢复。实时通话中音频通常是交互基准，视频可以按网络情况降级分辨率或帧率。
+
+## 源码实验
+
+1. 用 MediaRecorder 录制固定时长，比较不同 mimeType 的 Blob 和内存。
+2. 用 WebRTC `getStats` 观察网络限速、丢包和分辨率变化。
+3. 用 WebTransport 流和 Datagram 分别发送可丢失与可靠消息，对比重连行为。
+4. 在 DevTools Performance、网络日志和媒体内部页面中对齐时间戳。
+5. 断开设备、切换网络、后台页面和关闭权限，验证每个状态机的恢复路径。

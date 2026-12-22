@@ -1,0 +1,33 @@
+Web 图形面试要说明渲染模型、坐标系统、GPU 资源和可访问性边界。
+
+<Question id="q-graphics-choice" related="web-graphics/core" title="SVG、Canvas、WebGL 和 WebGPU 怎么选？" hot>
+SVG 适合可访问的矢量 DOM，Canvas 2D 适合自定义像素绘制，WebGL 适合成熟的 GPU 图形管线，WebGPU 适合现代图形和通用 GPU 计算。数据量、交互、浏览器兼容、可访问性和性能预算共同决定选型。
+</Question>
+
+<Question id="q-canvas-dpr" related="web-graphics/core" title="Canvas 为什么在高清屏上模糊？">
+CSS 尺寸和 Canvas backing store 尺寸不同。要按 devicePixelRatio 放大 backing store，再用 context.scale(dpr, dpr) 让绘制坐标仍使用逻辑像素，同时控制实际内存和最大画布尺寸。
+</Question>
+
+<Question id="q-canvas-hit" related="web-graphics/core" title="Canvas 如何实现点击命中？">
+Canvas 没有每个图形的 DOM 身份，需要保存图形几何数据，把指针坐标转换到数据坐标，再用矩形、圆形、路径或空间索引判断。大量对象可以使用网格、四叉树或 GPU picking。
+</Question>
+
+<Question id="q-webgl-shader" related="web-graphics/webgl-webgpu" title="WebGL 的顶点着色器和片元着色器做什么？">
+顶点着色器处理顶点位置和属性，输出裁剪空间坐标。片元着色器对光栅化后的片元计算颜色、深度和纹理结果。程序需要编译、链接 shader，绑定 buffer、attribute、uniform 和纹理后再发起绘制。
+</Question>
+
+<Question id="q-webgpu-model" related="web-graphics/webgl-webgpu" title="WebGPU 为什么使用 pipeline 和 bind group？">
+WebGPU 显式描述资源布局、shader、目标格式和绘制状态，pipeline 可以复用，bind group 按布局绑定 buffer、texture 和 sampler。显式模型方便验证和调度，但要求应用管理资源生命周期和设备丢失恢复。
+</Question>
+
+<Question id="q-webgpu-compute" related="web-graphics/webgl-webgpu" title="什么时候 GPU 计算反而更慢？">
+数据量小、CPU 到 GPU 复制频繁、同步读取结果或 shader 启动开销占主导时，GPU 可能更慢。只有计算量足够大、数据可批量驻留 GPU 并能减少同步时，GPU 加速才有优势。
+</Question>
+
+<Question id="q-graphics-source" related="web-graphics/source-rendering-pipeline" title="Canvas 的 draw 调用会立即执行吗？">
+JavaScript 调用通常先进入浏览器 binding 和命令记录，绘制命令可能批处理后交给栅格化、GPU 进程和合成器。读取像素、改变尺寸或同步查询可能迫使浏览器提前执行部分工作。
+</Question>
+
+<Question id="q-graphics-accessibility" related="web-graphics/core" title="Canvas 和 WebGL 如何满足可访问性？">
+提供可读的标题、摘要、数据表、键盘操作、焦点反馈和下载数据入口。Canvas/WebGL 画面本身不会自动成为可访问语义树，不能只依赖颜色和悬停显示信息。
+</Question>

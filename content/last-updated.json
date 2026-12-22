@@ -1650,5 +1650,101 @@
   "javascript/interview-browser-v8": [
     "6fa99776a8dcfec6",
     "2026-12-22T18:56:07.031Z"
+  ],
+  "css/architecture-and-performance": [
+    "6ea6993820c2e52a",
+    "2026-12-22T19:39:47.039Z"
+  ],
+  "css/fundamentals": [
+    "846baabdfc829aa8",
+    "2026-12-22T19:39:47.039Z"
+  ],
+  "css/interview-css": [
+    "8cec1d14124be7f5",
+    "2026-12-22T19:39:47.039Z"
+  ],
+  "css/source-engine": [
+    "1bf2d030ff0cf4f3",
+    "2026-12-22T19:39:47.039Z"
+  ],
+  "frontend-testing/core": [
+    "83d84896d5a5803a",
+    "2026-12-22T19:39:47.039Z"
+  ],
+  "frontend-testing/e2e-and-quality": [
+    "b7083efe55d80f35",
+    "2026-12-22T19:39:47.039Z"
+  ],
+  "frontend-testing/interview-frontend-testing": [
+    "c025ee53d69dce78",
+    "2026-12-22T19:39:47.039Z"
+  ],
+  "frontend-testing/source-testing-runtime": [
+    "9453c03e579aa1f8",
+    "2026-12-22T19:39:47.039Z"
+  ],
+  "web-security/advanced-defense": [
+    "4486149837b81bef",
+    "2026-12-22T19:39:47.039Z"
+  ],
+  "web-security/core": [
+    "e66a96a6d3ba305e",
+    "2026-12-22T19:39:47.039Z"
+  ],
+  "web-security/interview-web-security": [
+    "651e040a82051081",
+    "2026-12-22T19:39:47.039Z"
+  ],
+  "web-security/source-browser-security": [
+    "4115c8f826f399df",
+    "2026-12-22T19:39:47.039Z"
+  ],
+  "pwa/core": [
+    "d5c51c2263c09101",
+    "2026-12-22T19:39:47.039Z"
+  ],
+  "pwa/interview-pwa": [
+    "f5c563d1d76c531e",
+    "2026-12-22T19:39:47.039Z"
+  ],
+  "pwa/offline-sync": [
+    "6fa6de5bd61aa0b3",
+    "2026-12-22T19:39:47.039Z"
+  ],
+  "pwa/source-service-worker": [
+    "169bf0772eb087ab",
+    "2026-12-22T19:39:47.039Z"
+  ],
+  "web-media/core": [
+    "39187eff836bdb91",
+    "2026-12-22T19:39:47.039Z"
+  ],
+  "web-media/interview-web-media": [
+    "8d34d28e5d4d539b",
+    "2026-12-22T19:39:47.039Z"
+  ],
+  "web-media/source-media-pipeline": [
+    "df549255c9815712",
+    "2026-12-22T19:39:47.039Z"
+  ],
+  "web-media/webrtc-webtransport": [
+    "ecff73f4be4062c2",
+    "2026-12-22T19:39:47.039Z"
+  ],
+  "web-graphics/core": [
+    "4e0bd9d2556e2892",
+    "2026-12-22T19:39:47.039Z"
+  ],
+  "web-graphics/interview-web-graphics": [
+    "eba25b38c13e8e6d",
+    "2026-12-22T19:39:47.039Z"
+  ],
+  "web-graphics/source-rendering-pipeline": [
+    "34b8f0e6649f0fb5",
+    "2026-12-22T19:39:47.039Z"
+  ],
+  "web-graphics/webgl-webgpu": [
+    "6594e8fede1af4e0",
+    "2026-12-22T19:39:47.039Z"
   ]
 }
