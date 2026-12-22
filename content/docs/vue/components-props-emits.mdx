@@ -1,0 +1,98 @@
+**组件通过 Props 接收输入，通过事件报告用户意图。**父组件拥有状态，子组件展示数据并请求变更，这样数据流清楚、组件更容易测试。
+
+## 声明 Props
+
+```vue
+<script setup lang="ts">
+interface Props {
+  title: string
+  disabled?: boolean
+  size?: "small" | "large"
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  disabled: false,
+  size: "small",
+})
+</script>
+```
+
+Props 可以使用运行时声明或基于类型的声明。基于类型的声明在编译时转换出可推导的运行时信息，但复杂类型无法全部静态还原，因此外部数据仍需要运行时校验。
+
+Props 是父组件到子组件的单向输入。子组件不应直接修改 prop 对象中的字段，应发事件请求父级更新。对象和数组本身是引用，子组件对嵌套对象做修改仍会影响父组件，因此要把这种共享可变边界明确封装。
+
+## 声明和触发事件
+
+```vue
+<script setup lang="ts">
+const emit = defineEmits<{
+  save: [id: string]
+  cancel: []
+}>()
+
+function save(id: string) {
+  emit("save", id)
+}
+</script>
+```
+
+事件名建议使用清晰的动作或结果词。声明 `emits` 能提供类型提示、记录组件事件契约，并影响监听器是否作为普通 attribute 透传到根节点。
+
+事件不是 DOM 冒泡。组件 `$emit` 由父子组件契约处理，不会像原生 DOM 事件那样在任意祖先上冒泡。
+
+## v-model 契约
+
+组件上的 `v-model` 默认约定为 `modelValue` prop 和 `update:modelValue` 事件：
+
+```vue
+<BaseInput v-model="name" />
+```
+
+等价于父级传入当前值并处理更新事件。具名 model 可以有多个，例如 `v-model:title`。修饰符通过 `modelModifiers` 或具名对应属性传递给组件。
+
+## Attrs 透传
+
+没有被声明为 prop 或 emit 的传入属性和监听器会进入 `$attrs`。单根组件通常自动落到根节点，多根组件需要显式决定如何绑定：
+
+```vue
+<script setup>
+defineOptions({ inheritAttrs: false })
+import { useAttrs } from "vue"
+const attrs = useAttrs()
+</script>
+
+<template>
+  <label>
+    名称
+    <input v-bind="attrs" />
+  </label>
+</template>
+```
+
+`useAttrs()` 返回值不是一个适合直接解构并长期保存的响应式状态。若属性变化会影响业务逻辑，应显式声明为 prop。
+
+## 组件身份和注册
+
+SFC 中导入的组件可直接在模板使用。组件类型和 `key` 共同影响 vnode 的身份。切换组件类型或 key 会卸载旧实例并创建新实例，状态和生命周期随之重置。
+
+全局注册便于跨项目共享基础组件，但隐藏依赖并增加全局命名冲突。大型项目通常优先局部导入，让依赖由文件本身表达，也利于 tree shaking。
+
+## 组件设计检查表
+
+- 输入是 prop，输出动作是 emit。
+- 不重复保存能从 props 推导出的状态。
+- 表单组件明确值、更新事件和修饰符契约。
+- attrs 透传落到正确的 DOM 元素。
+- 公开组件 ref API 前先考虑能否用声明式 props/emits 实现。
+
+## 速查
+
+| 需求 | 实现 |
+| --- | --- |
+| 父传值 | `defineProps` |
+| 子通知父 | `defineEmits` + `emit` |
+| 双向输入 | `modelValue` + `update:modelValue` |
+| 阻止自动 attrs 透传 | `inheritAttrs: false` |
+| 读取未声明属性 | `useAttrs()` |
+
+[Props](https://vuejs.org/guide/components/props.html) · [事件](https://vuejs.org/guide/components/events.html) · [v-model](https://vuejs.org/guide/components/v-model.html)

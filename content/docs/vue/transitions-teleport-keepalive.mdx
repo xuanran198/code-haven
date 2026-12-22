@@ -1,0 +1,51 @@
+**Transition、Teleport 和 KeepAlive 分别改变过渡时机、DOM 挂载位置和组件缓存策略。**它们不改变组件树的基本数据流，需要先理解各自保留了什么。
+
+## Transition
+
+```vue
+<Transition name="fade">
+  <p v-if="visible">提示信息</p>
+</Transition>
+```
+
+Vue 会在进入和离开阶段添加 class，默认 CSS transition 或 animation 控制时长。组件切换、列表过渡和 JS 钩子要注意节点身份与真实结束事件，复杂动画可以通过 `:css="false"` 完全交给 JS。
+
+`TransitionGroup` 用于列表，需要稳定 key。移动、插入和删除的动画可能同时发生，CSS transform 适合实现 FLIP 类位置过渡。
+
+## Teleport
+
+```vue
+<Teleport to="body">
+  <div class="modal">...</div>
+</Teleport>
+```
+
+Teleport 改变 DOM 挂载位置，但组件仍然保留在原来的 Vue 组件树中，因此 props、provide/inject 和组件事件关系仍按逻辑树工作。多个 Teleport 可以使用 `defer` 或同一目标，实际插入顺序要明确。
+
+弹窗还要处理焦点陷阱、Escape、背景滚动、aria-modal 和卸载清理。Teleport 只解决 DOM 层级，不自动提供可访问性。
+
+## KeepAlive
+
+```vue
+<KeepAlive :max="10" :include="['Editor']">
+  <component :is="activeView" />
+</KeepAlive>
+```
+
+KeepAlive 缓存组件实例和子树，切换时触发 activated/deactivated，而不是每次 mounted/unmounted。缓存会占内存，`include`、`exclude` 和 `max` 通过组件 name 匹配。需要彻底重置时改变 key 或淘汰缓存。
+
+## 组合边界
+
+Transition 包 KeepAlive 和 KeepAlive 包 Transition 的效果不同。先画出组件是否被卸载、DOM 是否暂存、过渡作用于哪个节点，再决定嵌套顺序。Teleport 的目标节点不应在组件卸载后被外部代码意外删除。
+
+## 速查
+
+| 功能 | 改变什么 |
+| --- | --- |
+| `Transition` | 进入和离开过渡 class/钩子 |
+| `TransitionGroup` | 多节点列表过渡 |
+| `Teleport` | DOM 物理挂载位置 |
+| `KeepAlive` | 组件实例和子树缓存 |
+| `activated/deactivated` | 缓存组件恢复/停用时机 |
+
+[Transition](https://vuejs.org/guide/built-ins/transition.html) · [Teleport](https://vuejs.org/guide/built-ins/teleport.html) · [KeepAlive](https://vuejs.org/guide/built-ins/keep-alive.html)

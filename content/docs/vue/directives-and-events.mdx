@@ -1,0 +1,62 @@
+**事件和指令是模板与宿主元素之间的行为接口。**优先使用内置指令表达通用需求，只有需要访问真实 DOM 生命周期时才写自定义指令。
+
+## 事件处理
+
+```vue
+<button @click="save">保存</button>
+<input @keydown.enter="submit" />
+<form @submit.prevent="submit">...</form>
+```
+
+事件处理器可以是方法引用或内联表达式。方法引用收到原生事件对象，内联表达式也可以显式传入 `$event`。避免把大量业务逻辑直接写入模板。
+
+常见修饰符包括 `.stop`、`.prevent`、`.capture`、`.once`、`.self`、`.passive`。顺序会影响生成的处理逻辑，`.passive` 和 `.prevent` 语义冲突，不应同时使用。
+
+键盘修饰符可按按键名或系统修饰键组合。对输入法、组合键和可访问性敏感的交互，除了按键名还要考虑 `event.isComposing` 和浏览器默认行为。
+
+## 组件事件和原生事件
+
+组件事件通过 `$emit` 调用父级监听器，不会向 DOM 祖先冒泡。组件未声明的监听器可能作为 attrs 透传到根元素；声明 emits 后，Vue 能把它识别为组件事件而不是普通 DOM listener。
+
+使用 `@click` 的语义应清楚：它可能监听组件声明的 `click` 事件，也可能监听透传到根 DOM 的原生点击。组件 API 应明确 emit 哪些动作，避免依赖偶然透传。
+
+## 自定义指令
+
+```ts
+const vFocus = {
+  mounted(el: HTMLInputElement) {
+    el.focus()
+  },
+}
+```
+
+自定义指令适合聚焦、测量、第三方 DOM 库接入等低层操作。组件复用优先用 composable，因为 composable 可以复用响应式状态和生命周期，而指令主要操作元素。
+
+指令钩子可在 `created`、`beforeMount`、`mounted`、`beforeUpdate`、`updated`、`beforeUnmount` 和 `unmounted` 阶段访问元素。组合式组件卸载时应清理事件监听、Observer 和外部实例。
+
+## 自定义指令参数和修饰符
+
+```vue
+<div v-highlight:background.soft="color" />
+```
+
+指令钩子拿到 binding，其中包括 `value`、`oldValue`、`arg`、`modifiers` 和实例。把需要响应的值作为指令绑定输入，避免从 DOM 属性或全局变量隐式读取状态。
+
+## 常见问题
+
+- 模板事件在当前 DOM 节点按 Vue 的事件系统处理，不代表组件事件会冒泡。
+- `@click="save()"` 每次 render 会创建调用表达式，但事件触发时才执行函数。
+- 指令收到的新旧值可用于比较，不要在每次 `updated` 中无条件销毁并重建第三方实例。
+- DOM 操作应在元素挂载后执行，更新依赖 DOM 时选择合适的生命周期或 post-flush watch。
+
+## 速查
+
+| 需求 | 方式 |
+| --- | --- |
+| 阻止默认提交 | `@submit.prevent` |
+| 停止 DOM 冒泡 | `@click.stop` |
+| 输入法组合期间不处理按键 | 检查 `event.isComposing` |
+| 复用响应式逻辑 | composable |
+| 操作真实 DOM 生命周期 | 自定义指令 |
+
+[事件处理](https://vuejs.org/guide/essentials/event-handling.html) · [自定义指令](https://vuejs.org/guide/reusability/custom-directives.html)

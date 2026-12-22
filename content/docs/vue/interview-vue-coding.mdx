@@ -1,0 +1,91 @@
+Vue 手写与实战场景题。重点不是 API 堆砌，而是响应式边界、清理、竞态和组件契约。
+
+## 手写响应式
+
+<Question id="q-vue-coding-mini-reactive" related="vue/source-reactivity" title="如何手写一个最小 reactive 和 effect？" hot>
+
+核心是 `WeakMap<object, Map<key, Set<effect>>>`。Proxy getter 在 activeEffect 存在时把它加入对应 Set，setter 值变化后遍历 Set 重新执行。真实 Vue 还要处理嵌套 effect、清理、数组、集合、scheduler 和递归保护。
+
+```ts
+const targetMap = new WeakMap<object, Map<PropertyKey, Set<Function>>>()
+let active: Function | undefined
+function effect(fn: Function) {
+  const runner = () => { active = runner; fn(); active = undefined }
+  runner()
+  return runner
+}
+function reactive<T extends object>(target: T): T {
+  return new Proxy(target, {
+    get(obj, key, receiver) {
+      if (active) {
+        let deps = targetMap.get(obj)
+        if (!deps) targetMap.set(obj, (deps = new Map()))
+        let set = deps.get(key)
+        if (!set) deps.set(key, (set = new Set()))
+        set.add(active)
+      }
+      return Reflect.get(obj, key, receiver)
+    },
+    set(obj, key, value, receiver) {
+      const changed = !Object.is(obj[key], value)
+      const result = Reflect.set(obj, key, value, receiver)
+      if (changed) targetMap.get(obj)?.get(key)?.forEach((run) => run())
+      return result
+    },
+  })
+}
+```
+
+</Question>
+
+<Question id="q-vue-coding-usefetch" related="vue/composables" title="如何手写一个可取消、不会旧数据覆盖新数据的 useFetch？">
+
+维护 data、error、pending 和当前 AbortController。每次 URL 变化先 abort 旧请求，再创建新 controller，finally 只在当前 controller 仍然有效时更新 pending。组件卸载时停止 watcher 并取消 controller。
+
+</Question>
+
+<Question id="q-vue-coding-pagination" related="vue/composables" title="如何设计一个分页列表 composable？">
+
+输入 page、pageSize 和筛选条件，输出 rows、total、pending、error、reload。请求 key 由所有输入组成，参数变化时取消旧请求。翻页和筛选都通过同一个 execute 入口，避免两个逻辑写出不同的竞态处理。
+
+</Question>
+
+## 组件设计
+
+<Question id="q-vue-coding-table" related="vue/components-props-emits" title="如何设计可复用表格组件的 props、slots 和事件？" hot>
+
+Props 负责 columns、rows、loading 和 rowKey，slots 负责单元格和空状态的渲染，事件负责 sort、select、page-change 等用户意图。不要把业务请求和权限硬编码进通用表格，使用作用域插槽暴露 row、column 和 index。
+
+</Question>
+
+<Question id="q-vue-coding-modal" related="vue/transitions-teleport-keepalive" title="Vue 中如何实现一个可访问的 Modal？">
+
+Teleport 到 body，控制 `aria-modal` 和 dialog label，打开时保存触发元素并把焦点移入，Tab 在对话框内循环，Escape 关闭，关闭后恢复焦点，禁止背景滚动并在卸载时清理监听器。Transition 只处理动画，不代替可访问性逻辑。
+
+</Question>
+
+<Question id="q-vue-coding-form" related="vue/lists-and-forms" title="动态表单字段如何避免 key 和错误信息错位？">
+
+每个字段生成稳定 ID，值、错误和 pending 状态都按 ID 存储，v-for 用字段 ID 做 key。删除字段时同步删除校验状态，提交时使用当前字段快照，不能用数组下标作为长期身份。
+
+</Question>
+
+## 性能和排错
+
+<Question id="q-vue-coding-perf" related="vue/performance-rendering" title="一个 Vue 页面更新很慢，排查顺序是什么？">
+
+先用 Devtools 和 Performance 确定是组件更新、响应式计算、DOM/布局、网络还是主线程长任务。再看是否深度 watch 大对象、列表缺少稳定 key、父组件传入不稳定对象、computed 重复计算或首屏加载过多。优化后用相同交互重新测量。
+
+</Question>
+
+<Question id="q-vue-coding-hydration" related="vue/ssr-hydration" title="SSR 页面 hydration 警告怎么修？">
+
+保存服务端 HTML 和客户端首个 render 的差异，检查随机数、时间、浏览器 API、异步数据、Store 序列化和条件分支。把客户端专属值延迟到 mounted，保证每请求状态隔离，最后再处理局部结构差异。
+
+</Question>
+
+<Question id="q-vue-coding-test" related="vue/testing" title="组件测试应该测实现细节还是用户行为？">
+
+优先测用户能观察到的文本、角色、属性、交互结果、emit payload、loading 和错误状态。只有在稳定的 composable 或状态机边界上才直接测内部函数，避免因重构模板或变量名导致大量无意义失败。
+
+</Question>

@@ -1,0 +1,47 @@
+**模板编译器把 HTML-like 文本转换成 AST，再经过结构和表达式转换，最终生成 render 函数。**静态提升、patch flags 和 block tree 把运行时的工作集中到动态部分。
+
+## 三阶段
+
+```text
+parse      模板文本 → template AST
+transform  AST → 标记动态性、提升静态、生成 codegenNode
+generate   codegen AST → JavaScript render 函数
+```
+
+解析器要处理元素、文本、插值、指令、注释、HTML 实体和错误位置。转换阶段通过插件访问节点并记录上下文，避免把所有平台规则写进通用 parser。
+
+## 指令转换
+
+`v-if` 生成条件分支，`v-for` 生成循环和 Fragment，事件生成 handler，动态属性记录 patch flag。`v-once` 和静态节点可以跳过后续更新，`v-memo` 在满足依赖不变时跳过子树。
+
+## 静态提升和缓存
+
+不会随响应式状态变化的 VNode 可以提升到 render 函数外，只创建一次。稳定事件处理器、静态 props 和静态子树也可以缓存。提升必须保证节点没有运行时依赖，否则会把旧值错误复用。
+
+## Patch flags
+
+Patch flag 用位掩码告诉 runtime patch 只检查哪些部分，例如文本、class、style、props、full props 或 keyed children。多个动态类型可以组合位。运行时拿到 flag 后避免全量 diff 属性。
+
+## Block tree
+
+Block 收集动态子节点，更新时优先遍历动态节点列表。这样模板里大量静态节点不会参与每次 patch。手写 render 或动态结构过于复杂时，编译器可能退回较通用的比较路径。
+
+## 生成代码
+
+生成器输出 `_openBlock`、`_createElementBlock`、`_toDisplayString` 等 helper 调用。helper 由 runtime 注入或通过模块导入解析，避免每个组件重复定义实现。
+
+## 源码调试
+
+使用 `@vue/compiler-dom` 的 compile API 打印 AST、generated code 和 `ast.codegenNode`。分别测试静态节点、文本插值、动态 class、v-if、v-for 和 keyed children，观察 flag 和 helper 的变化。
+
+## 速查
+
+| 优化 | 目的 |
+| --- | --- |
+| hoistStatic | 静态 VNode 只创建一次 |
+| patch flag | 限定动态属性/子节点比较 |
+| block tree | 只遍历动态节点 |
+| cacheHandlers | 复用稳定事件处理器 |
+| v-once | 永久跳过子树更新 |
+
+[渲染机制](https://vuejs.org/guide/extras/rendering-mechanism.html) · [compiler-core 源码](https://github.com/vuejs/core/tree/main/packages/compiler-core)

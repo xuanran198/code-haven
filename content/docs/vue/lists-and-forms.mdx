@@ -1,0 +1,78 @@
+**列表 key 决定重复节点的身份，表单绑定决定输入值由谁拥有。**把这两个边界想清楚，才能避免输入状态错位和组件被意外重建。
+
+## 列表和 key
+
+```vue
+<li v-for="todo in visibleTodos" :key="todo.id">
+  <TodoRow :todo="todo" />
+</li>
+```
+
+key 应当在同一列表中稳定唯一。没有 key 时，Vue 可以按位置复用节点。对于带输入框或局部状态的列表，排序或删除后，复用错误可能导致输入值跟着位置而不是数据走。
+
+不要在渲染时临时生成随机 key，也不要在可排序数据里用数组下标充当业务身份。key 改变会销毁旧 vnode 并创建新 vnode，因此它也可用来重置表单或编辑器实例。
+
+## 过滤和排序
+
+```ts
+const query = ref("")
+const visibleTodos = computed(() => {
+  const normalized = query.value.trim().toLowerCase()
+  return todos.value.filter((todo) => todo.title.toLowerCase().includes(normalized))
+})
+```
+
+先用 computed 得到展示列表，再在模板里遍历，避免把复杂过滤和排序放进模板表达式。排序应复制数组或使用不修改原值的方式，避免 computed 里对源数组调用原地 `sort()`。
+
+## v-model 基础
+
+```vue
+<input v-model="name" />
+<textarea v-model="message" />
+<select v-model="selected">
+  <option disabled value="">请选择</option>
+  <option value="basic">基础</option>
+</select>
+```
+
+`v-model` 根据元素类型绑定 value、checked 或 selected，并监听相应事件更新状态。复选框可以绑定布尔值或数组，单选框通常绑定选项值。DOM 的初始 value/checked 不作为唯一数据源，Vue 状态才是模型值。
+
+## 修饰符
+
+- `.lazy` 改为在 `change` 时更新，而不是每次 `input`。
+- `.number` 尝试把字符串解析为数字，空值和解析失败仍需处理。
+- `.trim` 去掉输入首尾空白。
+- `.prevent`、`.stop` 用于事件行为，不是 model 修饰符。
+
+数值字段仍要在业务层验证范围和 NaN，修饰符不是完整校验方案。
+
+## 动态表单和提交
+
+使用稳定字段 ID 作为 key，明确新增、删除和重置时如何更新表单状态。请求提交期间设置 pending，阻止重复提交，并保留服务端校验错误。文件输入是浏览器管理的特殊控件，不能用普通字符串双向绑定替代 `FileList`。
+
+```vue
+<form @submit.prevent="submit">
+  <label for="email">邮箱</label>
+  <input id="email" v-model.trim="email" type="email" required />
+  <button :disabled="pending">{{ pending ? "发送中" : "提交" }}</button>
+</form>
+```
+
+可访问性依赖真实 label、错误提示关联和键盘顺序，不要只用 placeholder 代替标签。
+
+## 受控组件
+
+可复用输入组件应该接收 `modelValue` 并发出 `update:modelValue`，不要同时维护一份不同步的内部值。若确实需要草稿值，例如弹窗确认后才提交，要明确草稿和外部值的同步时机。
+
+## 速查
+
+| 场景 | 要点 |
+| --- | --- |
+| 动态列表 | 稳定业务 key |
+| 过滤和排序 | 放进 computed，避免修改源状态 |
+| 输入即时更新 | 默认 v-model |
+| 失焦后更新 | `v-model.lazy` |
+| 字符串数字 | `v-model.number` 后仍做校验 |
+| 重置子组件状态 | 有意改变 key |
+
+[列表渲染](https://vuejs.org/guide/essentials/list.html) · [表单输入](https://vuejs.org/guide/essentials/forms.html)

@@ -1,0 +1,54 @@
+**computed 用一个惰性 effect 表示派生值，watch 用 effect 读取 source 并把变化交给回调调度。**两者的共同基础是依赖追踪，差别在于输出是值还是副作用。
+
+## computed 的脏标记
+
+computed 内部 effect 默认 lazy。首次读取时运行 getter 并缓存 `_value`。依赖 trigger 时不立即重新计算，而是把 `_dirty` 设为 true，并触发 computed 自己的 dep。下游 effect 下一次读取 computed 才重新求值。
+
+```text
+source changed
+  → computed scheduler: dirty = true
+  → trigger computed.dep
+  → component render reruns
+  → computed.value: recompute once
+```
+
+这样多个源状态在同一批次变化时，computed 仍可能只计算一次。getter 如果修改其他状态，会打破这个模型。
+
+## watch source 标准化
+
+watch 首先把 source 转换为 getter：
+
+- ref：读取 `.value`
+- getter：直接调用
+- reactive 对象：递归 traverse
+- source 数组：分别读取每个 source 并组成数组
+
+`deep` 监听会递归访问对象，访问本身触发依赖收集。循环引用要用 seen 集合避免无限遍历，深对象会有明显成本。
+
+## oldValue 和 cleanup
+
+watch 第一次运行 getter 保存 oldValue，后续触发得到 newValue。对象 source 的新旧值可能是同一个代理引用，所以不能依赖 `oldValue !== newValue` 判断深层变化。回调执行前会运行上一次 cleanup，适合取消旧请求和清除临时订阅。
+
+## flush 队列
+
+`pre` watcher 进入组件更新前队列，`post` watcher 进入更新后的队列，`sync` 直接运行。scheduler 要避免同一 watcher 在一批更新中重复排队，并在递归触发时限制深度。
+
+## immediate 和 once
+
+`immediate` 在建立 watcher 后立即用当前值执行一次回调。`once` 让 watcher 第一次有效变化后停止。它们都是调度配置，不改变 source 的依赖收集规则。
+
+## 源码阅读方法
+
+从 `doWatch` 看 source 归一化，再看 getter effect、scheduler 和 cleanup。用一个同步修改两次的 ref、一个 deep object 和一个异步请求分别观察 pre/post/sync 的队列顺序。
+
+## 速查
+
+| 机制 | 实现要点 |
+| --- | --- |
+| computed | lazy effect + dirty flag + own dep |
+| watch ref | getter 读取 `.value` |
+| watch reactive | traverse 深度读取 |
+| cleanup | 下次回调或停止前执行 |
+| flush | 连接 watcher 和 scheduler 队列 |
+
+[Computed API](https://vuejs.org/api/reactivity-core.html#computed) · [Watch API](https://vuejs.org/api/reactivity-core.html#watch)

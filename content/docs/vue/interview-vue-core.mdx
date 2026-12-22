@@ -1,0 +1,83 @@
+Vue 3 核心、组件和工程的高频面试题。每题先说结论，再补充更新时序和边界。
+
+## 基础和组件
+
+<Question id="q-vue-options-composition" related="vue/sfc-and-script-setup" title="Options API 和 Composition API 有什么区别？Vue 3 项目怎么选？" hot>
+
+**两者使用同一套 Vue 运行时，主要差别是组织逻辑的方式。**Options API 按 data、computed、methods、生命周期分块，适合简单组件和已有项目。Composition API 按业务逻辑组合 refs、computed、watch 和 composables，适合复杂组件、类型推断和逻辑复用。
+
+</Question>
+
+<Question id="q-vue-sfc" related="vue/sfc-and-script-setup" title="Vue 单文件组件编译成什么？script setup 是运行时 API 吗？">
+
+SFC 会被编译成 JavaScript 模块，template 变成 render 函数，style 经过 scoped 或预处理转换。`script setup` 是编译器语法，宏调用会在编译期转换，不是运行时从 Vue 导入的普通函数。
+
+</Question>
+
+<Question id="q-vue-props-one-way" related="vue/components-props-emits" title="为什么 Vue 的 props 是单向数据流？子组件修改 prop 会怎样？" hot>
+
+父组件拥有状态，子组件通过 props 接收快照或响应式输入，通过 emit 请求父组件修改。直接修改 prop 会产生警告或在下一次父更新时被覆盖。对象嵌套属性仍是共享引用，组件 API 要明确谁拥有写权限。
+
+</Question>
+
+<Question id="q-vue-emit-bubble" related="vue/components-props-emits" title="Vue 组件事件会像 DOM 事件一样冒泡吗？">
+
+**不会。**组件 `$emit` 只调用父组件上对应的监听器，不会自动冒泡到任意祖先。未声明的监听器可能透传到根 DOM，因此组件应显式声明 emits，避免把组件事件和原生事件混在一起。
+
+</Question>
+
+<Question id="q-vue-slot-scope" related="vue/slots-and-dynamic-components" title="作用域插槽的作用域是谁的？">
+
+插槽内容由父组件编写，因此默认使用父组件作用域。子组件可以通过 `<slot :item="item">` 把内部数据作为参数传给父级，父级决定如何渲染。这相当于子组件调用一个由父组件提供的渲染函数。
+
+</Question>
+
+<Question id="q-vue-key" related="vue/lists-and-forms" title="Vue 列表中的 key 解决什么问题？为什么不要用数组下标？" hot>
+
+key 表示 vnode 身份，让 patch 能在插入、删除和排序后复用正确节点。数组下标会随着顺序变化，带输入框或局部状态的子组件可能把旧状态复用到另一条数据上。key 改变会强制销毁并重建节点。
+
+</Question>
+
+## 工程和生态
+
+<Question id="q-vue-provide-inject" related="vue/provide-inject" title="provide/inject 和 Pinia 应该怎么选？">
+
+provide/inject 适合局部组件树的上下文和依赖注入，例如表单、主题和复合组件。Pinia 适合跨页面、需要 Devtools、持久化、action 和明确 Store 边界的业务状态。服务端资源缓存还应考虑专门的数据请求层。
+
+</Question>
+
+<Question id="q-vue-router-param" related="vue/vue-router" title="路由参数变化时为什么组件没有重新 mounted？">
+
+同一路由记录的参数变化通常复用组件实例。要响应参数变化，watch `route.params`、使用 `onBeforeRouteUpdate` 或在组件上改变 key。不能只把初始化请求放在 `onMounted`，否则切换 ID 后数据会停留在旧值。
+
+</Question>
+
+<Question id="q-vue-pinia-destructure" related="vue/pinia-state" title="Pinia Store 为什么不能直接解构 state？">
+
+直接解构会取出当前值，失去 Store 属性的响应式访问。使用 `storeToRefs(store)` 解构 state 和 getters，action 可以从 Store 实例解构，因为它们保持了 Store 上下文。
+
+</Question>
+
+<Question id="q-vue-ssr-state" related="vue/ssr-hydration" title="Vue SSR 为什么不能复用模块级 Store？">
+
+服务器会处理多个请求，模块级可变 Store 会让不同用户共享状态。每次请求都要创建 app、Pinia 和依赖上下文，再把安全的初始状态序列化给客户端，避免数据泄漏和 hydration 不一致。
+
+</Question>
+
+<Question id="q-vue-teleport" related="vue/transitions-teleport-keepalive" title="Teleport 改变了组件树吗？">
+
+Teleport 只改变 DOM 的物理挂载位置，组件仍在原来的 Vue 逻辑树中。props、provide/inject、组件事件和生命周期关系仍按逻辑树工作。弹窗焦点和 aria 行为需要单独实现。
+
+</Question>
+
+<Question id="q-vue-keepalive" related="vue/transitions-teleport-keepalive" title="KeepAlive 缓存了什么？activated 和 mounted 有什么区别？">
+
+KeepAlive 缓存组件实例和子树，切换时通常触发 deactivated/activated，不会每次卸载和重新 mounted。缓存会占内存，include/exclude/max 要按组件 name 和容量管理，彻底重置可改变 key 或淘汰缓存。
+
+</Question>
+
+<Question id="q-vue-typescript" related="vue/typescript" title="vue-tsc 和 tsc 的关系是什么？">
+
+构建工具或普通 `tsc` 主要检查 `.ts` 文件，`vue-tsc` 通过 SFC 虚拟文件把模板、script 和组件类型纳入检查。CI 应单独运行 `vue-tsc --noEmit`，因为只转译不等于完成类型检查。
+
+</Question>

@@ -32,7 +32,7 @@ test("导航只显示已发布的技术，旧地址和新目录指向同一文�
 
 test("核心技术板块都具备基础、进阶、源码和面试内容", () => {
   const topics = getTechsByCategory().flatMap((group) => group.techs);
-  for (const slug of ["browser", "react", "javascript", "typescript", "network", "algorithms"]) {
+  for (const slug of ["browser", "react", "vue", "javascript", "typescript", "network", "algorithms"]) {
     const tech = topics.find((item) => item.slug === slug);
     assert.ok(tech, slug);
     const kinds = new Set(tech.sections.flatMap((section) => section.items.length ? [section.kind ?? section.level] : []));

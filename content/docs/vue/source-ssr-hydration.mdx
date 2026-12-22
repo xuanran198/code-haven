@@ -1,0 +1,57 @@
+**SSR renderer 在服务端把 VNode 写成 HTML，hydration 在客户端复用已有 DOM 并建立组件和事件关系。**它不是重新把所有节点创建一遍，而是验证和接管。
+
+## 服务端渲染
+
+服务端 renderer 遍历 VNode，写出标签、属性、文本、注释和组件子树。异步组件和 Suspense 可以产生 fallback 或等待流式边界。危险 HTML、属性转义和序列化状态必须经过严格处理。
+
+```text
+VNode tree
+  → renderComponentVNode
+  → renderElementVNode
+  → escape text/attrs
+  → string or stream
+```
+
+## hydration 对齐
+
+客户端从容器已有 DOM 开始，沿 VNode 树逐个匹配元素、文本、属性和子节点。匹配成功就复用节点并绑定事件，发现缺失或不一致时插入、删除或修正。
+
+```text
+hydrate(vnode, container)
+  → hydrateNode(existing DOM, vnode)
+  → hydrate children
+  → mount component effect
+```
+
+组件 setup 和 render 仍会在客户端执行，用于建立响应式 effect。首屏状态和结构不一致会触发警告或修复成本。
+
+## 事件和指令
+
+SSR 生成静态 HTML，事件监听不能随 HTML 一起工作。hydration 会在客户端执行事件 patch、指令 mounted 钩子和组件生命周期，让页面变得可交互。交互前的时间窗口要通过减少首屏 JS、分块 hydration 或延迟非关键组件来优化。
+
+## 异步和流式边界
+
+流式输出先发送可用 shell 和 fallback，异步内容准备好后再发送后续片段。客户端必须看到与服务端相同的边界标记和状态。请求取消、客户端断开和超时需要停止服务端工作。
+
+## 常见不一致
+
+- 随机数、时间、时区和本地化格式不同
+- 服务端没有 `window`，客户端根据宽度走了不同分支
+- 服务端数据与客户端重新请求的数据排序不同
+- Store 初始状态没有安全地序列化和恢复
+- key、条件分支或异步 fallback 结构不同
+
+## 源码阅读
+
+先看 server-renderer 的 `renderVNode`/stream 输出，再看 runtime-core hydration 的 `hydrateNode`、`hydrateElement` 和 `hydrateChildren`。用一个含文本、属性、v-if、事件和异步组件的最小页面，对比服务端 HTML、客户端 DOM 和警告。
+
+## 速查
+
+| 问题 | 答案 |
+| --- | --- |
+| hydration 是重建 DOM 吗 | 主要复用和校验已有 DOM |
+| 事件何时绑定 | 客户端 hydration patch 阶段 |
+| 服务端状态如何传给客户端 | 安全序列化并使用同一初始数据 |
+| 不一致先查什么 | 服务端 HTML、客户端首个 render 和随机/环境分支 |
+
+[SSR 指南](https://vuejs.org/guide/scaling-up/ssr.html) · [server-renderer 源码](https://github.com/vuejs/core/tree/main/packages/server-renderer)

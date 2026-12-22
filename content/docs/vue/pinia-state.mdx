@@ -1,0 +1,53 @@
+**Pinia 用 Store 表达跨组件和跨页面的共享状态，Store 仍然应该有清晰的所有权和业务边界。**它不是把所有值集中到一个全局对象里。
+
+## Setup Store
+
+```ts
+export const useCartStore = defineStore("cart", () => {
+  const items = ref<CartItem[]>([])
+  const total = computed(() => items.value.reduce((sum, item) => sum + item.price * item.quantity, 0))
+  function add(item: CartItem) { items.value.push(item) }
+  return { items, total, add }
+})
+```
+
+Setup Store 接近 composable，类型推断自然，适合组合 refs、computed 和外部依赖。Options Store 用 state、getters、actions 表达结构，适合团队约定清晰的传统状态模型。
+
+组件中使用 Store 时要保持 ref：
+
+```ts
+const cart = useCartStore()
+const { items, total } = storeToRefs(cart)
+const { add } = cart
+```
+
+直接解构 state/getter 会失去响应式连接，方法可以从 Store 实例解构，因为 action 绑定了 Store。
+
+## Store 边界
+
+适合放进 Store 的是跨组件共享、需要 action 约束或与路由/持久化关联的状态。临时输入、局部弹窗开关和纯派生值优先放组件或 composable。服务端查询缓存不一定要复制到 Pinia，专门的数据获取层更容易处理缓存、失效和重试。
+
+## 异步 actions 和错误
+
+Action 可以是 async。要有 pending、error、requestId 或 AbortController，防止旧请求覆盖新状态。不要吞掉错误，让调用方能够决定显示 toast、表单错误还是重试。
+
+## 持久化和插件
+
+持久化插件应选择字段、版本和迁移策略，不要把 token、敏感资料和完整服务端响应无条件写入 localStorage。插件可以订阅 mutation、注入属性和扩展 Devtools，但要保持 Store API 可预测。
+
+## SSR 隔离
+
+SSR 中每个请求必须创建独立 Pinia 实例并序列化安全的初始状态。复用服务器模块级 Pinia 会导致用户之间共享状态。客户端 hydration 时要确保序列化数据和服务端渲染使用的状态一致。
+
+## 速查
+
+| 需求 | 方式 |
+| --- | --- |
+| 共享 Store | `defineStore` |
+| 解构仍保持响应式 | `storeToRefs` |
+| 业务变更入口 | action |
+| 派生值 | getter / computed |
+| SSR | 每请求创建 Pinia |
+| 持久化 | 选字段、带版本、可迁移 |
+
+[Pinia 文档](https://pinia.vuejs.org/core-concepts/)

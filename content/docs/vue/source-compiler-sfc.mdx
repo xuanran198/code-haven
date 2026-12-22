@@ -1,0 +1,60 @@
+**SFC 编译器把 `.vue` 文件解析成 descriptor，再分别编译 script、template 和 style，最后由插件拼成一个 JavaScript 模块。**`script setup` 的宏转换发生在编译期。
+
+## parse
+
+SFC parser 扫描顶层 block，记录 block 类型、属性、内容、起止位置和源文件映射。descriptor 至少包含 template、script、script setup、style 和 custom blocks。
+
+```text
+<script setup>  → descriptor.scriptSetup
+<template>      → descriptor.template
+<style scoped>  → descriptor.styles[]
+```
+
+解析器只负责结构，不决定模板 VNode 或 JavaScript 语义。错误要带源位置，方便 IDE 和构建工具映射回 `.vue` 文件。
+
+## compileScript
+
+compileScript 分析普通 script 和 script setup，合并 import、顶层声明、宏调用和暴露信息。`defineProps`、`defineEmits`、`defineModel` 等宏被识别并移除，必要时生成 props/emits 选项和 setup 返回上下文。
+
+```vue
+<script setup lang="ts">
+const props = defineProps<{ id: string }>()
+</script>
+```
+
+编译后会保留运行时需要的 props 声明，并让模板代码可以访问 setup 顶层绑定。宏参数需要静态分析，因此不能依赖任意运行时分支。
+
+## template binding metadata
+
+compileScript 会生成绑定元数据，告诉模板编译器哪些名字是 setup const、ref、props、literal const、import 或 reactive variable。模板编译器根据这些信息决定是否自动加 `.value`、是否做缓存和如何生成访问表达式。
+
+## style 编译
+
+`scoped` 为选择器注入 scope id，CSS Modules 生成 class 映射，预处理器通过插件转换。style 编译与 script/template 相对独立，但 scope id 和源映射必须在最终模块中保持一致。
+
+## Vite 插件如何拼装
+
+插件对同一个 `.vue` URL 使用 query 区分虚拟子模块：`?vue&type=script`、`?vue&type=template`、`?vue&type=style`。主模块导入这些子模块，并把 render、scopeId、css modules 和 HMR 信息挂到组件上。
+
+```text
+App.vue
+ ├─ App.vue?vue&type=script
+ ├─ App.vue?vue&type=template
+ └─ App.vue?vue&type=style&scoped
+```
+
+## 源码阅读顺序
+
+先看 `parse` 的 descriptor，再看 `compileScript` 如何处理宏，最后看 Vite plugin 的 `load` 和 `transform` 如何拼虚拟模块。使用一个含 props、emit、scoped style 和动态模板的最小 SFC 对照生成代码。
+
+## 速查
+
+| 阶段 | 输出 |
+| --- | --- |
+| parse | SFC descriptor |
+| compileScript | setup 模块和运行时选项 |
+| compileTemplate | render 函数和 patch flags |
+| compileStyle | 处理后的 CSS 和 scope 映射 |
+| plugin transform | 可被 bundler 加载的虚拟模块 |
+
+[SFC 语法](https://vuejs.org/api/sfc-spec.html) · [Vue compiler-sfc 源码](https://github.com/vuejs/core/tree/main/packages/compiler-sfc)

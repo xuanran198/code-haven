@@ -1,0 +1,90 @@
+**生命周期钩子描述组件实例从创建到卸载的阶段，模板 ref 描述何时可以拿到真实 DOM 或子组件实例。**它们都应随着组件作用域创建和清理。
+
+## 常用生命周期
+
+```ts
+onMounted(() => {
+  input.value?.focus()
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener("resize", onResize)
+})
+```
+
+| 阶段 | 适合做什么 |
+| --- | --- |
+| `onBeforeMount` | 很少需要，准备挂载前的最后逻辑 |
+| `onMounted` | DOM 已插入，初始化第三方 DOM 实例 |
+| `onBeforeUpdate` | 更新前读取旧 DOM，使用场景少 |
+| `onUpdated` | 更新后观察 DOM，避免在此无条件改响应式状态 |
+| `onBeforeUnmount` | 停止订阅、取消请求和清除外部实例 |
+| `onUnmounted` | 确认卸载完成后的清理 |
+| `onActivated` / `onDeactivated` | KeepAlive 缓存实例的恢复和停用 |
+
+`setup` 和 `<script setup>` 中注册的钩子要在同步执行阶段调用，不能在异步回调里临时注册，否则无法绑定到当前组件实例。
+
+## 模板 ref
+
+```vue
+<script setup lang="ts">
+import { nextTick, ref } from "vue"
+
+const input = ref<HTMLInputElement | null>(null)
+
+async function focusInput() {
+  await nextTick()
+  input.value?.focus()
+}
+</script>
+
+<template><input ref="input" /></template>
+```
+
+模板 ref 在 mounted 后可用，组件卸载后会恢复为 null。`v-if`、`v-for`、异步组件和 Teleport 会影响 ref 的可用时机。列表 ref 的顺序不应被当作业务 ID 映射，排序或条件变化后它可能改变。
+
+## 子组件 ref 和 defineExpose
+
+父组件拿到子组件实例 ref 后，只应依赖子组件通过 `defineExpose` 公开的最小命令式 API：
+
+```vue
+<script setup>
+const input = ref<HTMLInputElement>()
+function focus() { input.value?.focus() }
+defineExpose({ focus })
+</script>
+```
+
+优先用 props 和 emits 表达业务状态，ref 适合聚焦、滚动、播放和测量等命令式边界。直接依赖子组件内部响应式变量会让组件很难重构。
+
+## nextTick 等待什么
+
+Vue 会把组件更新任务放入队列，在当前同步代码结束后批量执行。`nextTick` 等待当前更新队列和相关 post flush 回调完成，因此适合读取已经更新的 DOM。它不等待网络请求、浏览器下一帧或任意 Promise 链。
+
+```ts
+count.value++
+console.log(el.value?.textContent) // 可能仍是旧 DOM
+await nextTick()
+console.log(el.value?.textContent) // 当前批次已更新
+```
+
+## 副作用清理
+
+事件监听、定时器、Observer、WebSocket 和请求都要在卸载时停止。composable 可以用 `onScopeDispose` 绑定到组件或 effect scope，让调用方不必重复写清理逻辑。
+
+## SSR 边界
+
+`onMounted` 和 `onUnmounted` 不会在服务端执行。访问 `window`、`document`、尺寸和浏览器存储要放到客户端钩子或环境判断中。服务端渲染的 setup 仍会执行，因此不要在模块级或 setup 中泄漏跨请求可变状态。
+
+## 速查
+
+| 需求 | 方式 |
+| --- | --- |
+| DOM 已挂载 | `onMounted` |
+| 读取更新后的 DOM | `await nextTick()` |
+| 清理副作用 | `onBeforeUnmount` / `onScopeDispose` |
+| 缓存组件恢复 | `onActivated` |
+| 缓存组件暂停 | `onDeactivated` |
+| 暴露有限实例 API | `defineExpose` |
+
+[生命周期](https://vuejs.org/guide/essentials/lifecycle.html) · [模板 ref](https://vuejs.org/guide/essentials/template-refs.html)

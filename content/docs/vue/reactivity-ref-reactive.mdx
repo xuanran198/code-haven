@@ -1,0 +1,92 @@
+**Vue 3 的响应式系统把“读取了什么”记录成依赖，把“哪个值变了”转换成 effect 调度。**`ref` 适合一个响应式值，`reactive` 适合代理对象，两者都不是深拷贝。
+
+## ref
+
+```ts
+const count = ref(0)
+count.value++
+
+const user = ref({ name: "Ada" })
+user.value.name = "Grace"
+```
+
+`ref` 用一个带 `.value` 的容器保存值。对基本类型，它通过 getter/setter 追踪读写。对对象值，Vue 会在访问时把对象转换为响应式代理。模板顶层会自动解包 ref，脚本和普通对象中仍然要写 `.value`。
+
+`shallowRef` 只追踪 `.value` 的替换，不深度转换内部对象。它适合第三方实例、大型不可变数据或由外部库管理的对象。修改 shallowRef 内部对象后需要替换 `.value` 或调用 `triggerRef`。
+
+## reactive
+
+```ts
+const state = reactive({
+  count: 0,
+  user: { name: "Ada" },
+})
+
+state.count++
+state.user.name = "Grace"
+```
+
+`reactive` 返回 Proxy，不改变原始对象本身。嵌套对象在访问时继续被代理，数组、Map 和 Set 也有专门的集合处理逻辑。不能把基本类型直接传给 `reactive`，也不应频繁用新对象替换整个代理引用。
+
+## 解构和 toRefs
+
+```ts
+const state = reactive({ count: 0, name: "Ada" })
+const { count } = state // count 是普通值，失去属性访问追踪
+const { count: countRef, name: nameRef } = toRefs(state)
+```
+
+直接解构会读取当前值，之后访问 `count` 不再经过代理。`toRefs` 为每个属性建立 ref 视图，写入 `countRef.value` 仍然修改原对象。可选属性或动态属性用 `toRef`，避免 `toRefs` 创建不存在属性的引用。
+
+## ref、reactive 和 shallow 的选择
+
+| 场景 | 推荐 |
+| --- | --- |
+| 计数、状态枚举、当前对象引用 | `ref` |
+| 一组稳定的表单字段 | `reactive` 或多个 `ref` |
+| 大型不可变响应数据 | `shallowRef` + 替换引用 |
+| 第三方类实例、DOM 实例 | `shallowRef` + `markRaw` 视情况 |
+| 不希望被代理的对象 | `markRaw` |
+| 只读暴露 | `readonly` / `shallowReadonly` |
+
+选择重点是所有权和更新方式，而不是为了统一 API 强行全部用一种。
+
+## 代理身份和原始对象
+
+```ts
+const raw = { id: 1 }
+const proxy = reactive(raw)
+proxy === raw // false
+toRaw(proxy) === raw // true
+isReactive(proxy) // true
+```
+
+Vue 会缓存同一原始对象到代理的映射，因此重复 `reactive(raw)` 通常返回同一代理。Map/Set 的 key 需要注意原始对象和代理对象不是同一个 JavaScript 引用，使用 `toRaw` 只能在明确的边界中短暂比较，不能把它当作日常状态 API。
+
+## 数组和集合
+
+数组的索引、length、迭代和方法有专门的依赖追踪。Map 和 Set 通过 `get`、`has`、`set`、`add`、`delete`、`clear`、迭代器等操作触发不同依赖。只读取 `map.size` 的 effect 不应在无关 key 修改时重跑。
+
+## 只读、冻结和外部对象
+
+`readonly` 会创建一个只读代理，写入会被警告并忽略。它不是深拷贝，也不是安全边界。`Object.freeze` 阻止原对象写入，但不会自动把它变成可追踪状态。第三方实例通常用 `markRaw` 或 shallowRef，避免代理改变其内部行为。
+
+## 常见误区
+
+1. **把 ref 当作普通变量**：脚本中漏掉 `.value` 不会修改容器。
+2. **直接解构 reactive**：需要 `toRefs` 或 `toRef` 保留连接。
+3. **用深度 watch 解决所有问题**：深度遍历成本高，先考虑明确的 computed 或 watch source。
+4. **比较原始和代理对象**：统一使用代理引用或在边界处规范化。
+
+## 速查
+
+| API | 关键点 |
+| --- | --- |
+| `ref` | 通过 `.value` 读写 |
+| `reactive` | 返回 Proxy，适合对象结构 |
+| `toRef` / `toRefs` | 从响应式对象导出 ref 视图 |
+| `shallowRef` | 只追踪顶层替换 |
+| `readonly` | 只读代理，仍保留响应式访问 |
+| `toRaw` | 临时取得原始对象 |
+
+[响应式基础](https://vuejs.org/guide/essentials/reactivity-fundamentals.html) · [响应式 API](https://vuejs.org/api/reactivity-core.html)

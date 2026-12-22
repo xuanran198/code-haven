@@ -1,0 +1,55 @@
+**provide/inject 解决跨多层组件传递依赖的问题。**它适合由上层拥有、下层消费的上下文，例如表单、主题、Tabs、权限和设计系统，不应替代所有状态管理。
+
+## 基本用法
+
+```ts
+// provider
+const form = reactive({ errors: {}, disabled: false })
+provide(formKey, readonly(form))
+
+// descendant
+const form = inject(formKey)
+```
+
+依赖 key 优先使用 `Symbol`，避免字符串冲突。TypeScript 可以为 key 定义 `InjectionKey<T>`，让 provider 和 consumer 获得一致类型。
+
+```ts
+export const formKey: InjectionKey<Readonly<FormContext>> = Symbol("form")
+```
+
+## 所有权和写权限
+
+下层组件可以读取注入值，也可以注入一个明确的命令函数请求上层修改。直接把可变 reactive 对象注入并让任意后代写入，会让数据流难以追踪。
+
+```ts
+provide(counterKey, {
+  count: readonly(count),
+  increment: () => count.value++,
+})
+```
+
+使用 `readonly` 表达读取边界，用函数表达合法变更。默认值只在找不到祖先 provider 时使用，可以是静态值或工厂函数。
+
+## 响应式传播
+
+注入的 ref 会保持 ref 身份，后代读取 `.value` 就能建立依赖。注入 reactive 对象也会保持代理。provide/inject 本身不是事件总线，不会自动广播任意变化，变化来自被注入的响应式值。
+
+## 适用和不适用
+
+适合：组件库上下文、表单控制器、主题、局部权限、嵌套复合组件。若状态需要跨页面、时间旅行、持久化、开发者工具和明确 action，优先考虑 Pinia 或服务端缓存层。
+
+## 测试和 SSR
+
+测试组件时可在 mount 的 `global.provide` 中注入替身。SSR 里每次请求都要创建 provider 状态，不能把请求数据放进模块级单例。异步组件和 Suspense 仍会沿当前组件树解析注入关系。
+
+## 速查
+
+| 需求 | 建议 |
+| --- | --- |
+| 跨多层传依赖 | provide/inject |
+| 类型安全 key | `InjectionKey<T>` |
+| 限制下层直接修改 | `readonly` + command function |
+| 全局业务状态 | Pinia 或其他 Store |
+| SSR 请求隔离 | 每次请求创建 provider |
+
+[Provide / Inject](https://vuejs.org/guide/components/provide-inject.html)

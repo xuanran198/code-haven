@@ -1,0 +1,50 @@
+**组件实例是 runtime-core 连接 props、setup、render effect、生命周期和子树的运行时记录。**组件不是只执行一次的函数，它会在更新和卸载阶段维护一组可清理的资源。
+
+## createComponentInstance
+
+创建实例时会记录 vnode、type、parent、appContext、props、attrs、slots、setupState、provides、render、emit 和生命周期数组。父实例的 provides 通过原型链或复制边界传给后代。
+
+## setupComponent
+
+setupComponent 先初始化 props 和 slots，再执行 `setup()`。setup 可以返回 render 函数，也可以返回状态对象供模板 render 使用。`<script setup>` 编译结果最终也进入相同的 setup 流程。
+
+setup 执行时建立 currentInstance，因此 `onMounted`、`provide`、`inject`、`useAttrs` 等 API 能绑定到当前实例。setup 异步时由 Suspense 协调 pending。
+
+## render effect
+
+组件挂载会创建一个 ReactiveEffect，其函数负责执行组件 render、生成 subTree、patch 子树和保存 next vnode。effect 的 scheduler 不直接重跑 render，而是把 instance.update 放入 runtime-core 队列。
+
+```text
+instance.update
+  → renderComponentRoot(instance)
+  → patch(prevSubTree, nextSubTree)
+  → instance.subTree = nextSubTree
+```
+
+## 生命周期注册
+
+生命周期 API 把用户回调放入实例对应数组。执行时会设置 currentInstance、处理错误边界和调用上下文。卸载时先执行 beforeUnmount，再停止 scope 和 effect，卸载子树，最后执行 unmounted。
+
+## props、attrs 和 slots
+
+props 是声明过的输入，attrs 是未声明的透传属性，slots 是父级提供的函数集合。更新时要分别更新这三种数据，不能把 `$attrs` 当作响应式业务状态随意解构。
+
+## KeepAlive 和 Teleport
+
+KeepAlive 会缓存组件 vnode/instance，把真实 DOM 移到隐藏容器并触发 activate/deactivate。Teleport 组件仍在原逻辑树中，但把 host 节点插入目标容器。源码阅读要区分逻辑树和 DOM 树。
+
+## 错误处理
+
+render、setup、生命周期、watch 和异步组件错误会沿组件父链寻找 errorCaptured 或 app.config.errorHandler。错误处理本身也要防止再次抛错，组件边界决定局部降级还是继续向上报告。
+
+## 速查
+
+| 阶段 | 关键职责 |
+| --- | --- |
+| 创建实例 | 保存组件运行时上下文 |
+| setup | 初始化状态、props、slots 和依赖 |
+| render effect | 生成和更新子树 |
+| scheduler | 去重并安排更新 |
+| unmount | 停止 effect、清理资源和卸载 DOM |
+
+[Composition API 生命周期](https://vuejs.org/api/composition-api-lifecycle.html) · [runtime-core component 源码](https://github.com/vuejs/core/tree/main/packages/runtime-core/src)

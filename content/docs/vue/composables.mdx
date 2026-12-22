@@ -1,0 +1,99 @@
+**Composable 是一个以 `use` 开头的组合式函数，用于封装响应式状态、事件订阅和清理逻辑。**它不是单纯的工具函数，通常拥有独立的状态实例和生命周期。
+
+## 最小结构
+
+```ts
+import { onMounted, onUnmounted, ref } from "vue"
+
+export function useOnline() {
+  const online = ref(navigator.onLine)
+  const update = () => { online.value = navigator.onLine }
+  onMounted(() => window.addEventListener("online", update))
+  onMounted(() => window.addEventListener("offline", update))
+  onUnmounted(() => {
+    window.removeEventListener("online", update)
+    window.removeEventListener("offline", update)
+  })
+  return { online }
+}
+```
+
+每次组件调用 composable 通常都会得到独立的 ref。真正想共享状态时，要显式放在模块级 Store、Pinia 或其他共享容器，而不是误以为函数调用会自动共享。
+
+## 输入和返回值
+
+接受 ref 或普通值时用 `MaybeRefOrGetter` 和 `toValue` 统一读取：
+
+```ts
+import { ref, toValue, watch, type MaybeRefOrGetter } from "vue"
+
+export function useDocumentTitle(title: MaybeRefOrGetter<string>) {
+  const previous = ref("")
+  watch(
+    () => toValue(title),
+    (value) => { document.title = value },
+    { immediate: true },
+  )
+  return { previous }
+}
+```
+
+返回值优先使用 refs 对象，调用方可以安全解构。返回 reactive 对象后直接解构会丢失属性响应性，除非同时返回 `toRefs`。
+
+## 异步 composable
+
+```ts
+export function useFetch<T>(url: MaybeRefOrGetter<string>) {
+  const data = ref<T>()
+  const error = ref<unknown>()
+  const pending = ref(false)
+  let version = 0
+
+  async function execute() {
+    const current = ++version
+    pending.value = true
+    try {
+      const result = await fetch(toValue(url)).then((response) => response.json() as Promise<T>)
+      if (current === version) data.value = result
+    } catch (reason) {
+      if (current === version) error.value = reason
+    } finally {
+      if (current === version) pending.value = false
+    }
+  }
+
+  watch(() => toValue(url), execute, { immediate: true })
+  return { data, error, pending, execute }
+}
+```
+
+生产实现还应使用 AbortController、缓存键、重试策略和 SSR 预取约定。最重要的是过期请求不能覆盖当前请求，卸载后要取消工作或忽略结果。
+
+## effectScope 和清理
+
+当 composable 创建多个 watcher、computed 和订阅时，可以用 `effectScope` 把它们归在一起，并在 scope 销毁时统一停止。`onScopeDispose` 让 composable 在组件 setup 或手动 effect scope 中都能正确清理。
+
+## SSR 安全
+
+不要在模块顶层保存请求用户的 reactive 数据。服务器进程会处理多个请求，模块级单例可能泄漏用户状态。访问浏览器 API 应在客户端生命周期中进行，数据获取要把请求上下文作为显式输入。
+
+## Composable 和组件的边界
+
+Composable 适合状态、计算、订阅和副作用，组件适合模板、可访问性和 UI 结构。不要把一个复杂组件的所有模板逻辑都隐藏到 composable，调用方应能从模板看见关键交互。
+
+## 测试
+
+独立 composable 可以在 `effectScope` 中测试，检查初始值、输入变化、异步竞态和清理。涉及 DOM、生命周期和模板 ref 时使用挂载组件测试，并在测试后卸载，避免监听器泄漏到下一个用例。
+
+## 速查
+
+| 问题 | 做法 |
+| --- | --- |
+| 需要独立逻辑实例 | 每次调用返回新的 refs |
+| 支持 ref 或 getter 输入 | `MaybeRefOrGetter` + `toValue` |
+| 异步请求竞态 | AbortController 或版本号 |
+| 统一停止 effect | `effectScope` |
+| 组件卸载清理 | `onScopeDispose` / 生命周期钩子 |
+| SSR 共享状态 | 每请求创建实例，不使用模块单例 |
+
+[组合式函数](https://vuejs.org/guide/reusability/composables.html) · [effectScope](https://vuejs.org/api/reactivity-advanced.html#effectscope)

@@ -1,0 +1,58 @@
+**Vue 与 TypeScript 的关键是让组件输入、事件、模板 ref 和 Store 的边界在编译期可验证。**模板类型检查需要 Vue 专用工具链，普通 `tsc` 不会替代它。
+
+## Props 和 emits
+
+```vue
+<script setup lang="ts">
+interface Props {
+  userId: string
+  mode?: "view" | "edit"
+}
+
+const props = withDefaults(defineProps<Props>(), { mode: "view" })
+const emit = defineEmits<{
+  save: [payload: { userId: string; name: string }]
+}>()
+</script>
+```
+
+基于类型的宏能检查父组件传值和子组件 emit 参数。运行时从网络、localStorage 或 JSON 取得的数据仍要做 schema 校验，TypeScript 类型不能替代运行时验证。
+
+## ref、reactive 和模板 ref
+
+```ts
+const count = ref(0) // Ref<number>
+const form = reactive({ email: "" })
+const input = ref<HTMLInputElement | null>(null)
+```
+
+模板 ref 在挂载前是 null，异步组件和 v-if 会让它再次变成 null。访问时要使用可选链或在 mounted 后确认。对组件 ref，可以通过 `InstanceType<typeof Child>` 推导类型，但更推荐子组件 `defineExpose` 公开最小接口。
+
+## 泛型组件和 defineModel
+
+Vue 的 `<script setup generic="T">` 可以声明泛型组件，但模板使用时的类型推导依赖工具链版本和调用方式。`defineModel<T>()` 可表达 v-model 的值类型和默认值，仍要处理 undefined、修饰符和运行时输入边界。
+
+## 组件实例和全局类型
+
+`ComponentExposed` 等工具可以取得带泛型的组件公开实例。全局组件、模板自定义元素和环境变量应写在项目声明文件中，并保证被 `tsconfig` include。避免把大量 `any` 写进组件 API，否则父子边界会失去检查价值。
+
+## vue-tsc
+
+```bash
+vue-tsc --noEmit
+```
+
+`vue-tsc` 读取 SFC、模板和 Volar 生成的虚拟文件，执行 TypeScript 检查。构建工具可能只负责转译，不阻止类型错误，因此 CI 应单独运行 `vue-tsc --noEmit`。
+
+## 速查
+
+| 需求 | 做法 |
+| --- | --- |
+| Props 类型 | `defineProps<T>()` |
+| Emits 类型 | `defineEmits<T>()` |
+| v-model 类型 | `defineModel<T>()` |
+| DOM ref | `ref&lt;HTMLInputElement | null&gt;(null)` |
+| 模板检查 | `vue-tsc --noEmit` |
+| 外部 JSON | 运行时 schema 校验 |
+
+[Vue TypeScript 指南](https://vuejs.org/guide/typescript/overview.html) · [组件类型](https://vuejs.org/guide/typescript/composition-api.html)

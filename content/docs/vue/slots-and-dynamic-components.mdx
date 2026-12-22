@@ -1,0 +1,82 @@
+**插槽让父组件提供内容，让子组件保留布局和交互边界。**作用域插槽还允许子组件把内部数据作为参数交回父组件，形成可复用的展示组件。
+
+## 默认插槽
+
+```vue
+<!-- Panel.vue -->
+<template>
+  <section class="panel"><slot>暂无内容</slot></section>
+</template>
+
+<!-- Parent.vue -->
+<Panel>
+  <h2>账户设置</h2>
+  <p>管理个人资料和登录方式。</p>
+</Panel>
+```
+
+父组件编写插槽内容，所以插槽表达式使用父组件的作用域。子组件模板中的局部变量不会自动进入父级插槽。
+
+## 具名插槽
+
+```vue
+<template>
+  <article>
+    <header><slot name="header" /></header>
+    <main><slot /></main>
+    <footer><slot name="footer" /></footer>
+  </article>
+</template>
+```
+
+调用方用 `v-slot:header` 或简写 `#header` 指定内容。默认插槽可以用 `#default`。当组件有多个插槽时，建议显式写模板块，避免默认插槽的内容边界不清楚。
+
+## 作用域插槽
+
+```vue
+<!-- DataList.vue -->
+<template>
+  <ul>
+    <li v-for="item in items" :key="item.id">
+      <slot :item="item" :selected="item.id === selectedId" />
+    </li>
+  </ul>
+</template>
+```
+
+```vue
+<DataList :items="users" :selected-id="selectedId">
+  <template #default="{ item, selected }">
+    <strong v-if="selected">{{ item.name }}</strong>
+    <span v-else>{{ item.name }}</span>
+  </template>
+</DataList>
+```
+
+作用域插槽相当于一个由子组件调用的函数。子组件决定何时调用、传什么数据，父组件决定如何渲染内容。它适合表格列、树节点、列表项和无头组件。
+
+## 动态组件和状态
+
+```vue
+<component :is="currentComponent" :key="currentTab" />
+```
+
+`is` 可以接收组件对象或组件名称。切换到另一种组件类型时，旧实例会卸载、新实例会挂载。相同类型且 key 稳定时 Vue 可以复用实例。改变 key 是显式重置状态的方式。
+
+使用 `<KeepAlive>` 包裹动态组件可以缓存非活动组件实例，减少重复创建。缓存会带来额外内存，并让停用组件不执行普通卸载，因此要正确处理 `onActivated`、`onDeactivated` 和缓存上限。
+
+## 复合组件模式
+
+复合组件由多个子组件通过 slots 和 provide/inject 协作，例如 `<Tabs>`、`<TabsList>`、`<Tab>` 和 `<TabPanel>`。它比传递大量布尔 props 更能表达结构，但需要统一管理选中状态、键盘操作、可访问性和组件实例关系。
+
+## 速查
+
+| 需求 | 机制 |
+| --- | --- |
+| 固定内容位置 | 默认或具名 slot |
+| 子组件把内部记录交给父级展示 | 作用域 slot |
+| 切换不同组件 | `<component :is>` |
+| 保留非活动实例 | `<KeepAlive>` |
+| 强制销毁并重新初始化 | 改变 `key` |
+
+[插槽指南](https://vuejs.org/guide/components/slots.html) · [动态组件](https://vuejs.org/guide/essentials/component-basics.html#dynamic-components)

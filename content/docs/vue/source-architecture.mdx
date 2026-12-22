@@ -1,0 +1,79 @@
+**Vue 3 源码是一个 monorepo，核心可以按“编译器产生 render 函数，运行时执行组件 effect，Renderer patch 宿主环境”来阅读。**响应式、运行时和编译器相互独立，又通过稳定的 VNode 和 effect 接口连接。
+
+## packages 总览
+
+```text
+compiler-sfc  .vue 文件解析、script setup 和 style
+compiler-core 模板 AST、转换插件和代码生成
+compiler-dom  DOM 指令和平台规则
+reactivity   Proxy、Ref、Effect、Computed、Watch
+runtime-core VNode、组件实例、Renderer、Scheduler、生命周期
+runtime-dom  DOM 节点、属性、事件和 host 操作
+server-renderer 服务端字符串/流渲染和 hydration 标记
+```
+
+## createApp 到 mount
+
+```ts
+const app = createApp(App)
+app.mount("#app")
+```
+
+入口创建应用上下文、插件容器和根组件 vnode。`mount` 先解析容器，再调用 runtime-core 的 renderer。runtime-dom 提供 `createElement`、`insert`、`setElementText`、`patchProp` 等 host 操作，让 runtime-core 不直接依赖浏览器。
+
+```text
+createApp
+  → createVNode(rootComponent)
+  → render(vnode, container)
+  → patch(null, vnode, container)
+  → processComponent
+  → mountComponent
+  → setupComponent
+  → setupRenderEffect
+  → component.render()
+  → patch subTree
+```
+
+## 一次更新
+
+组件 render effect 执行时读取响应式状态，ReactiveEffect 被记录为依赖。状态变化后 trigger 调度 effect 的 scheduler，scheduler 把组件 job 放入队列。job 再次运行 render，生成新 subTree，patch 新旧 VNode 并提交 host 操作。
+
+```text
+track → ReactiveEffect.deps
+trigger → scheduler
+queueJob → flushJobs
+renderComponentRoot → next vnode
+patch → DOM host operations
+```
+
+## 编译器和运行时的协作
+
+模板编译器可以把静态节点提升到 render 函数外，给动态节点写 patch flag，使用 block 收集动态子节点。运行时看到这些标记后，只比较需要更新的属性或子节点。
+
+```js
+return (_openBlock(), _createElementBlock("div", null, [
+  _createElementVNode("span", null, _toDisplayString(count.value), 1 /* TEXT */),
+]))
+```
+
+运行时仍能处理手写 render 和未优化 VNode。编译优化是减少比较成本的提示，不是组件正确性的依赖。
+
+## 阅读路线
+
+1. 从 `runtime-core/renderer.ts` 看 `patch` 和 `processComponent`。
+2. 从 `reactivity/src/effect.ts` 看 effect、track、trigger。
+3. 从 `runtime-core/src/scheduler.ts` 看 queueJob 和 flushJobs。
+4. 从 `compiler-core/src/compile.ts` 看 parse、transform、generate。
+5. 用一个计数器和 keyed list 对照 Devtools 和断点。
+
+## 速查
+
+| 问题 | 入口 |
+| --- | --- |
+| DOM 如何创建 | runtime-dom host 操作 |
+| 组件如何更新 | runtime-core setupRenderEffect |
+| 依赖如何追踪 | reactivity effect/reactive |
+| 更新如何批处理 | runtime-core scheduler |
+| 模板如何优化 | compiler-core transform/codegen |
+
+[Vue 核心仓库](https://github.com/vuejs/core) · [渲染机制](https://vuejs.org/guide/extras/rendering-mechanism.html)

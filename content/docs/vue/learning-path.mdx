@@ -1,0 +1,57 @@
+**Vue 的学习主线是：数据变化被响应式系统记录，组件 render 生成 VNode，Renderer 把 VNode 差异提交给 DOM。**掌握这条链，再学习 API、工程和源码就不容易变成零散背诵。
+
+## 四阶段学习路线
+
+| 阶段 | 目标 | 建议先读 |
+| --- | --- | --- |
+| 快速入门 | 能拆 SFC、写模板、绑定状态和处理组件事件 | [单文件组件](/docs/vue/sfc-and-script-setup)、[模板语法](/docs/vue/template-syntax)、[组件与 Props](/docs/vue/components-props-emits) |
+| 响应式 | 能正确组织状态、派生值和副作用 | [ref 与 reactive](/docs/vue/reactivity-ref-reactive)、[computed 与 watch](/docs/vue/computed-watch)、[生命周期](/docs/vue/lifecycle-and-template-refs) |
+| 项目实践 | 能构建页面状态、路由、全局状态和可测试组件 | [Composables](/docs/vue/composables)、[Vue Router](/docs/vue/vue-router)、[Pinia](/docs/vue/pinia-state)、[测试](/docs/vue/testing) |
+| 源码和面试 | 能解释一次更新、编译优化和组件复用 | [源码架构](/docs/vue/source-architecture)、[响应式源码](/docs/vue/source-reactivity)、[Renderer 与 Patch](/docs/vue/source-renderer-patch)、[源码面试题](/docs/vue/interview-vue-source) |
+
+## 一次状态更新的总图
+
+```text
+用户输入 / 网络响应
+  ↓
+修改 ref 或 reactive
+  ↓ trigger：找到依赖此状态的 ReactiveEffect
+Scheduler：把组件更新任务去重并排队
+  ↓
+组件 render：读取新状态，生成新的 VNode
+  ↓
+patch：比较新旧 VNode
+  ↓
+Renderer 调用 DOM host 操作更新浏览器
+```
+
+模板会先被编译为 render 函数。编译器能把静态节点提升、给动态节点加 patch flag，因此 Vue 的运行时可以跳过已知静态部分。
+
+## 读每篇文章时回答五个问题
+
+1. 数据由谁拥有，谁能修改？
+2. 当前值是源状态、派生状态还是副作用？
+3. 依赖何时收集，变化后由谁调度？
+4. 组件身份由什么决定，更新时哪些节点可以复用？
+5. 错误、卸载、异步和 SSR 场景如何清理状态？
+
+## 实战顺序
+
+先做一个可筛选的待办列表。把输入和列表放在 `ref`，过滤结果用 `computed`，表单用 `v-model`，列表用稳定的 `key`。再把列表编辑器拆成子组件，通过 props 和 emits 通信，把可复用筛选逻辑抽成 composable。
+
+之后接入 Router 和 Pinia，练习路由参数变化时取消过期请求、Store 的跨组件共享和 SSR 请求隔离。最后打开 Vue Devtools，查看组件树、依赖更新和性能时间线。
+
+## 完成标准
+
+- [ ] 能说明 `ref`、`reactive`、`computed` 和 `watch` 的职责差异
+- [ ] 能解释为什么 `const { count } = reactiveState` 会失去属性追踪
+- [ ] 能区分组件 props、emits、slots 和 provide/inject 的通信边界
+- [ ] 能说出响应式触发后何时更新 DOM，`nextTick` 等待什么
+- [ ] 能从模板追到编译 render，再追到 VNode patch 和 host 操作
+- [ ] 能处理请求取消、组件卸载、SSR 隔离和 hydration 不一致
+
+## 版本和参考范围
+
+本文针对 Vue 3 的 Composition API 和当前 Vue 3 核心实现。Options API 仍然可以用于维护现有项目，响应式和渲染原理仍适用。读源码时以仓库中的 `packages/reactivity`、`packages/runtime-core`、`packages/runtime-dom` 和 `packages/compiler-*` 为入口。
+
+[Vue 官方指南](https://vuejs.org/guide/introduction.html) · [Vue 核心仓库](https://github.com/vuejs/core)

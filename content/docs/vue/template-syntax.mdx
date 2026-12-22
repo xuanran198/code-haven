@@ -1,0 +1,75 @@
+**Vue 模板是带静态分析能力的 HTML 子集。**模板表达 UI 结构，指令表达条件、列表、属性和事件绑定，复杂逻辑留在脚本和 computed 中。
+
+## 文本和属性绑定
+
+```vue
+<template>
+  <h1>{{ title }}</h1>
+  <a :href="profileUrl" :class="{ active: isActive }">个人主页</a>
+  <button :disabled="saving">{{ saving ? "保存中" : "保存" }}</button>
+</template>
+```
+
+- `{{ expression }}` 插入文本，会转义 HTML。
+- `v-bind:prop` 或 `:prop` 绑定 DOM 属性。
+- `v-on:event` 或 `@event` 绑定事件。
+- 属性值可以是表达式，但复杂分支应移到 computed 或方法。
+
+静态文本和静态属性可以被编译器识别并优化。不要用模板字符串拼接未经处理的 HTML，再交给 `v-html`。
+
+## 条件和列表
+
+```vue
+<template>
+  <p v-if="status === 'loading'">加载中</p>
+  <p v-else-if="status === 'error'">加载失败</p>
+  <ul v-else>
+    <li v-for="item in items" :key="item.id">{{ item.name }}</li>
+  </ul>
+</template>
+```
+
+`v-if` 会创建和销毁分支，`v-show` 保留节点并切换 CSS display。频繁切换、节点初始化成本高时比较两者。`v-for` 的 key 表示节点身份，应使用稳定且唯一的业务 ID，不使用可能变化的数组下标来保存有状态子组件。
+
+`v-if` 和 `v-for` 不建议写在同一节点上。先用 computed 过滤列表，再遍历结果，能明确数据逻辑和渲染边界。
+
+## 指令修饰符和动态参数
+
+```vue
+<button @click.stop.prevent="submit">提交</button>
+<input v-model.trim="name" />
+<component :is="currentView" />
+<button @[eventName]="handleEvent">动态事件</button>
+```
+
+修饰符把常见行为声明在模板里，例如 `.stop`、`.prevent`、`.once`、`.capture` 和 `.passive`。动态参数在运行时求值，参数表达式要得到合法属性或事件名。
+
+## 属性和 class/style 绑定
+
+```vue
+<div :class="[baseClass, { invalid: hasError }]" :style="{ color, fontSize: `${size}px` }" />
+```
+
+class 和 style 支持字符串、对象和数组组合。多个绑定来源可能发生合并，显式绑定的属性会与组件 attrs 透传规则一起决定最终 DOM 属性。
+
+## HTML 注入边界
+
+`v-html` 会把字符串当作 HTML 注入，不执行 Vue 模板编译，也不会自动清理脚本和事件属性。只对可信且经过严格净化的 HTML 使用。普通插值会转义文本，通常是安全默认值。
+
+## 表达式和作用域
+
+模板表达式可以读取组件 setup 暴露的绑定和全局白名单对象。它不是任意 JavaScript 文件，应该避免声明语句、复杂循环和多层副作用。把逻辑写在脚本中，模板保留可读的 UI 结构。
+
+## 速查
+
+| 指令 | 用途 |
+| --- | --- |
+| `v-bind` / `:` | 绑定属性 |
+| `v-on` / `@` | 绑定事件 |
+| `v-if` / `v-else` | 条件创建和卸载 |
+| `v-show` | 保留节点并切换 display |
+| `v-for` | 列表渲染，通常需要稳定 key |
+| `v-model` | 表单或组件的值与事件约定 |
+| `v-html` | 注入可信 HTML，需处理安全风险 |
+
+[模板语法指南](https://vuejs.org/guide/essentials/template-syntax.html)

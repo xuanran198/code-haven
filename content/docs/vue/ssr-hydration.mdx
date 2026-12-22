@@ -1,0 +1,48 @@
+**SSR 先在服务器生成 HTML，再由客户端 hydration 把现有 DOM 与组件树对齐并接管事件。**服务器和客户端必须对首屏状态、结构和文本做出一致结果。
+
+## SSR 流程
+
+```text
+请求
+  → 创建本次请求的应用和 Store
+  → 服务端 renderToString / stream
+  → 返回 HTML 和序列化状态
+  → 浏览器加载 JS
+  → 客户端创建同样的应用
+  → hydration 对齐 DOM 并绑定事件
+```
+
+SSR 应用实例、Pinia 和请求上下文必须每请求创建，不能复用模块级用户状态。服务端获取的数据要以安全可序列化格式传给客户端，避免重复请求和状态闪烁。
+
+## hydration 一致性
+
+常见不一致来源包括：`Math.random()`、当前时间、时区、浏览器宽度、仅客户端 API、异步数据顺序和服务端/客户端条件分支不同。把不确定值延迟到 mounted，或在服务端和客户端使用同一初始数据。
+
+```ts
+const width = ref<number | null>(null)
+onMounted(() => {
+  width.value = window.innerWidth
+})
+```
+
+不要为了隐藏警告而无条件 suppress hydration mismatch。先确认 HTML 哪一层不同，再修正数据来源、序列化和分支边界。
+
+## 浏览器 API
+
+`window`、`document`、`localStorage` 和尺寸测量只在客户端存在。顶层模块代码也可能在服务端执行，因此浏览器判断和副作用应放在客户端钩子或明确的环境分支里。
+
+## Streaming 和 Suspense
+
+流式 SSR 可以先发送 shell 和 fallback，再发送异步内容。边界应保持稳定，客户端 hydration 要能找到对应的标记。长时间阻塞的服务端请求会拖慢首字节，因此要按页面分段、并行获取和设置超时。
+
+## 速查
+
+| 问题 | 做法 |
+| --- | --- |
+| 用户状态串请求泄漏 | 每请求创建 app/Pinia |
+| 随机数导致不一致 | 使用序列化种子或 mounted 后生成 |
+| 浏览器 API 报错 | 放入客户端生命周期 |
+| 首屏先显示错误内容 | 保证服务端和客户端初始状态一致 |
+| 查找不一致原因 | 对比服务端 HTML、序列化状态和首个客户端 render |
+
+[Vue SSR](https://vuejs.org/guide/scaling-up/ssr.html) · [Hydration](https://vuejs.org/guide/scaling-up/ssr.html#hydration-mismatch)

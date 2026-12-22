@@ -1,0 +1,56 @@
+**Proxy 负责对象属性和集合操作，Ref 负责一个独立值的 `.value` 访问。**两者通过相同的 track/trigger 机制连接到 effect，但拦截点和边界不同。
+
+## reactive 的代理缓存
+
+Vue 为原始对象维护 raw-to-proxy 和 proxy-to-raw 映射。重复代理同一对象时返回缓存代理，`toRaw` 可以找到原始对象。readonly 和 reactive 需要分别缓存，避免读写语义混淆。
+
+```text
+raw object
+  ↕ WeakMap cache
+reactive proxy / readonly proxy
+```
+
+代理 getter 会处理 `__v_isReactive`、`__v_raw` 等标记，判断是否已经是代理或是否允许访问原始值。访问嵌套对象时，lazy conversion 只在真正读取时创建代理。
+
+## 基本属性和数组
+
+setter 要区分新增属性和已有属性，比较新旧值时处理 NaN、原始值和代理值。数组索引写入可能改变 length，`push`、`splice` 等方法需要暂停某些追踪，避免内部读取 length 产生意外依赖。
+
+## Map 和 Set
+
+集合不能只用普通属性 getter/setter 表达。Vue 为 `get`、`has`、`set`、`add`、`delete`、`clear`、`keys`、`values` 和迭代器提供 instrumentations。
+
+```text
+map.get(key)      → 追踪 key
+map.set(key, val) → 触发 key 和必要的迭代依赖
+map.size          → 追踪 ITERATE_KEY
+for...of map      → 追踪迭代依赖
+```
+
+代理 key 和原始 key 可能同时出现在集合中，源码需要在 raw/proxy 两种形式之间规范化，防止同一个业务对象因为代理身份出现重复记录。
+
+## Ref 的实现
+
+Ref 保存 `_rawValue`、`_value` 和 `dep`。读取 `.value` 时 track，设置新值时比较 raw value，变化后 trigger dep。对象 ref 的 `_value` 可能是 reactive 代理，`_rawValue` 保留比较基准。
+
+`computed` 也是一种特殊 ref，自己的 dep 让下游 effect 订阅 computed。内部 getter effect 变化时先把 computed 标记 dirty，再通知下游读取者。
+
+## 解包规则
+
+reactive 对象读取 ref 属性时有自动解包规则，数组和集合中的 ref 不一定按同样方式解包。模板编译上下文还会做顶层 ref 解包。不要把“模板可以省略 `.value`”推广到所有 JavaScript 位置。
+
+## readonly 和 shallow
+
+shallowReactive / shallowReadonly 只处理根层属性，嵌套值保持原样。`markRaw` 为对象加标记，避免后续代理。它适合第三方类实例和已经有自身响应机制的对象，但会产生响应式图中的身份边界。
+
+## 速查
+
+| 拦截对象 | 关键实现 |
+| --- | --- |
+| 普通对象 | Proxy get/set/delete/has |
+| 数组 | 索引、length 和方法 instrumentations |
+| Map/Set | key、size、迭代器 instrumentations |
+| ref | `.value` getter/setter + dep |
+| shallow | 只处理第一层 |
+
+[Reactive API](https://vuejs.org/api/reactivity-core.html) · [Vue reactivity 源码](https://github.com/vuejs/core/tree/main/packages/reactivity/src)

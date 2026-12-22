@@ -1,0 +1,105 @@
+**单文件组件（SFC）把一个组件的模板、逻辑和样式放在 `.vue` 文件里，构建时由编译器拆解并转换成模块。**`<script setup>` 是编译器语法，能减少样板代码并让模板直接使用顶层绑定。
+
+## SFC 的三个区块
+
+```vue
+<script setup lang="ts">
+import { computed, ref } from "vue"
+
+const count = ref(0)
+const label = computed(() => `点击 ${count.value} 次`)
+</script>
+
+<template>
+  <button type="button" @click="count++">{{ label }}</button>
+</template>
+
+<style scoped>
+button { font: inherit; }
+</style>
+```
+
+- `<script>` 写普通模块代码，组件选项可通过 `defineComponent` 或 Options API 导出。
+- `<script setup>` 中的顶层变量、函数和导入会暴露给模板。
+- `<template>` 编译为 render 函数，不是运行时每次重新解析的 HTML 字符串。
+- `<style scoped>` 会编译为带 scope 属性的选择器，不是 Shadow DOM。
+
+一个 SFC 通常只有一个顶层 template 和一个普通 script，但可以同时有普通 script 与 script setup。普通 script 适合模块级逻辑和无法用 setup 宏描述的选项，组件实例级逻辑放 setup。
+
+## script setup 的编译宏
+
+```vue
+<script setup lang="ts">
+interface Props {
+  title: string
+  size?: "small" | "large"
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  size: "small",
+})
+
+const emit = defineEmits<{
+  save: [id: string]
+}>()
+</script>
+```
+
+`defineProps`、`defineEmits`、`defineExpose`、`defineOptions` 和相关宏由编译器识别，不需要从 Vue 导入。它们的参数需要满足编译期分析要求，不能把运行时才知道的普通变量当成类型宏配置。
+
+Props 在模板中可以直接用 `title`，脚本中通过 `props.title` 读取。需要保留响应式引用时可以使用 `toRef(props, "title")` 或 `toRefs(props)`，直接解构 `props` 的值会失去属性追踪。
+
+## 顶层绑定和组件实例
+
+```vue
+<script setup>
+import { ref } from "vue"
+
+const visible = ref(false)
+function open() {
+  visible.value = true
+}
+</script>
+```
+
+顶层绑定可直接用于模板。setup 会针对每个组件实例执行，因此 `ref` 状态是每个实例独立的。模块导入仍然是模块共享的，不要把可变的用户请求状态放在模块顶层，尤其是 SSR 环境。
+
+模板 ref 可以访问组件或 DOM，但组件默认不应该无限制暴露内部实现。使用 `defineExpose` 只公开必要的命令式 API。
+
+## scoped 样式和 CSS Modules
+
+`scoped` 编译时给当前组件的元素加属性选择器。子组件根节点可能同时带父组件和子组件的 scope 属性，允许父级对布局做有限控制。`:deep()` 用于穿透子树，`:slotted()` 匹配插槽内容，`:global()` 显式声明全局样式。
+
+CSS Modules 使用 `$style` 等映射类名对象，适合按名称组合 class。`scoped` 和 CSS Modules 都是构建期处理，样式作用域不等于运行时安全边界。
+
+## 热更新和构建边界
+
+开发服务器会把 SFC 解析为 script、template、style 子模块，分别更新可热替换的部分。生产构建会做静态分析、模板优化和代码拆分。`.vue` 文件要由 Vue 插件交给 SFC compiler 处理，单独的 JavaScript 转译器无法完整理解模板块。
+
+排查模板类型错误时用 `vue-tsc --noEmit` 检查模板和组件类型。仅运行普通 `tsc` 通常不会把所有 `.vue` 模板都纳入同样的检查流程。
+
+## 适合拆分的边界
+
+- 一个组件负责一个明确的 UI 或交互边界。
+- 重复的状态逻辑抽成 composable，纯计算抽成普通函数。
+- 共享数据用 props/emits 或 Store 明确所有权。
+- 不要为了“每个文件都很短”把彼此紧密耦合的模板拆成大量微组件。
+
+## 常见误区
+
+1. **认为 scoped 会隔离所有样式**：它只是编译选择器，继承属性仍会向下传递。
+2. **把组件 ref 当作公开 API**：父组件只应该依赖子组件显式 expose 的接口。
+3. **把 setup 的顶层状态放入模块缓存**：实例状态和模块级单例不是一回事。
+4. **误以为宏是普通函数**：宏依赖编译器静态识别，运行时不会从 Vue 导出同名函数。
+
+## 速查
+
+| 需求 | 方式 |
+| --- | --- |
+| 模板直接引用逻辑 | `<script setup>` 顶层绑定 |
+| 声明 Props | `defineProps` |
+| 声明组件事件 | `defineEmits` |
+| 限制组件 ref 可见内容 | `defineExpose` |
+| 模板和 TS 一起检查 | `vue-tsc --noEmit` |
+
+[单文件组件指南](https://vuejs.org/guide/scaling-up/sfc.html) · [script setup 指南](https://vuejs.org/api/sfc-script-setup.html)

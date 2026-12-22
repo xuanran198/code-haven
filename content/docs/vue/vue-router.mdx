@@ -1,0 +1,61 @@
+**Vue Router 把 URL 映射成路由记录和组件树，并负责导航确认、异步组件加载、滚动行为和历史模式。**路由状态是页面状态的一部分，应当能从 URL 恢复。
+
+## 路由记录和嵌套
+
+```ts
+const routes = [
+  {
+    path: "/projects/:projectId",
+    component: ProjectLayout,
+    children: [
+      { path: "", component: ProjectOverview },
+      { path: "settings", component: ProjectSettings },
+    ],
+  },
+]
+```
+
+嵌套路由通过 `<RouterView>` 渲染子记录。动态参数是字符串，业务层要做格式校验。重复使用同一组件记录切换参数时，实例可能被复用，不一定重新执行 mounted，应 watch `route.params` 或使用路由数据钩子。
+
+## 导航和守卫
+
+导航经过解析目标、匹配记录、执行守卫、加载组件、确认和更新 URL 等阶段。守卫可以返回 `false` 取消、返回新地址重定向或抛出错误。
+
+```ts
+router.beforeEach(async (to) => {
+  if (to.meta.requiresAuth && !auth.isLoggedIn) {
+    return { name: "login", query: { redirect: to.fullPath } }
+  }
+})
+```
+
+守卫适合权限、未保存表单和路由级数据准备。不要在守卫里无条件请求所有页面数据，容易造成重复请求和导航阻塞。请求要绑定到导航版本，并在离开时取消旧请求。
+
+## History、Hash 和服务端配置
+
+History 模式 URL 更干净，但服务器需要把未知路径回退到应用入口，否则直接刷新深层路径会返回 404。Hash 模式把路径放在 `#` 后，不需要服务端回退，但不参与 HTTP 请求路径和部分 SEO 语义。
+
+## 懒加载和代码拆分
+
+```ts
+const Settings = () => import("./views/Settings.vue")
+```
+
+路由组件动态导入会生成按路由拆分的 chunk。公共依赖、首屏路由和预加载策略要结合实际导航数据设置，不能把每个小组件都拆成独立网络请求。
+
+## 滚动和可访问性
+
+`scrollBehavior` 可以按导航类型恢复位置、滚到 hash 或等待异步内容。路由变化后应更新页面标题、焦点和可见的导航状态，给屏幕阅读器提供当前页面上下文。
+
+## 速查
+
+| 问题 | 处理 |
+| --- | --- |
+| 参数变化但 mounted 不再执行 | watch `route.params` |
+| 刷新深层 History 地址 404 | 服务端回退到入口 HTML |
+| 权限拦截 | 全局或路由级 before guard |
+| 取消导航 | 返回 `false` |
+| 重定向 | 守卫返回目标地址 |
+| 路由代码拆分 | 动态 import |
+
+[Vue Router 指南](https://router.vuejs.org/guide/)

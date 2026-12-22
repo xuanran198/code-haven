@@ -1,0 +1,68 @@
+**响应式源码的核心是 `targetMap -> depsMap -> dep` 三层索引，以及 `ReactiveEffect` 在读取和触发之间建立连接。**读取时记录当前 effect，写入时找到对应 dep 并调度相关 effect。
+
+## 三层索引
+
+```text
+targetMap: WeakMap<object, depsMap>
+depsMap:   Map<PropertyKey, Dep>
+Dep:       Set<ReactiveEffect>
+```
+
+WeakMap 的 key 是原始目标对象，不阻止对象被垃圾回收。一个属性对应一个 Dep，多个 effect 可以订阅同一属性，一个 effect 也可以订阅多个属性。
+
+## track
+
+代理 getter 调用 `track(target, TrackOpTypes.GET, key)`。如果存在 `activeEffect`，就把 effect 加入属性 Dep，也把 Dep 加入 effect.deps，形成双向关系。
+
+```text
+读取 state.count
+  → activeEffect = component render effect
+  → targetMap.get(state).get("count")
+  → dep.add(effect)
+  → effect.deps.push(dep)
+```
+
+双向关系用于 effect 重跑前清理旧依赖。条件分支改变后，旧分支的属性不应继续触发当前 effect。
+
+## trigger
+
+setter 判断新旧值变化后调用 trigger。根据操作类型选择 Dep：普通 GET/SET 使用 key，新增或删除还要触发 `ITERATE_KEY`，数组 length 和索引、Map/Set 的 size 与迭代器有特殊规则。
+
+触发时不能直接在 Dep Set 上边遍历边修改，因为 effect 执行可能重新订阅依赖。实现通常复制要运行的 effect 集合，再按 scheduler、computed 和普通 effect 的优先级执行。
+
+## effect 栈和递归保护
+
+嵌套 effect 需要保存父 effect：
+
+```text
+push parent effect
+  activeEffect = child effect
+  run child
+restore parent effect
+```
+
+同一个 effect 在执行时再次触发自己，默认要避免无限递归。`allowRecurse` 等内部选项只在受控场景开启。
+
+## 依赖清理
+
+每次 effect 重新运行前，需要从旧 Dep 中移除自己，再根据本次执行实际读取的属性重新收集。Vue 新版本使用位标记优化清理，减少大型依赖图中 Set 的重复遍历，但语义仍然是“依赖随本次执行更新”。
+
+## scheduler
+
+effect 不一定立即重新执行。组件 effect 传入 scheduler，trigger 时把 job 交给 runtime-core 调度器。computed effect 先标记 dirty，watch effect 根据 flush 选项进入不同队列。
+
+## 调试源码
+
+开发模式可以使用 `onTrack` 和 `onTrigger` 查看 effect 依赖和触发原因。生产构建通常移除这些调试钩子。排查“为什么没更新”时先确认读取发生在 effect 执行期间，再确认写入的是同一个代理或 ref。
+
+## 速查
+
+| 结构 | 作用 |
+| --- | --- |
+| `ReactiveEffect` | 可运行和可停止的依赖单元 |
+| `activeEffect` | 当前正在收集依赖的 effect |
+| `targetMap` | 原始对象到属性依赖的索引 |
+| `Dep` | 订阅同一属性的 effect 集合 |
+| scheduler | 把触发转换成批处理任务 |
+
+[Reactivity in Depth](https://vuejs.org/guide/extras/reactivity-in-depth.html) · [Vue reactivity 源码](https://github.com/vuejs/core/tree/main/packages/reactivity/src)

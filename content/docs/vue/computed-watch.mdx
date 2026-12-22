@@ -1,0 +1,98 @@
+**computed 表达派生值，watch 表达副作用。**把二者混用会让依赖关系和执行时机变得难以预测。
+
+## computed
+
+```ts
+const firstName = ref("Ada")
+const lastName = ref("Lovelace")
+const fullName = computed(() => `${firstName.value} ${lastName.value}`)
+```
+
+computed 的 getter 第一次访问时执行并缓存结果。getter 读取的响应式依赖变化后，computed 被标记为 dirty，下次访问才重新计算。依赖没有变化时，重复访问返回缓存值。
+
+可写 computed 需要显式提供 setter：
+
+```ts
+const fullName = computed({
+  get: () => `${firstName.value} ${lastName.value}`,
+  set(value: string) {
+    const [first, ...rest] = value.split(" ")
+    firstName.value = first
+    lastName.value = rest.join(" ")
+  },
+})
+```
+
+computed getter 应保持纯净，不要在里面请求网络、写别的状态、修改数组源或执行日志副作用。这样缓存、调试和服务器渲染才可预测。
+
+## watch
+
+```ts
+watch(
+  () => route.params.id,
+  async (id, oldId, onCleanup) => {
+    const controller = new AbortController()
+    onCleanup(() => controller.abort())
+    data.value = await fetch(`/api/items/${id}`, { signal: controller.signal }).then((r) => r.json())
+  },
+  { immediate: true },
+)
+```
+
+watch 显式指定 source，并在 source 变化后执行回调。source 可以是 ref、getter、响应式对象、多个 source 的数组。回调参数提供新值、旧值和清理注册函数。
+
+异步 watch 必须处理竞态。用户快速切换 ID 时，旧请求可能晚于新请求返回。通过 `onCleanup` 取消请求或记录版本，只允许当前 source 的结果提交。
+
+## watchEffect
+
+```ts
+watchEffect(() => {
+  document.title = `${count.value} 条消息`
+})
+```
+
+watchEffect 立即执行，并自动追踪同步执行期间读取的依赖。它适合依赖很多、明确写出 source 反而冗余的副作用。异步函数中 `await` 之后的读取不属于首次同步追踪范围，重要依赖应显式放在 await 前或改用 watch。
+
+## flush 时机
+
+```ts
+watch(source, callback, { flush: "post" })
+watchSyncEffect(syncCallback)
+```
+
+| 选项 | 时机 | 用途 |
+| --- | --- | --- |
+| `pre` | 默认，组件 DOM 更新前 | 根据状态准备下一次工作 |
+| `post` | 组件 DOM 更新后 | 读取更新后的 DOM |
+| `sync` | 触发时立即执行 | 低频、必须同步的简单状态 |
+
+`sync` 会绕过批处理，数组连续修改可能触发大量重复执行。需要 DOM 时通常用 `flush: "post"` 或 `nextTick`。
+
+## 深度监听和 source 选择
+
+直接 watch 一个 reactive 对象会进行深度追踪，回调中的新旧值可能是同一个代理引用。显式 getter 只追踪返回值的依赖，能缩小成本和触发范围。
+
+```ts
+watch(
+  () => form.value.email,
+  validateEmail,
+)
+```
+
+如果必须监听深层数据，考虑结构化摘要、明确字段数组或在更新处维护版本号。深度遍历大型对象会带来明显的 CPU 开销。
+
+## 清理和停止
+
+`watch` 和 `watchEffect` 返回停止函数。组件内创建的 watcher 会绑定当前组件作用域并在卸载时停止，异步回调中晚创建的 watcher 可能脱离这个生命周期，需要手动保存并停止。清理函数应取消计时器、请求、订阅和外部监听器。
+
+## 速查
+
+| 问题 | 选择 |
+| --- | --- |
+| 需要缓存的派生值 | `computed` |
+| source 明确的副作用 | `watch` |
+| 自动追踪副作用 | `watchEffect` |
+| 读取更新后的 DOM | `flush: "post"` 或 `nextTick` |
+| 取消过期请求 | watcher cleanup + AbortController |
+
+[计算属性](https://vuejs.org/guide/essentials/computed.html) · [侦听器](https://vuejs.org/guide/essentials/watchers.html)

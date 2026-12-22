@@ -626,11 +626,229 @@ export const techs: Tech[] = [
   {
     slug: "vue",
     title: "Vue",
-    description: "响应式、组合式 API 和生态。",
+    description: "从 Vue 3 组件与响应式入门，继续学习 Composition API、Router、Pinia、编译器、渲染器源码和完整面试题。",
     category: "frontend",
     badge: "Vue",
     color: "bg-emerald-500 text-white",
-    sections: [],
+    sections: [
+      {
+        title: "学习路线",
+        level: "basic",
+        items: [
+          {
+            slug: "learning-path",
+            title: "Vue 学习路线",
+            description: "按组件、响应式、路由状态和源码四阶段学习，用一次数据更新串起模板编译、依赖追踪和 DOM patch。",
+          },
+          {
+            slug: "vue-map",
+            title: "Vue 知识地图与速查表",
+            description: "Vue 3 核心 API、组件通信、Router、Pinia、构建测试和源码目录总览。",
+          },
+        ],
+      },
+      {
+        title: "组件与模板基础",
+        level: "basic",
+        items: [
+          {
+            slug: "sfc-and-script-setup",
+            title: "单文件组件与 script setup",
+            description: ".vue 文件结构、编译边界、script setup 宏、顶层绑定暴露和组件组织。",
+          },
+          {
+            slug: "template-syntax",
+            title: "模板语法与指令",
+            description: "插值、属性绑定、条件和列表、事件修饰符、动态参数、模板引用与安全边界。",
+          },
+          {
+            slug: "components-props-emits",
+            title: "组件、Props 与事件",
+            description: "组件注册、Props 校验与单向流、emits 声明、v-model 契约和属性透传。",
+          },
+          {
+            slug: "slots-and-dynamic-components",
+            title: "插槽、动态组件与复合组件",
+            description: "默认、具名和作用域插槽，slot props，动态组件、组件身份与可复用 UI 组合。",
+          },
+          {
+            slug: "lists-and-forms",
+            title: "列表、Key 与表单",
+            description: "v-for 的 key、数组更新、输入绑定、表单修饰符、动态字段和校验边界。",
+          },
+          {
+            slug: "directives-and-events",
+            title: "事件处理与自定义指令",
+            description: "事件监听、修饰符、组件事件和原生事件边界，自定义指令生命周期与适用场景。",
+          },
+        ],
+      },
+      {
+        title: "响应式与 Composition API",
+        level: "basic",
+        items: [
+          {
+            slug: "reactivity-ref-reactive",
+            title: "ref、reactive 与响应式状态",
+            description: "Proxy 与 getter/setter 的观察差异，深浅响应式、解包、解构丢失和状态更新规则。",
+          },
+          {
+            slug: "computed-watch",
+            title: "computed、watch 与 watchEffect",
+            description: "派生状态、惰性缓存、显式和自动依赖、flush 时机、清理副作用和异步竞态。",
+          },
+          {
+            slug: "lifecycle-and-template-refs",
+            title: "生命周期与模板引用",
+            description: "组件创建挂载更新卸载阶段、DOM 可用时机、模板 ref、nextTick 和副作用清理。",
+          },
+          {
+            slug: "composables",
+            title: "Composables 与逻辑复用",
+            description: "把状态和副作用封装成组合式函数，约定命名、输入、返回值、生命周期和 SSR 安全。",
+          },
+        ],
+      },
+      {
+        title: "进阶与工程实践",
+        level: "advanced",
+        items: [
+          {
+            slug: "provide-inject",
+            title: "Provide / Inject 与依赖注入",
+            description: "跨层级依赖、Symbol key、readonly 状态、默认值、响应式传播和组件边界。",
+          },
+          {
+            slug: "vue-router",
+            title: "Vue Router：路由、导航和守卫",
+            description: "路由记录、动态参数、嵌套路由、导航守卫、懒加载、滚动行为和路由级数据竞态。",
+          },
+          {
+            slug: "pinia-state",
+            title: "Pinia 状态管理",
+            description: "Setup/Options Store、state/getters/actions、组合 Store、插件、持久化和 SSR 隔离。",
+          },
+          {
+            slug: "async-components-suspense",
+            title: "异步组件与 Suspense",
+            description: "defineAsyncComponent、加载错误状态、代码分割、Suspense 边界和异步依赖协调。",
+          },
+          {
+            slug: "transitions-teleport-keepalive",
+            title: "Transition、Teleport 与 KeepAlive",
+            description: "进入离开过渡、DOM 目标迁移、组件缓存、激活停用钩子和缓存淘汰。",
+          },
+          {
+            slug: "typescript",
+            title: "Vue 与 TypeScript",
+            description: "defineProps、defineEmits、泛型组件、模板 ref、组件实例类型和 vue-tsc 检查。",
+          },
+          {
+            slug: "performance-rendering",
+            title: "性能优化与调试",
+            description: "依赖粒度、稳定 Props、计算缓存、列表虚拟化、异步拆分和 Vue Devtools 性能分析。",
+          },
+          {
+            slug: "testing",
+            title: "Vue 组件测试",
+            description: "Vitest、Vue Test Utils、用户行为、异步更新、Router/Pinia mock 和组件测试层级。",
+          },
+          {
+            slug: "ssr-hydration",
+            title: "SSR 与 Hydration",
+            description: "服务端渲染、客户端接管、状态序列化、跨请求隔离、随机数据和 hydration 不一致排查。",
+          },
+        ],
+      },
+      {
+        title: "源码解析",
+        kind: "source",
+        level: "advanced",
+        items: [
+          {
+            slug: "source-architecture",
+            title: "Vue 3 源码架构：从入口到 DOM",
+            description: "packages monorepo、compiler、reactivity、runtime-core、runtime-dom 和一次更新的总调用链。",
+          },
+          {
+            slug: "source-reactivity",
+            title: "响应式核心：依赖收集与触发",
+            description: "ReactiveEffect、activeEffect、targetMap、track/trigger、依赖清理和嵌套 effect 栈。",
+          },
+          {
+            slug: "source-proxy-ref",
+            title: "Proxy、Ref 与响应式代理缓存",
+            description: "对象代理陷阱、属性标记、ref 解包、数组和集合处理、readonly 与代理身份缓存。",
+          },
+          {
+            slug: "source-computed-watch",
+            title: "Computed 与 Watch 源码",
+            description: "脏标记、惰性求值、依赖转发、watch source 标准化、清理回调和调度选项。",
+          },
+          {
+            slug: "source-scheduler",
+            title: "Scheduler：更新队列与 nextTick",
+            description: "任务去重、按组件 ID 排序、前置与后置回调、递归更新保护和 Promise flush。",
+          },
+          {
+            slug: "source-compiler-sfc",
+            title: "SFC 编译：script setup 与宏转换",
+            description: "parse、compileScript、宏静态分析、模板绑定元数据和 Vite 插件如何拼装模块。",
+          },
+          {
+            slug: "source-template-compiler",
+            title: "模板编译：解析、转换与代码生成",
+            description: "模板 AST、transform 插件、hoist/static cache、patch flags 和 render 函数生成。",
+          },
+          {
+            slug: "source-renderer-patch",
+            title: "Renderer 与 Patch：VNode 如何变成 DOM",
+            description: "createVNode、mount/patch、keyed diff、最长递增子序列和 Host 操作抽象。",
+          },
+          {
+            slug: "source-component-lifecycle",
+            title: "组件实例、Setup 与生命周期",
+            description: "组件实例创建、setup 上下文、渲染 effect、更新调度和生命周期回调注册。",
+          },
+          {
+            slug: "source-ssr-hydration",
+            title: "SSR Renderer 与 Hydration 源码",
+            description: "服务端 VNode 序列化、流式输出、客户端节点匹配、事件绑定和不一致恢复。",
+          },
+        ],
+      },
+      {
+        title: "面试题",
+        kind: "interview",
+        items: [
+          {
+            slug: "interview-vue-core",
+            title: "Vue 核心与组件面试题",
+            description: "Vue 3 基础、SFC、组件通信、模板指令、生命周期、Router 和 Pinia 高频问法。",
+          },
+          {
+            slug: "interview-vue-reactivity",
+            title: "响应式与 Watch 面试题",
+            description: "ref/reactive、Proxy、依赖收集、computed、watch、nextTick 和更新时序。",
+          },
+          {
+            slug: "interview-vue-source",
+            title: "Vue 编译器与运行时源码题",
+            description: "编译优化、VNode patch、Scheduler、组件实例、Hydration 和依赖追踪源码题。",
+          },
+          {
+            slug: "interview-vue-output",
+            title: "Vue 看代码说输出与更新时序",
+            description: "解构响应性、批量更新、watch flush、组件事件、key 和异步竞态的代码题。",
+          },
+          {
+            slug: "interview-vue-coding",
+            title: "Vue 手写与实战场景题",
+            description: "手写迷你响应式、useFetch、表格筛选、跨层状态和组件设计的实现题。",
+          },
+        ],
+      },
+    ],
   },
   {
     slug: "nextjs",

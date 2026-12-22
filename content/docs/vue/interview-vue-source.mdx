@@ -1,0 +1,105 @@
+Vue 编译器、响应式、Scheduler、Renderer 和 SSR 的源码面试题。回答时要把抽象结构和一次更新调用链连起来。
+
+## 架构和编译
+
+<Question id="q-vue-source-packages" related="vue/source-architecture" title="Vue 3 源码主要有哪些 package？">
+
+`reactivity` 负责 Proxy、Effect、Ref、Computed 和 Watch，`runtime-core` 负责 VNode、组件、Scheduler 和平台无关 Renderer，`runtime-dom` 提供 DOM host 操作，`compiler-core/dom/sfc` 负责模板和 SFC 编译，server-renderer 负责 SSR。
+
+</Question>
+
+<Question id="q-vue-source-update" related="vue/source-architecture" title="Vue 3 一次响应式更新的调用链是什么？" hot>
+
+组件 render effect 读取状态时 track，状态写入时 trigger，effect 的 scheduler 调用 queueJob，flushJobs 执行组件 update，render 生成新 VNode，patch 比较新旧树，runtime-dom 最后执行 DOM host 操作。
+
+</Question>
+
+<Question id="q-vue-source-compiler" related="vue/source-template-compiler" title="Vue 模板编译器为什么不直接生成 HTML 字符串？">
+
+模板要和响应式状态、组件、事件、插槽及平台操作结合，生成 render 函数和 VNode 更适合增量更新。编译器还能生成 patch flag、静态提升和 block tree，让运行时只处理动态节点。
+
+</Question>
+
+<Question id="q-vue-source-patchflag" related="vue/source-template-compiler" title="patch flag 和 block tree 解决什么问题？">
+
+patch flag 标记节点哪些部分动态，例如文本、class 或 props。block 收集动态子节点，更新时优先遍历这些节点，减少静态树的比较。它们是编译器给 runtime 的优化提示，不改变 vnode 身份规则。
+
+</Question>
+
+## 响应式和调度
+
+<Question id="q-vue-source-targetmap" related="vue/source-reactivity" title="targetMap 的数据结构是什么？为什么用 WeakMap？">
+
+通常是 `WeakMap<rawTarget, Map<key, Dep>>`。外层 WeakMap 不阻止原始对象垃圾回收，内层按属性保存 Dep，Dep 是 ReactiveEffect 集合。effect 和 dep 还会互相记录，便于重跑前清理旧依赖。
+
+</Question>
+
+<Question id="q-vue-source-cleandeps" related="vue/source-reactivity" title="条件分支切换后，Vue 如何清理旧依赖？">
+
+effect 重跑前会清理上一轮依赖，或使用位标记快速识别本轮访问过的 Dep。重新执行只会把当前分支读取的属性重新加入依赖，避免隐藏分支变化继续触发组件。
+
+</Question>
+
+<Question id="q-vue-source-computed" related="vue/source-computed-watch" title="computed 为什么不会在依赖变化时立即重新计算？">
+
+computed 的内部 effect 是 lazy 的。依赖变化时 scheduler 只把 dirty 设为 true 并通知 computed 的下游依赖，真正 getter 计算推迟到下次读取。这样同一批更新中的多次读取可以共享一次结果。
+
+</Question>
+
+<Question id="q-vue-source-scheduler" related="vue/source-scheduler" title="Vue Scheduler 如何实现批量和去重？" hot>
+
+组件更新 job 放入队列，同一个 job 在当前 flush 窗口只保留一份，并按组件 ID 维持父子顺序。Promise flush 把执行推迟到同步栈结束，再按 pre、主队列、post 的顺序处理。
+
+</Question>
+
+<Question id="q-vue-source-nexttick" related="vue/source-scheduler" title="nextTick 和 scheduler 的关系是什么？">
+
+nextTick 通常返回当前 flush Promise。调用者等待的是 Vue 已经排入的更新任务和相关 post flush 回调，不是浏览器渲染事件。没有待处理 flush 时，nextTick 仍然只提供一个异步时机。
+
+</Question>
+
+## Renderer 和组件
+
+<Question id="q-vue-source-vnode" related="vue/source-renderer-patch" title="VNode 里哪些字段影响 patch？">
+
+type 和 key 决定身份，props 和 children 提供内容，shapeFlag 区分元素、组件、数组和文本，patchFlag 描述动态部分，dynamicChildren 支持 block 优化。不同 type/key 通常意味着卸载并重新挂载。
+
+</Question>
+
+<Question id="q-vue-source-keyed" related="vue/source-renderer-patch" title="Vue keyed diff 为什么使用最长递增子序列？">
+
+旧节点匹配新节点后，source 数组记录旧索引。最长递增子序列表示已经按新顺序排列、可以保持原位置的节点，其他节点才需要移动，从而减少 DOM insertBefore 操作。
+
+</Question>
+
+<Question id="q-vue-source-host" related="vue/source-renderer-patch" title="runtime-core 为什么不直接操作 document？">
+
+Renderer 通过 host config 注入 createElement、insert、remove、patchProp 等操作，把组件、VNode 和调度逻辑与 DOM 解耦。同一 runtime-core 可以适配 DOM、SVG 或自定义渲染目标。
+
+</Question>
+
+<Question id="q-vue-source-instance" related="vue/source-component-lifecycle" title="组件实例在源码中保存哪些关键内容？">
+
+实例保存 vnode、父子关系、appContext、props、attrs、slots、setupState、render、emit、provides、生命周期数组和 update effect。它是 setup、render、scheduler 和卸载清理之间的连接点。
+
+</Question>
+
+<Question id="q-vue-source-setup" related="vue/source-component-lifecycle" title="setup 为什么能调用 onMounted 和 provide？">
+
+执行 setup 时 runtime-core 设置 currentInstance。生命周期和依赖 API 从 currentInstance 获取当前组件，把回调或注入关系挂到实例上。setup 结束后恢复之前的 currentInstance，异步回调中临时调用 API 通常无法自动绑定。
+
+</Question>
+
+## SSR
+
+<Question id="q-vue-source-hydrate" related="vue/source-ssr-hydration" title="hydration 和普通 mount 的区别是什么？" hot>
+
+普通 mount 创建元素并插入容器，hydration 从已有服务端 DOM 开始，逐个匹配节点、修正不一致并绑定事件。成功后组件 render effect 接管后续更新，避免重新创建整个首屏 DOM。
+
+</Question>
+
+<Question id="q-vue-source-mismatch" related="vue/source-ssr-hydration" title="hydration mismatch 应该怎么排查？">
+
+先对比服务端 HTML 和客户端首个 render，检查随机数、时间、时区、浏览器 API、异步数据和条件分支。再检查 Store 是否每请求隔离、序列化状态是否一致。不要先用 suppress 选项隐藏问题。
+
+</Question>

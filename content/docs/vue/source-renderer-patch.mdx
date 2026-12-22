@@ -1,0 +1,71 @@
+**Renderer 把 VNode 类型、props 和 children 转换为宿主环境操作，patch 则沿着新旧 VNode 结构复用或替换节点。**runtime-core 不直接操作 DOM，runtime-dom 提供 host 实现。
+
+## VNode
+
+VNode 保存 type、props、children、key、shapeFlag、patchFlag、动态 children 和组件实例等信息。元素 type 是标签或平台对象，组件 type 是组件定义，文本、Fragment、Comment 有特殊类型。
+
+## patch 分发
+
+```text
+patch(n1, n2)
+  ├─ type 不同：unmount n1，mount n2
+  ├─ Text / Comment
+  ├─ Fragment
+  ├─ Element → processElement
+  └─ Component → processComponent
+```
+
+同 type 才有复用可能。key 参与 vnode 身份判断，改 key 会强制旧实例卸载和新实例挂载。
+
+## 元素更新
+
+初次 mount 先创建 element，遍历 props，再递归挂载 children，最后 insert 到容器。更新时先 patch props，再 patch children。runtime-dom 的 `patchProp` 区分 class、style、event、attribute、property 和特殊 DOM 属性。
+
+## keyed children diff
+
+核心步骤通常是：
+
+1. 从头同步相同节点。
+2. 从尾同步相同节点。
+3. 处理纯新增或纯删除。
+4. 建立新节点 key 到索引的映射。
+5. 按旧节点匹配新节点，卸载不存在节点。
+6. 对需要移动的节点计算最长递增子序列，尽量保留原位置。
+7. 从后向前插入新增和移动节点。
+
+最长递增子序列不是为了排序数据，而是找出已经按新顺序排列、可以不移动的旧节点。
+
+## 组件更新
+
+组件挂载时创建 instance、初始化 props/slots、执行 setup、生成 render effect。更新时比较新 props 和 slots，标记 instance 需要更新，scheduler 再运行 component update effect。组件 render 返回的 subTree 继续进入 patch。
+
+## host 操作抽象
+
+```ts
+const renderer = createRenderer({
+  insert: (child, parent, anchor) => parent.insertBefore(child, anchor),
+  remove: (child) => child.parentNode?.removeChild(child),
+  createElement: (type) => document.createElement(type),
+  setElementText: (node, text) => { node.textContent = text },
+  patchProp,
+})
+```
+
+同一套 runtime-core 可以适配 DOM、SVG、Canvas-like host 或自定义渲染器。平台差异集中在 host config，组件和响应式逻辑保持复用。
+
+## 调试 patch
+
+用三个列表测试头部插入、中间删除、尾部移动和 key 重复。打印旧 children、新 children、source 数组和 LIS 索引，能理解移动操作而不是只看最终 DOM。
+
+## 速查
+
+| 机制 | 作用 |
+| --- | --- |
+| VNode type/key | 判断身份和复用 |
+| shapeFlag | 快速判断节点类别 |
+| patchFlag | 限制动态更新范围 |
+| keyed diff | 复用、删除、移动和新增 |
+| LIS | 减少不必要的移动 |
+| host config | 抽象平台操作 |
+
+[自定义渲染器](https://vuejs.org/api/custom-renderer.html) · [runtime-core renderer 源码](https://github.com/vuejs/core/blob/main/packages/runtime-core/src/renderer.ts)

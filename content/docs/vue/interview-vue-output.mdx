@@ -1,0 +1,73 @@
+Vue 看代码说输出题，重点在响应式依赖、批量更新、watch flush、key 和组件通信。
+
+## 响应式输出
+
+<Question id="q-vue-output-ref" related="vue/reactivity-ref-reactive" title="const count = ref(0); count++; 为什么不等价于 count.value++？" hot>
+
+`count` 是 Ref 对象，`count++` 会尝试对对象做数值转换并替换局部变量，不会调用 ref 的 setter。脚本中必须写 `count.value++`，只有模板顶层表达式会自动解包。
+
+</Question>
+
+<Question id="q-vue-output-destructure" related="vue/reactivity-ref-reactive" title="const state = reactive({ n: 1 }); const { n } = state; state.n++; 页面会更新吗？">
+
+页面如果模板使用的是 `n`，不会因为 `n` 已是普通数字而更新。`state.n++` 本身会触发依赖 state.n 的 effect，但局部变量 `n` 没有继续访问代理。用 `toRef(state, "n")` 保留连接。
+
+</Question>
+
+<Question id="q-vue-output-computed" related="vue/computed-watch" title="computed getter 里 console.log，模板多次读取时会打印几次？">
+
+依赖没有变化时，第一次读取会计算并缓存，后续读取复用缓存，不会每次打印。依赖变化后 computed 变 dirty，下一次读取重新计算一次。
+
+</Question>
+
+<Question id="q-vue-output-watch" related="vue/computed-watch" title="watch(ref, callback) 默认会在修改语句前还是后执行？">
+
+回调会被调度到默认的 pre 队列，通常在组件 DOM 更新前异步执行。它不是修改语句的同步下一行。需要 DOM 新状态时使用 `flush: "post"` 或等待 `nextTick`。
+
+</Question>
+
+<Question id="q-vue-output-batch" related="vue/source-scheduler" title="同一函数里 state.value = 1; state.value = 2; 模板最终显示什么？">
+
+通常最终显示 `2`，组件更新 job 会被去重并在同步函数结束后运行。中间值仍可能触发 watcher 的 source 逻辑，具体取决于 watcher 的 flush 和是否同步执行。
+
+</Question>
+
+## 组件和 key
+
+<Question id="q-vue-output-key" related="vue/lists-and-forms" title="v-if 两个同类型输入框切换时，为什么输入值可能保留？">
+
+如果 vnode type 和 key 没变，patch 可能复用同一个 DOM 节点，输入值会保留。为两个语义不同的输入加不同 key，可以让 Vue 卸载旧节点并创建新节点，重置输入状态。
+
+</Question>
+
+<Question id="q-vue-output-component-event" related="vue/components-props-emits" title="子组件 emit('save') 后，父组件的 @save 会冒泡到祖父吗？">
+
+不会。父组件上的监听器会被调用，祖父没有自动收到该组件事件。要继续向上传递，父组件需要显式监听后再次 emit，或使用共享状态/依赖注入。
+
+</Question>
+
+<Question id="q-vue-output-slot" related="vue/slots-and-dynamic-components" title="插槽内容读取的是父组件的变量还是子组件的变量？">
+
+默认插槽内容在父组件作用域编译，因此读取父组件变量。子组件只能通过作用域插槽参数把内部值传给父级插槽函数。
+
+</Question>
+
+## 异步和竞态
+
+<Question id="q-vue-output-fetch-race" related="vue/composables" title="watch id 发两个请求，旧请求后返回会发生什么？如何修复？" hot>
+
+如果没有取消或版本判断，旧响应可能覆盖新数据。用 watcher cleanup 调用 AbortController，或记录递增 requestId，只允许当前 id 对应的请求提交结果。
+
+</Question>
+
+<Question id="q-vue-output-keepalive" related="vue/transitions-teleport-keepalive" title="KeepAlive 切换页面后，组件的 mounted 会再次执行吗？">
+
+通常不会。实例被缓存并触发 deactivated，返回时触发 activated。若 key 改变、被淘汰或 KeepAlive 条件改变，实例才会真正卸载并重新 mounted。
+
+</Question>
+
+<Question id="q-vue-output-teleport" related="vue/transitions-teleport-keepalive" title="Teleport 到 body 后，provide/inject 还能工作吗？">
+
+能。Teleport 只改变 DOM 位置，逻辑组件树不变，provide/inject 和组件事件仍沿原组件树解析。
+
+</Question>

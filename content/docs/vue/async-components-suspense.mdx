@@ -1,0 +1,56 @@
+**异步组件解决代码和组件加载时机，Suspense 协调异步依赖的 pending 与 resolved UI。**两者可以一起用，但职责不同。
+
+## 异步组件
+
+```ts
+const UserPanel = defineAsyncComponent({
+  loader: () => import("./UserPanel.vue"),
+  loadingComponent: LoadingPanel,
+  errorComponent: ErrorPanel,
+  delay: 200,
+  timeout: 10_000,
+})
+```
+
+异步组件的 loader 返回组件模块。加载失败、超时和 loading 状态要提供可恢复 UI。路由懒加载通常直接使用动态 import，组件级异步加载适合可选面板、重型编辑器和低频功能。
+
+## Suspense
+
+```vue
+<Suspense>
+  <Dashboard />
+  <template #fallback>加载仪表盘...</template>
+</Suspense>
+```
+
+当子树包含异步 setup 或异步组件时，Suspense 先展示 fallback，所有依赖 resolve 后再显示主内容。嵌套 Suspense、错误处理和超时策略要结合页面结构设计，不要把整个应用包进一个会长期阻塞的边界。
+
+## 异步 setup
+
+```vue
+<script setup>
+const profile = await fetchProfile()
+</script>
+```
+
+异步 setup 组件需要 Suspense 才能有完整的 pending 协调。请求应在组件卸载或参数变化时取消，避免结果写入已离开的页面。
+
+## Streaming SSR
+
+SSR 下 Suspense 可以配合流式输出，让 fallback 先到达客户端，异步内容准备好后再插入。服务端和客户端要使用一致的状态和组件边界，避免 fallback 结构不一致导致 hydration 问题。
+
+## 错误和重试
+
+错误组件要提供重试入口。重试应创建新的 loader Promise 或更新 key，清除旧的失败状态。对于网络请求错误，区分模块加载失败、业务 4xx/5xx、超时和用户取消。
+
+## 速查
+
+| 需求 | 机制 |
+| --- | --- |
+| 按需加载组件代码 | `defineAsyncComponent` |
+| 加载中占位 | loadingComponent / Suspense fallback |
+| 异步 setup 协调 | Suspense |
+| 模块加载失败重试 | 重新执行 loader 或更新 key |
+| SSR 流式输出 | Suspense + stream renderer |
+
+[异步组件](https://vuejs.org/guide/components/async.html) · [Suspense](https://vuejs.org/guide/built-ins/suspense.html)

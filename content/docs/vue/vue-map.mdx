@@ -1,0 +1,70 @@
+**Vue 可以分为语言层、组件层、响应式层、编译层、运行时和生态层。**排查问题时先找到所在层，再顺着数据流向定位。
+
+## 知识地图
+
+| 层次 | 主要内容 | 典型问题 |
+| --- | --- | --- |
+| SFC 和模板 | `.vue`、`<script setup>`、指令、插槽 | 编译后组件是什么形状？ |
+| 响应式 | `ref`、`reactive`、`computed`、`watch` | 谁读取了这个值，更新为何没触发？ |
+| 组件模型 | props、emits、slots、provide/inject | 状态放在哪个组件，边界怎么定？ |
+| 渲染器 | VNode、patch、key、DOM host 操作 | 组件执行了，为什么节点被复用或重建？ |
+| 调度器 | 更新队列、`nextTick`、watch flush | 状态变了，何时看到 DOM？ |
+| 工程生态 | Vite、Vue Router、Pinia、测试、SSR | 页面、路由和共享状态怎么组织？ |
+
+## API 速查
+
+| API | 用途 | 注意点 |
+| --- | --- | --- |
+| `ref(value)` | 包装基本值或对象，使用 `.value` 读写 | 模板顶层会自动解包，普通 JS 不会 |
+| `reactive(object)` | 深层代理对象、数组、Map 和 Set | 解构属性会取出普通值，丢失属性连接 |
+| `computed(getter)` | 缓存派生值 | getter 应保持纯净，返回值按只读使用 |
+| `watch(source, callback)` | 显式指定依赖并响应变化 | 深度监听需要遍历，异步副作用需处理过期结果 |
+| `watchEffect(fn)` | 执行时自动追踪同步读取的依赖 | 第一次执行立即发生，异步 `await` 后读取不自动成为依赖 |
+| `nextTick()` | 等待当前批次 Vue DOM 更新 flush | 不等待网络、定时器或任意异步工作 |
+| `provide` / `inject` | 跨层组件依赖传递 | 用 Symbol key，明确由谁拥有写权限 |
+| `defineProps` / `defineEmits` | 声明 SFC 的输入和事件 | 是编译器宏，不是运行时导入函数 |
+
+## 组件通信决策
+
+```text
+父 → 子：props
+子 → 父：emit
+父子共享一块 UI：v-model / 受控 props + emit
+跨多层且作用域明确：provide / inject
+多个页面和功能共享：Pinia Store
+服务端资源缓存：优先用请求/缓存层，不复制到无关全局状态
+```
+
+如果状态可以从 props、路由或其他状态推导出来，就先用 `computed`，避免同步两份容易失配的数据。
+
+## 更新时序速查
+
+1. 同一同步调用栈里的响应式变更通常会被批处理。
+2. 组件更新任务进入调度队列，队列会去重。
+3. 默认 `watch` 回调在组件 DOM 更新前执行，`flush: "post"` 在 DOM 更新后执行。
+4. `nextTick` 等待当前更新队列 flush 完成。
+5. `flush: "sync"` 会同步运行，可能失去批处理并造成高频重复工作。
+
+## 源码目录图
+
+```text
+packages/
+├─ reactivity/       Proxy、Ref、Effect、Computed、Watch
+├─ runtime-core/     组件实例、调度、VNode、Renderer、生命周期
+├─ runtime-dom/      DOM host 操作、事件和属性处理
+├─ compiler-core/    平台无关模板 AST、转换和代码生成
+├─ compiler-dom/     DOM 指令与平台规则
+├─ compiler-sfc/     .vue 单文件组件解析和编译
+├─ router/           Vue Router 独立仓库
+└─ pinia/            Pinia 独立仓库
+```
+
+## 常见误区
+
+- `reactive` 不是深拷贝，嵌套对象也会被代理访问追踪。
+- `computed` 是派生状态，不适合执行请求或修改其他状态。
+- `watchEffect` 不是“监听对象的所有未来属性”，它追踪本次执行实际读取的依赖。
+- `nextTick` 不是固定延迟一帧，也不等于 `setTimeout(0)`。
+- 编译器生成的 patch flag 和 block tree 可以优化更新，但不取代运行时正确性。
+
+[Vue 响应式指南](https://vuejs.org/guide/essentials/reactivity-fundamentals.html) · [Vue 源码仓库](https://github.com/vuejs/core)

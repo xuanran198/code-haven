@@ -1,0 +1,69 @@
+Vue 3 响应式、computed、watch、nextTick 和更新时序的高频题。
+
+## ref 和 reactive
+
+<Question id="q-vue-ref-reactive" related="vue/reactivity-ref-reactive" title="ref 和 reactive 的区别是什么？什么时候用哪个？" hot>
+
+`ref` 用 `.value` 包装一个值，适合基本类型、可替换对象和明确的单值状态。`reactive` 返回对象 Proxy，适合一组结构稳定的字段。需要整体替换、解构或跨 composable 传递时，ref 通常更直观。
+
+</Question>
+
+<Question id="q-vue-destructure" related="vue/reactivity-ref-reactive" title="为什么解构 reactive 会丢失响应性？如何修复？">
+
+解构会执行一次 getter，把属性当前值复制到局部变量，后续读取不再经过原代理。用 `toRef(state, "key")` 或 `toRefs(state)` 得到与原对象属性连接的 ref。模板自动解包不改变普通 JavaScript 解构规则。
+
+</Question>
+
+<Question id="q-vue-proxy-deep" related="vue/source-proxy-ref" title="Vue 3 的响应式是深响应式吗？Proxy 代理了哪些对象？">
+
+默认 `reactive` 和对象 ref 会在访问嵌套值时递归转换对象、数组、Map 和 Set。代理是惰性创建的，不会在初始化时深拷贝。shallowReactive/shallowRef 只处理根层，markRaw 可跳过代理。
+
+</Question>
+
+<Question id="q-vue-track-trigger" related="vue/source-reactivity" title="track 和 trigger 分别做什么？">
+
+读取响应式属性时，`track` 把当前 ReactiveEffect 加入对应 Dep。写入、新增、删除或集合迭代变化时，`trigger` 找到受影响的 Dep 并运行或调度 effect。对象、数组和 Map/Set 对迭代、size、length 有不同依赖。
+
+</Question>
+
+<Question id="q-vue-computed-cache" related="vue/computed-watch" title="computed 为什么有缓存？它和方法有什么区别？" hot>
+
+computed 内部使用惰性 effect 和 dirty 标记，依赖没变化时重复读取返回缓存值。方法每次 render 都会执行。computed getter 应保持纯净，方法适合无缓存且需要参数的计算。
+
+</Question>
+
+<Question id="q-vue-watch-effect" related="vue/computed-watch" title="watch 和 watchEffect 的区别是什么？">
+
+watch 显式指定 source，回调能拿到新旧值，适合精确监听和异步请求。watchEffect 立即执行并自动追踪同步读取的依赖，适合依赖较多的副作用。异步 watchEffect 中 await 后的新读取不会自动成为首次依赖。
+
+</Question>
+
+<Question id="q-vue-deep-watch" related="vue/computed-watch" title="深度 watch 为什么成本高？新旧值为什么可能相同？">
+
+深度 watch 需要递归访问对象的属性来建立依赖，数据大时遍历成本高。对象本身通常还是同一个 reactive 代理，修改嵌套属性时 newValue 和 oldValue 可能引用相同对象。优先 watch 明确的字段或派生摘要。
+
+</Question>
+
+<Question id="q-vue-flush" related="vue/computed-watch" title="watch 的 pre、post、sync 有什么区别？" hot>
+
+`pre` 默认在组件 DOM 更新前执行，`post` 在更新后执行，适合读取新 DOM，`sync` 触发时立即执行并绕过批处理。高频数组修改不应使用 sync，否则会产生大量重复工作。
+
+</Question>
+
+<Question id="q-vue-nexttick" related="vue/lifecycle-and-template-refs" title="nextTick 到底等待什么？">
+
+Vue 把组件更新任务放入异步队列，`nextTick` 等待当前队列 flush 完成，因此适合读取已更新 DOM。它不等网络、定时器或浏览器下一帧，也不是固定延迟。
+
+</Question>
+
+<Question id="q-vue-batch" related="vue/source-scheduler" title="同一同步代码里连续修改三次 ref，会触发几次组件更新？">
+
+通常只排入一个组件更新 job，调度器会去重并在当前同步栈结束后 flush。watch 的 sync 模式可能每次都执行，post/pre watcher 也会按其队列规则去重或合并。
+
+</Question>
+
+<Question id="q-vue-cleanup" related="vue/computed-watch" title="watch 异步请求如何防止旧响应覆盖新响应？">
+
+在 watcher cleanup 中 AbortController.abort，或给每次执行分配递增版本号，只允许最新版本提交结果。组件卸载时 watcher 会停止，但已经发出的请求仍应取消或忽略返回。
+
+</Question>
