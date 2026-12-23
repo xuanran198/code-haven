@@ -51,37 +51,6 @@ export function getDocContentMeta(key: string): DocContentMeta {
   };
 }
 
-/** 当前文章在同类学习路径中的位置。 */
-export function getDocProgress(doc: DocEntry) {
-  const list = allDocs.filter((item) => item.tech === doc.tech && item.kind === doc.kind);
-  const index = list.findIndex((item) => item.key === doc.key);
-  return { current: index + 1, total: list.length };
-}
-
-/** 优先返回题目关联文章，再补充当前分组和同类路径中的邻近文章。 */
-export function getRelatedDocs(doc: DocEntry, limit = 4): DocEntry[] {
-  const result: DocEntry[] = [];
-  const seen = new Set<string>([doc.key]);
-  const add = (item: DocEntry | undefined) => {
-    if (!item || seen.has(item.key) || result.length >= limit) return;
-    seen.add(item.key);
-    result.push(item);
-  };
-
-  for (const key of getDocContentMeta(doc.key).related) add(allDocs.find((item) => item.key === key));
-  for (const item of allDocs) {
-    if (item.tech === doc.tech && item.section === doc.section) add(item);
-  }
-  for (const item of allDocs) {
-    if (item.tech === doc.tech && item.kind === doc.kind) add(item);
-  }
-  for (const item of allDocs) {
-    const related = getDocContentMeta(item.key).related;
-    if (related.includes(doc.key)) add(item);
-  }
-  return result;
-}
-
 export type RecentDoc = { doc: DocEntry; lastUpdated: string };
 
 /** 最近更新的文档，按时间倒序 */
