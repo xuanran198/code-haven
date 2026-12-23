@@ -1,0 +1,49 @@
+Python 的并发要先区分任务类型。I/O 等待适合线程或 asyncio，CPU 密集任务通常需要多进程或释放 GIL 的扩展。并发不等于并行，增加执行单元前先测量瓶颈和资源上限。
+
+## 线程
+
+```python
+from concurrent.futures import ThreadPoolExecutor
+
+with ThreadPoolExecutor(max_workers=8) as pool:
+    results = list(pool.map(fetch_one, urls))
+```
+
+线程共享进程内存，传递对象便宜，但需要同步共享状态。使用 `Lock`、`RLock`、`Condition` 或线程安全队列保护不变量。锁的范围要小，固定加锁顺序，避免死锁。
+
+## 进程
+
+`ProcessPoolExecutor` 通过序列化把任务发送给子进程。函数、参数和返回值必须可序列化，创建进程有启动开销，数据复制也可能成为瓶颈。入口代码放在 `if __name__ == "__main__":` 中，尤其是在 spawn 启动方式的平台上。
+
+```python
+if __name__ == "__main__":
+    with ProcessPoolExecutor() as pool:
+        print(list(pool.map(cpu_bound, inputs)))
+```
+
+## 进程间通信
+
+`multiprocessing.Queue`、`Pipe`、共享内存和 Manager 各有成本。优先传递不可变消息，避免让多个进程写同一个文件或数据库。多进程服务的日志、指标和优雅退出需要单独设计。
+
+## 线程池与任务生命周期
+
+线程池应有固定上限和关闭路径。提交任务后保存 `Future`，读取结果或异常，停止时调用 `shutdown(wait=True, cancel_futures=True)`。无界提交会造成内存增长和下游过载。
+
+## 共享状态与原子性
+
+单条字节码操作不构成业务原子性保证。`counter += 1` 是读取、计算、写回的组合，仍需锁。GIL 不是应用层同步协议，也不保证未来实现或 C 扩展行为一致。
+
+## 选择表
+
+| 场景 | 优先方案 | 关键边界 |
+| --- | --- | --- |
+| 高并发网络 I/O | asyncio | 所有库都要非阻塞 |
+| 少量阻塞 I/O | 线程池 | 线程上限、取消困难 |
+| CPU 计算 | 进程池 / 独立服务 | 序列化、进程启动和内存 |
+| 共享队列 | `queue` / `asyncio.Queue` | 队列上限与消费者退出 |
+
+## 退出和信号
+
+主线程负责接收信号，设置停止事件，拒绝新任务，等待正在运行的任务，再关闭池和连接。不要在工作线程中随意调用 `os._exit()`，否则 finally 和缓冲区刷新可能被跳过。
+
+[concurrent.futures](https://docs.python.org/3/library/concurrent.futures.html) · [multiprocessing](https://docs.python.org/3/library/multiprocessing.html)

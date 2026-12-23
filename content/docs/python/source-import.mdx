@@ -1,0 +1,42 @@
+导入系统把模块名映射到模块对象。一次导入通常经历查找器定位、加载器创建模块、执行模块代码和写入 `sys.modules` 缓存。
+
+## `sys.modules` 缓存
+
+```python
+import sys
+import example
+
+assert sys.modules["example"] is example
+```
+
+同一解释器进程中再次导入通常直接返回缓存对象，不会重新执行顶层代码。删除缓存或动态替换模块会破坏单例、类身份和测试隔离，应只在受控工具中使用。
+
+## Finder 与 Loader
+
+`sys.meta_path` 中的 finder 根据模块名返回 spec，spec 指向 loader。文件系统、zip 包、内置模块和自定义导入器都可实现这套协议。`importlib.util.find_spec()` 可以观察解析结果，但不要把内部 spec 当成稳定业务 API。
+
+## 包与 `__path__`
+
+包拥有 `__path__`，子模块在这些路径中搜索。命名空间包可以由多个目录组成，不需要 `__init__.py`。同名包出现在多个路径时，导入结果依赖搜索顺序，部署时应避免路径重叠。
+
+## 执行与部分初始化
+
+模块代码在导入时执行。循环导入期间模块可能只完成部分初始化，另一个模块访问缺失名称就会失败。把常量和类型放到低依赖模块，避免顶层创建连接、启动线程或读取不稳定配置。
+
+## 相对导入
+
+相对导入依据当前包的 `__package__` 计算路径。直接运行包内文件会缺少包上下文，因此用 `python -m package.module` 或安装后的 console script 启动。
+
+## 观察导入
+
+```bash
+python -X importtime -c 'import package'
+```
+
+`-X importtime` 可以定位启动慢的导入链。延迟导入适合可选功能和冷启动敏感路径，但要处理并发初始化、错误位置和类型工具可见性。
+
+## 安全边界
+
+不要把用户输入直接传给 `import_module`，不要从不可信目录加载代码。插件使用白名单、版本约束和签名校验，并把加载失败转换成可诊断错误。
+
+[导入系统](https://docs.python.org/3/reference/import.html) · [importlib](https://docs.python.org/3/library/importlib.html)

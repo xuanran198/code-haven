@@ -1,0 +1,82 @@
+类用于把状态和行为放在同一个抽象中。Python 类没有强制私有字段，约定、属性和类型检查共同维护边界。先使用组合表达变化，再在需要多态或共享不变量时使用继承。
+
+## 最小类
+
+```python
+class User:
+    def __init__(self, user_id: str, name: str) -> None:
+        self.user_id = user_id
+        self.name = name
+
+    def display_name(self) -> str:
+        return self.name.strip() or self.user_id
+```
+
+实例方法的第一个参数通常叫 `self`，它是显式传入的实例引用。类属性被所有实例共享，若要保存实例状态应在 `__init__` 中赋值。
+
+## `dataclass`
+
+```python
+from dataclasses import dataclass, field
+
+@dataclass(slots=True)
+class Cart:
+    owner: str
+    items: list[str] = field(default_factory=list)
+
+    def add(self, sku: str) -> None:
+        self.items.append(sku)
+```
+
+`dataclass` 生成初始化方法、表示方法和比较方法。可变默认值必须使用 `default_factory`。`slots=True` 可以减少实例字典开销并阻止未声明属性，但会影响某些动态库的使用。
+
+`frozen=True` 只阻止字段重新赋值，不会深度冻结嵌套列表或字典。需要真正不可变的值对象时，使用元组、`frozenset` 或自定义转换。
+
+## 属性与封装
+
+```python
+class Temperature:
+    def __init__(self, celsius: float) -> None:
+        self.celsius = celsius
+
+    @property
+    def celsius(self) -> float:
+        return self._celsius
+
+    @celsius.setter
+    def celsius(self, value: float) -> None:
+        if value < -273.15:
+            raise ValueError("below absolute zero")
+        self._celsius = value
+```
+
+属性适合把校验、计算或兼容逻辑放在字段访问背后。不要把每个字段都包成属性，简单数据对象使用 `dataclass` 更直接。
+
+## 继承与组合
+
+继承表达“是一个”，组合表达“拥有一个”。多继承使用 MRO 解决方法查找顺序，混入类要保持小而单一。子类重写方法必须保留父类约定，否则多态调用会出现隐蔽错误。
+
+```python
+class FileStore:
+    def save(self, payload: bytes) -> None:
+        ...
+
+class MemoryStore:
+    def __init__(self, store: FileStore) -> None:
+        self.store = store
+```
+
+上例用组合隔离存储实现，更容易替换测试替身。
+
+## `__slots__` 与对象表示
+
+`__repr__` 面向开发者和日志，`__str__` 面向用户展示。敏感字段不要直接出现在表示方法中。`__eq__` 改变后要同步考虑 `__hash__`，可变对象通常不应作为字典键。
+
+## 常见边界
+
+- `classmethod` 常用于替代构造器，`staticmethod` 只是命名空间中的普通函数。
+- `super()` 按 MRO 调用下一个实现，不是固定调用父类名称。
+- 类体会在定义时执行，注册类或计算常量的副作用要谨慎。
+- `isinstance` 适合运行时边界检查，不要用它替代所有多态设计。
+
+[dataclasses](https://docs.python.org/3/library/dataclasses.html) · [Python 类](https://docs.python.org/3/tutorial/classes.html)

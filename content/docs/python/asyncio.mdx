@@ -1,0 +1,63 @@
+`asyncio` 用事件循环调度协程。协程在 `await` 处主动让出控制权，适合大量 I/O 等待，不能自动把 CPU 密集计算变成并行。
+
+## 协程、任务与事件循环
+
+```python
+import asyncio
+
+async def fetch(name: str, delay: float) -> str:
+    await asyncio.sleep(delay)
+    return name
+
+async def main() -> None:
+    tasks = [asyncio.create_task(fetch("a", 0.1)), asyncio.create_task(fetch("b", 0.2))]
+    results = await asyncio.gather(*tasks)
+    print(results)
+
+asyncio.run(main())
+```
+
+`async def` 调用返回协程对象，只有 `await` 或包装成任务后才执行。`asyncio.run()` 负责创建和关闭顶层事件循环，库代码通常不要自行调用它。
+
+## 并发组合与异常
+
+`gather()` 默认一个任务失败后把异常交给调用方，其他任务的取消行为要根据版本和参数确认。`TaskGroup` 提供结构化并发，子任务失败时取消同组任务并聚合异常。
+
+```python
+async with asyncio.TaskGroup() as group:
+    group.create_task(fetch("a", 0.1))
+    group.create_task(fetch("b", 0.2))
+```
+
+任务必须有所有者。创建后台任务后保存引用、处理异常，并在服务关闭时取消和等待，不能依赖事件循环退出时静默销毁。
+
+## 超时与取消
+
+```python
+async def call(client):
+    try:
+        async with asyncio.timeout(2):
+            return await client.request()
+    except TimeoutError:
+        return None
+```
+
+取消通过 `CancelledError` 传播。清理代码使用 `try/finally`，完成清理后继续抛出取消异常。不要在宽泛的 `except Exception` 中吞掉取消信号。超时要覆盖连接、读取、排队和业务处理，不只设置一个网络超时。
+
+## 锁、队列与信号量
+
+`Lock`、`Event`、`Condition` 和 `Semaphore` 是事件循环内的协调原语。共享状态优先通过消息队列传递，锁只保护短小的不变量。`Queue(maxsize=n)` 提供背压，生产者在队列满时等待。
+
+## 阻塞代码
+
+同步文件、压缩、CPU 计算和阻塞第三方库会卡住整个事件循环。使用 `asyncio.to_thread()` 把短时阻塞 I/O 移到线程，CPU 任务使用进程池或独立服务，并设置并发上限。
+
+## 异步迭代与上下文
+
+异步客户端常用 `async with` 管理连接，`async for` 消费分页或流。关闭时先停止接收新任务，再取消消费者、关闭连接和等待资源释放。
+
+## 排障
+
+开启 debug 模式、记录任务名称和事件循环延迟。常见症状包括忘记 `await`、创建任务后丢失异常、同步函数阻塞循环、取消被吞掉和无限等待队列。测试中使用短超时和可控时钟，避免依赖真实睡眠。
+
+[asyncio](https://docs.python.org/3/library/asyncio.html) · [TaskGroup](https://docs.python.org/3/library/asyncio-task.html#task-groups)

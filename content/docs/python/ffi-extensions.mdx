@@ -1,0 +1,36 @@
+当纯 Python 和现有库无法满足性能或系统集成需求时，才进入原生扩展和 FFI。原生边界带来 ABI、内存所有权、线程、错误传播和构建矩阵的额外成本。
+
+## `ctypes` 与 `cffi`
+
+`ctypes` 能加载共享库并声明函数签名。签名错误可能导致进程崩溃，不能把它当成普通 Python 异常。`cffi` 适合更系统地声明 C 接口，仍需处理平台库路径、结构体布局和释放函数。
+
+```python
+from ctypes import CDLL, c_int
+
+lib = CDLL("libexample.so")
+lib.add.argtypes = [c_int, c_int]
+lib.add.restype = c_int
+print(lib.add(2, 3))
+```
+
+## 缓冲区与所有权
+
+明确每个指针由谁分配、谁释放、生命周期覆盖多久。不要让 C 指针引用已经被 Python 回收的缓冲区。零拷贝视图要防止底层内存被修改或释放。
+
+## GIL 与线程
+
+C 扩展可以在纯计算期间释放 GIL，让其他 Python 线程运行，但释放期间不能访问未同步的 Python 对象。重新获取 GIL 前准备好异常和返回值。阻塞系统调用可以释放 GIL，但要限制线程数量。
+
+## 构建与发布
+
+扩展需要按 Python 版本、操作系统、CPU 架构和 libc 构建 wheel。使用稳定 ABI 可减少版本矩阵，但会限制可调用 API。CI 至少覆盖目标平台和干净安装，源码包要有可用的本地构建说明。
+
+## 错误边界
+
+C 错误码、异常、errno 和资源释放要映射为稳定的 Python 异常。不要把底层指针地址、系统路径或未清理的敏感消息直接暴露给调用方。
+
+## 什么时候不要写扩展
+
+如果瓶颈来自算法、数据库、网络或 Python 层重复复制，原生扩展通常不是第一步。先使用 profile 找热点，减少对象转换和边界调用，评估现有成熟库，再决定是否维护自有扩展。
+
+[Python/C API](https://docs.python.org/3/c-api/index.html) · [扩展模块](https://docs.python.org/3/extending/index.html)

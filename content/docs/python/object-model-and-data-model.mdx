@@ -1,0 +1,52 @@
+Python 的数据模型通过特殊方法把对象接入语言语法。`len(x)` 调用 `x.__len__()`，`a + b` 查找 `__add__`，`for x in value` 使用迭代协议。理解协议比记住每个内置函数更重要。
+
+## 特殊方法与协议
+
+```python
+class Money:
+    def __init__(self, cents: int) -> None:
+        self.cents = cents
+
+    def __add__(self, other: "Money") -> "Money":
+        if not isinstance(other, Money):
+            return NotImplemented
+        return Money(self.cents + other.cents)
+
+    def __repr__(self) -> str:
+        return f"Money(cents={self.cents})"
+```
+
+不支持的操作应返回 `NotImplemented`，让 Python 尝试反向运算或抛出合适的 `TypeError`。直接抛出自定义异常可能破坏语言的双向运算规则。
+
+## 属性访问链
+
+`obj.name` 会经过 `__getattribute__`。找不到属性时才调用 `__getattr__`。`__setattr__` 和 `__delattr__` 可以拦截写入与删除，但容易造成递归，内部通常使用 `object.__setattr__`。
+
+属性描述器实现 `__get__`、`__set__` 或 `__delete__`。`property`、函数绑定为方法、ORM 字段和验证字段都建立在描述器协议上。
+
+## 类对象与 MRO
+
+类本身也是对象，由元类创建。多继承使用 C3 线性化生成 MRO，`super()` 按 MRO 调用下一个实现。混入类应使用协作式 `super()`，并保证方法签名兼容。
+
+```python
+class Logged:
+    def save(self, *args, **kwargs):
+        print("before")
+        result = super().save(*args, **kwargs)
+        print("after")
+        return result
+```
+
+## 相等与哈希
+
+实现 `__eq__` 后，Python 通常会把 `__hash__` 置为不可用，防止可变对象破坏哈希表。只有对象参与哈希的字段永久稳定时才实现 `__hash__`。数据类的 `eq`、`frozen` 和 `unsafe_hash` 组合需要有明确理由。
+
+## 上下文、迭代和调用协议
+
+对象可通过 `__enter__` / `__exit__` 参与 `with`，通过 `__iter__` / `__next__` 参与 `for`，通过 `__call__` 像函数一样调用。协议实现应保持最小，异常传播和资源所有权要写入文档。
+
+## `__class__` 与动态修改
+
+Python 允许动态增加类属性、修改实例属性和创建新类型。动态能力适合框架和插件基础设施，业务代码应保持结构静态，以便类型检查、调试和性能优化。
+
+[Python 数据模型](https://docs.python.org/3/reference/datamodel.html)

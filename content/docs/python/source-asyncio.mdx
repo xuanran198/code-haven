@@ -1,0 +1,31 @@
+`asyncio` 由事件循环、协程、任务、Future、传输和协议组成。应用层通常使用协程和任务，源码阅读从一次 `await asyncio.sleep()` 开始追踪调度。
+
+## 协程对象与任务
+
+调用 `async def` 创建协程对象。`create_task` 把协程包装成任务并放入事件循环的就绪队列，任务执行到下一个 `await` 时暂停，将继续执行的回调交给 Future 或 I/O 事件。
+
+## 事件循环轮次
+
+事件循环反复处理已就绪的回调、定时器和 I/O 事件。回调可能把新的回调加入队列，事件循环再按调度规则处理。长时间同步 Python 代码会阻塞整个轮次，导致所有连接延迟上升。
+
+## Future 与回调
+
+Future 表示稍后可取得的结果，底层 I/O 完成或任务结束时设置结果或异常。`await future` 会把当前任务挂起，并在 Future 完成后重新排队。取消会把 `CancelledError` 注入等待中的任务。
+
+## 取消传播
+
+取消是协作式的。任务需要在 `finally` 中关闭资源，并让取消继续向上传播。`TaskGroup` 通过父任务的上下文管理器聚合子任务失败，形成结构化的所有权边界。
+
+## 线程唤醒
+
+阻塞线程可以通过 `call_soon_threadsafe` 把回调安全地放入事件循环。事件循环不能直接在多个线程中并发运行，跨线程数据要通过线程安全队列或明确的消息边界传递。
+
+## 调度诊断
+
+开启 debug 模式可以报告慢回调、未等待协程和资源泄漏。记录任务名称、创建位置、队列长度和事件循环延迟。线上不要长期打开高成本追踪，使用采样和按需诊断。
+
+## 阅读源码的方法
+
+先看 `asyncio.run` 如何创建 Runner，再追到 `BaseEventLoop.run_until_complete`、Task 的 `_step` 和 Future 的回调列表。只跟踪一个任务从创建、挂起、唤醒到完成的状态变化，最后再扩展到 I/O selector 和线程池。
+
+[asyncio 实现](https://docs.python.org/3/library/asyncio.html) · [CPython asyncio 源码](https://github.com/python/cpython/tree/main/Lib/asyncio)

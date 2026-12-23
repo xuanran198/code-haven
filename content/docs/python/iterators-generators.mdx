@@ -1,0 +1,81 @@
+可迭代对象能被 `for` 消费，迭代器额外提供 `__next__()` 并保存消费状态。生成器是最常用的迭代器实现，适合流式读取、管道处理和延迟计算。
+
+## Iterable 与 Iterator
+
+```python
+class Countdown:
+    def __init__(self, start: int) -> None:
+        self.start = start
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        if self.start <= 0:
+            raise StopIteration
+        value = self.start
+        self.start -= 1
+        return value
+```
+
+容器通常每次 `iter(container)` 返回新的迭代器，可以重复遍历。迭代器自身通常只能消费一次。`for` 循环会捕获 `StopIteration`，不要在生成器内部手动向外抛出 `StopIteration`，应使用 `return`。
+
+## 生成器函数
+
+```python
+def read_non_empty(lines):
+    for line in lines:
+        value = line.strip()
+        if value:
+            yield value
+```
+
+调用生成器函数不会执行函数体，第一次 `next()` 或 `for` 才开始执行。生成器可以通过 `yield from` 委托给另一个可迭代对象。
+
+```python
+def flatten(groups):
+    for group in groups:
+        yield from group
+```
+
+## 生成器发送值与关闭
+
+高级生成器可以接收 `send()` 的值、用 `throw()` 注入异常，用 `close()` 请求结束。普通业务代码通常不需要这些接口，优先使用函数参数和显式队列表达通信，降低控制流复杂度。
+
+## `itertools`
+
+```python
+from itertools import chain, islice, groupby
+
+first_ten = list(islice(range(1_000_000), 10))
+all_items = chain(left, right)
+```
+
+`itertools` 函数大多返回惰性迭代器。`groupby` 只会把相邻且键相同的元素分组，使用前通常需要先按同一键排序。惰性管道若被重复遍历，可能得到空结果或重复执行昂贵操作。
+
+## 异步迭代
+
+异步迭代器提供 `__aiter__` 和 `__anext__`，使用 `async for` 消费。异步生成器可以在每次等待 I/O 后 `yield` 数据，适合分页、流式响应和消息消费。
+
+```python
+async def pages(client):
+    cursor = None
+    while True:
+        page, cursor = await client.fetch_page(cursor)
+        for item in page:
+            yield item
+        if cursor is None:
+            break
+```
+
+## 资源与异常
+
+生成器持有的文件和连接要通过 `with` 管理。消费者提前停止时，生成器可能不会走到尾部清理逻辑，使用上下文管理器、`try/finally` 或明确的 `close` 协议保证释放。
+
+## 选择列表还是生成器
+
+- 需要多次遍历、随机访问和调试时使用列表。
+- 数据很大、只消费一次或上游本身是流时使用生成器。
+- 需要背压时把生成器与有界队列或异步流结合，不能无界收集结果。
+
+[迭代器](https://docs.python.org/3/tutorial/classes.html#iterators) · [itertools](https://docs.python.org/3/library/itertools.html)

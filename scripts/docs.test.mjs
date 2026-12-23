@@ -41,6 +41,7 @@ test("核心技术板块都具备基础、进阶、源码和面试内容", () =>
     "network",
     "algorithms",
     "observability",
+    "python",
     "java",
     "go",
     "rust",
@@ -92,6 +93,7 @@ test("中英文空格、缩写、范围和题目定位", () => {
   assert.equal(first("CompletableFuture", "java"), "/docs/java/completable-future");
   assert.equal(first("Java 学习路线", "java"), "/docs/java/learning-path");
   assert.equal(first("golang"), "/docs/go/learning-path");
+  assert.equal(first("py"), "/docs/python/learning-path");
   assert.equal(first("rustlang"), "/docs/rust/learning-path");
   assert.equal(first("rs"), "/docs/rust/learning-path");
   assert.equal(first("事件循环"), "/docs/javascript/event-loop");

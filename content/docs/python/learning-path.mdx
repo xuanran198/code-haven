@@ -1,0 +1,34 @@
+Python 适合用“能运行、能测试、能发布”的小项目学习。先建立对象、作用域和异常的心智模型，再进入异步、并发、类型、打包和性能。示例按 Python 3.13+ 的现代写法组织，基础语法在较早的 Python 3 版本中也基本通用。
+
+## 学完后应能独立完成
+
+| 阶段 | 可验收结果 | 先读文章 |
+| --- | --- | --- |
+| 工具与语法 | 能创建虚拟环境，运行模块、脚本和测试 | [安装、解释器与工具链](/docs/python/installation-and-toolchain) · [语法、控制流与模式匹配](/docs/python/syntax-and-control-flow) |
+| 数据建模 | 能区分可变与不可变对象，用集合推导式表达数据转换 | [对象、类型与内置值](/docs/python/data-model-and-builtins) · [集合、推导式与排序](/docs/python/collections-and-comprehensions) |
+| 组织代码 | 能用函数、模块、包和类拆分业务，并控制导入边界 | [函数、作用域与闭包](/docs/python/functions-and-scopes) · [模块、包与导入系统](/docs/python/modules-packages-and-imports) |
+| 可靠性 | 能用异常链、上下文管理器和类型标注表达失败与约束 | [异常、资源与上下文管理器](/docs/python/exceptions-and-context-managers) · [类型标注、泛型与 Protocol](/docs/python/typing-generics-and-protocols) |
+| 并发与服务 | 能写带超时、取消、日志和测试的异步或同步服务 | [asyncio 与异步编程](/docs/python/asyncio) · [并发：线程、进程与任务](/docs/python/concurrency-threads-processes) |
+| 工程交付 | 能打包项目、运行质量门禁、定位性能问题并安全发布 | [测试与代码质量](/docs/python/testing-and-quality) · [打包、依赖与发布](/docs/python/packaging-and-publishing) |
+| 原理与面试 | 能解释字节码、导入、引用计数、GC 和事件循环 | [Python 解析、编译与字节码](/docs/python/source-parser-bytecode) · [Python 面试题：语言基础](/docs/python/interview-language) |
+
+## 一条项目主线
+
+1. 用 `venv` 创建隔离环境，写一个读取 JSON、校验输入并输出结果的命令行工具。
+2. 把数据模型放进 `dataclass`，把 I/O、业务规则和展示层拆成模块，并为错误建立稳定类型。
+3. 用 `pytest` 或标准库 `unittest` 添加单元测试，使用类型检查和格式化工具建立质量门禁。
+4. 把耗时 I/O 改成 `asyncio` 任务，加入超时、取消、并发上限和结构化日志。
+5. 用 `pyproject.toml` 打包项目，构建 wheel，检查依赖和源代码包，再在干净环境安装验证。
+6. 用基准测试、采样分析和内存快照定位瓶颈，最后用容器或进程管理器部署并验证优雅退出。
+
+## 复习方法
+
+每篇文章先运行最小示例，再回答三个问题。对象由谁拥有，异常在哪一层处理，资源何时释放。遇到并发问题时画出任务、队列、线程和取消信号的生命周期。遇到性能问题时先用 profile 或 benchmark 证明，再修改实现。
+
+## 官方资料入口
+
+- [Python 官方文档](https://docs.python.org/3/)
+- [Python 教程](https://docs.python.org/3/tutorial/)
+- [Python 语言参考](https://docs.python.org/3/reference/)
+- [Python 标准库](https://docs.python.org/3/library/)
+- [Python 打包用户指南](https://packaging.python.org/)

@@ -1,0 +1,53 @@
+泛型描述“同一套逻辑适用于哪些类型”，Protocol 描述“调用方需要哪些行为”。它们让代码在保持鸭子类型灵活性的同时获得静态检查支持。
+
+## 泛型函数与类
+
+```python
+from collections.abc import Sequence
+from typing import TypeVar
+
+T = TypeVar("T")
+
+def first(values: Sequence[T]) -> T:
+    if not values:
+        raise ValueError("empty sequence")
+    return values[0]
+```
+
+类型变量在输入和输出之间建立关联。不要把所有参数写成 `Any`，那会丢失关系。现代 Python 也支持 `def first[T](values: Sequence[T]) -> T:` 这类类型参数语法，但项目需要根据最低 Python 版本选择写法。
+
+## `Protocol`
+
+```python
+from typing import Protocol
+
+class Clock(Protocol):
+    def now(self) -> float: ...
+
+class SystemClock:
+    def now(self) -> float:
+        return 0.0
+
+def elapsed(clock: Clock, start: float) -> float:
+    return clock.now() - start
+```
+
+`SystemClock` 不需要显式继承 `Clock`，只要结构满足协议即可。运行时默认不检查协议，`@runtime_checkable` 只支持有限的属性存在性判断，不等同于完整类型验证。
+
+## 协变、逆变与不变
+
+只读生产者通常可以协变，消费者函数参数通常可以逆变，能读写的容器一般保持不变。理解方向时先问“谁生产值，谁消费值”，不要为了消除错误随意加 `cast`。
+
+## `TypeGuard` 与类型边界
+
+自定义校验函数可以用 `TypeGuard` 告诉检查器某个分支已经缩窄。运行时校验必须真正检查数据，不能只返回 `True`。外部输入的验证函数应集中在边界层，内部对象可以依赖已经建立的类型不变量。
+
+## 类型检查策略
+
+把 mypy、pyright 或其他检查器放进 CI，逐步提高严格度。优先修复公共接口、数据模型和并发边界。对于第三方无类型包，补充 stub 或窄范围 `# type: ignore`，并记录原因。
+
+## 标注与运行时
+
+标注可能被框架读取，但默认不会自动执行。不要把类型标注当作 JSON、HTTP、消息或配置验证器。需要运行时校验时引入显式 schema，并测试错误信息和兼容策略。
+
+[typing](https://docs.python.org/3/library/typing.html) · [Protocols](https://typing.python.org/en/latest/spec/protocol.html)

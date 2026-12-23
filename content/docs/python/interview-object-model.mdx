@@ -1,0 +1,31 @@
+对象模型题要把语言协议和具体实现分开回答。先说明公开行为，再说明 CPython 细节可能随版本变化。
+
+<Question id="q-python-dataclass" related="python/classes-and-dataclasses" title="`dataclass` 解决了什么问题？" hot>
+它根据字段声明生成初始化、表示和比较方法，减少数据对象样板。可变字段必须使用 `default_factory`，`frozen` 只提供浅层不可赋值约束。复杂业务行为仍应写成显式方法，不能把所有逻辑塞进数据类。
+</Question>
+
+<Question id="q-python-mro" related="python/object-model-and-data-model" title="Python 多继承如何决定方法调用顺序？" hot>
+类使用 C3 线性化生成 MRO，`super()` 调用 MRO 中的下一个实现。协作式多继承要求每个类都调用 `super()` 并兼容参数。回答时要区分 `super()` 和“直接调用父类名称”。
+</Question>
+
+<Question id="q-python-hash-eq" related="python/object-model-and-data-model" title="实现 `__eq__` 后为什么要关注 `__hash__`？">
+字典和集合要求哈希值在存储期间稳定，并且相等对象哈希相同。可变对象实现相等后通常不应继续可哈希，否则修改字段会让对象落在错误的桶中。数据类的 `frozen`、`eq` 和 `unsafe_hash` 要结合不变量选择。
+</Question>
+
+<Question id="q-python-decorator-order" related="python/decorators-descriptors-metaclasses" title="多个装饰器的应用顺序是什么？">
+`@outer` 放在 `@inner` 上方时，先调用 `inner` 装饰原函数，再把结果交给 `outer`。执行顺序和定义顺序不同，缓存、事务、权限等装饰器要通过测试确认嵌套边界和异常行为。
+</Question>
+
+<Question id="q-python-descriptor" related="python/decorators-descriptors-metaclasses" title="描述器为什么能实现属性校验？">
+类属性只要实现 `__get__`、`__set__` 或 `__delete__` 就能拦截实例访问。数据描述器优先于实例字典，因此可以统一存储和校验。它是 `property`、方法绑定和许多 ORM 字段的基础。
+</Question>
+
+<Question id="q-python-copy" related="python/data-model-and-builtins" title="浅拷贝和深拷贝的边界是什么？">
+浅拷贝只复制外层容器，嵌套对象仍共享。深拷贝递归复制对象图，可能复制过多、无法复制或破坏资源所有权。公共 API 应定义明确的复制语义，必要时使用不可变值对象。
+</Question>
+
+## 复习清单
+
+- [ ] 能画出对象、类、元类和 MRO 的关系。
+- [ ] 能解释描述器、属性、装饰器和 `super()` 的调用链。
+- [ ] 能判断对象是否应该可哈希，以及复制会不会共享嵌套状态。

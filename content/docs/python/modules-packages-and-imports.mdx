@@ -1,0 +1,69 @@
+模块是一个 `.py` 文件，包是组织模块的目录。导入系统负责定位模块、创建模块对象、执行顶层代码并缓存结果。理解这条链路能解决循环导入、路径混乱和副作用问题。
+
+## 导入形式
+
+```python
+import json
+from pathlib import Path
+from package import service
+
+payload = json.loads('{"ok": true}')
+```
+
+`import module` 保留命名空间，适合避免同名覆盖。`from module import name` 便于使用，但容易隐藏来源。公共模块应避免 `from module import *`。
+
+## 包结构
+
+```text
+project/
+├── pyproject.toml
+├── src/
+│   └── billing/
+│       ├── __init__.py
+│       ├── cli.py
+│       ├── domain/
+│       │   ├── __init__.py
+│       │   └── invoice.py
+│       └── infra/
+│           └── repository.py
+└── tests/
+```
+
+`src` 布局能避免测试直接误用仓库根目录中的源码。包的公开 API 可以在 `__init__.py` 中集中导出，但不要为了方便把所有内部模块都暴露出去。
+
+## 导入搜索路径
+
+```python
+import sys
+print(sys.path)
+```
+
+搜索路径来自标准库路径、当前运行方式、虚拟环境和 `PYTHONPATH`。不应在生产代码里动态追加相对路径。需要安装当前项目时使用 `pip install -e .`，让导入路径由安装元数据管理。
+
+## `__name__` 与入口
+
+```python
+
+def main() -> int:
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+```
+
+模块被导入时，`__name__` 是模块名，被直接运行时是 `"__main__"`。把启动逻辑放在 `main()` 中，避免导入模块就执行网络请求或修改文件。
+
+## 循环导入
+
+循环导入通常说明模块边界不清。将共享类型放入低层模块，依赖方向保持单向。临时的函数内导入可以打破初始化顺序，但会隐藏依赖和增加运行时分支，不应作为长期设计。
+
+## 相对导入与绝对导入
+
+包内部可使用 `from .models import User`，跨包依赖优先使用完整绝对路径。直接执行含相对导入的文件可能失败，使用 `python -m package.module` 运行包内模块。
+
+## 惰性导入与插件
+
+`importlib.import_module()` 可按配置加载插件。动态导入必须限制模块白名单，不能把用户输入直接拼成可执行模块路径。插件协议应由 `Protocol` 或抽象基类定义，并在加载后校验能力。
+
+[导入系统](https://docs.python.org/3/reference/import.html) · [importlib](https://docs.python.org/3/library/importlib.html)

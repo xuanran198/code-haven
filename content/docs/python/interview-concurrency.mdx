@@ -1,0 +1,31 @@
+并发题先分类任务是 I/O 还是 CPU，再说明所有权、取消、背压和退出路径。
+
+<Question id="q-python-async-block" related="python/asyncio" title="为什么一个同步函数会卡住整个 asyncio 服务？" hot>
+事件循环在同一线程中运行任务。同步网络、文件、压缩或 CPU 代码没有在 `await` 处让出控制权，会阻塞所有连接。使用异步库，或把短时阻塞 I/O 放入 `to_thread`，CPU 任务使用进程或独立服务。
+</Question>
+
+<Question id="q-python-task-lifecycle" related="python/asyncio" title="创建 asyncio 任务后为什么不能丢掉引用？">
+任务中的异常必须被读取，后台任务还要在退出时取消和等待。丢失引用会让失败变成未处理异常或在事件循环关闭时被销毁。用 `TaskGroup` 或集合保存任务，明确任务所有者。
+</Question>
+
+<Question id="q-python-thread-safety" related="python/concurrency-threads-processes" title="GIL 能保证线程安全么？">
+不能。GIL 不保证业务操作的复合原子性，也不是所有 Python 实现或 C 扩展都共享同样行为。共享状态使用锁、线程安全队列或不可变消息，先定义不变量再决定同步范围。
+</Question>
+
+<Question id="q-python-process-pickle" related="python/concurrency-threads-processes" title="进程池为什么经常遇到序列化问题？">
+进程间通常通过 pickle 传递任务和结果，局部函数、闭包、打开的文件和连接不能可靠序列化。把任务定义在模块顶层，只传递简单数据，避免复制过大的对象，并在入口使用 `if __name__ == "__main__"`。
+</Question>
+
+<Question id="q-python-cancel" related="python/asyncio" title="取消任务时应该怎么清理？">
+取消通过 `CancelledError` 协作传播。用 `try/finally` 关闭连接、释放锁和撤销注册，清理后继续抛出取消异常。不要用宽泛捕获吞掉取消，也不要把不可取消的清理无限等待。
+</Question>
+
+<Question id="q-python-backpressure" related="python/asyncio" title="如何防止异步生产者压垮消费者？">
+使用有界 `asyncio.Queue(maxsize=n)`、信号量或连接池限制并发，生产者在容量耗尽时等待。队列满、消费者失败和关闭信号都要有处理路径，不能只靠无限创建任务。
+</Question>
+
+## 复习清单
+
+- [ ] 能解释协程、任务、Future 和事件循环之间的关系。
+- [ ] 能为线程池、进程池和异步任务设计取消与优雅退出。
+- [ ] 能用有界队列、超时和重试上限控制资源。

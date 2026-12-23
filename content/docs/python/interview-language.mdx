@@ -1,0 +1,32 @@
+Python 语言题先回答规范行为，再给最小例子，最后补工程边界。
+
+<Question id="q-python-mutable-default" related="python/data-model-and-builtins" title="为什么可变默认参数会产生共享状态？" hot>
+默认参数在函数定义时计算一次，后续调用复用同一个列表或字典。用 `None` 或 `default_factory` 在每次调用时创建对象。工程上要特别检查缓存、累积参数和测试之间的状态泄漏。
+</Question>
+
+<Question id="q-python-is-eq" related="python/data-model-and-builtins" title="`is` 和 `==` 有什么区别？" hot>
+`is` 比较两个名称是否指向同一个对象，`==` 调用相等协议比较值。判断 `None` 使用 `is None`，业务值使用 `==`。不要依赖小整数或字符串驻留让身份比较“碰巧通过”。
+</Question>
+
+<Question id="q-python-gil" related="python/concurrency-threads-processes" title="GIL 是什么，线程能不能并行？" hot>
+CPython 的 GIL 限制同一进程中纯 Python 字节码同时执行的线程数量。线程仍适合 I/O 并发，C 扩展可在部分计算中释放 GIL，CPU 密集任务通常使用进程或能释放 GIL 的实现。GIL 不是业务同步机制。
+</Question>
+
+<Question id="q-python-generator" related="python/iterators-generators" title="生成器和列表有什么区别？">
+生成器惰性产出值，通常只遍历一次，内存占用低。列表立即计算、可重复遍历和随机访问。选择取决于数据规模、消费次数和是否需要下标访问。
+</Question>
+
+<Question id="q-python-exception-chain" related="python/exceptions-and-context-managers" title="什么时候使用 `raise ... from ...`？">
+跨层把底层异常转换为领域异常时使用 `raise NewError(...) from exc`，保留根因和 traceback。对外响应只暴露稳定的错误类别，日志保留完整链路，避免把数据库或文件路径泄露给客户端。
+</Question>
+
+<Question id="q-python-import-cache" related="python/modules-packages-and-imports" title="Python 模块为什么通常只执行一次？">
+第一次导入后模块对象被缓存到 `sys.modules`，后续导入直接复用。顶层副作用因此只运行一次，但循环导入时可能看到部分初始化的模块。把启动逻辑放入函数并保持依赖方向单向。
+</Question>
+
+## 复习清单
+
+- [ ] 能解释名称绑定、对象可变性、身份比较和默认参数计算时机。
+- [ ] 能使用生成器、上下文管理器和异常链处理资源与失败。
+- [ ] 能说明线程、进程和 asyncio 的适用边界。
+- [ ] 能用 `python -m`、虚拟环境和 `pyproject.toml` 复现运行环境。

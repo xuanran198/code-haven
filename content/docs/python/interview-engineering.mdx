@@ -1,0 +1,31 @@
+工程题要从可复现环境、质量门禁、发布产物和运行时排障回答，而不是只列工具名。
+
+<Question id="q-python-venv" related="python/installation-and-toolchain" title="为什么要使用虚拟环境？" hot>
+虚拟环境隔离解释器可见的 site-packages，避免项目之间的版本冲突。它不是依赖锁定，也不是安全边界。项目还要声明 Python 版本、锁定依赖，并在干净环境安装验证。
+</Question>
+
+<Question id="q-python-wheel" related="python/packaging-and-publishing" title="wheel 和源码包有什么区别？">
+wheel 是可直接安装的分发格式，通常安装更快，也可能包含按平台构建的扩展。源码包需要在目标环境构建。发布两者时要验证包内容、元数据、许可证、Python 版本和干净安装。
+</Question>
+
+<Question id="q-python-profile" related="python/performance-and-memory" title="如何定位 Python 性能问题？" hot>
+先定义指标和真实负载，再用 benchmark 区分基准回归，用 CPU 或采样 profile 找热点，用 tracemalloc 或 RSS 观察内存。优化后重新测量，并检查瓶颈是否转移到数据库、网络或锁等待。
+</Question>
+
+<Question id="q-python-security" related="python/security-and-production" title="为什么不能对不可信数据使用 pickle？">
+`pickle` 反序列化可以执行对象恢复逻辑，输入一旦被攻击者控制就可能执行任意代码。跨信任边界使用 JSON 或带 schema 的安全格式，必要时做大小、字段和版本校验。
+</Question>
+
+<Question id="q-python-migration" related="python/packaging-and-publishing" title="如何安全升级 Python 或依赖？">
+先锁定当前环境和测试基线，检查弃用 API、C 扩展、类型检查和构建工具，再在目标版本 CI 运行单元、集成、性能和安全检查。发布可回滚产物，不把升级和数据库破坏性迁移绑定成不可逆一步。
+</Question>
+
+<Question id="q-python-prod-debug" related="python/web-services-and-api" title="线上 Python 服务延迟升高如何排查？">
+先看请求分位数、错误率、事件循环延迟、线程池和连接池等待，再关联发布、下游数据库、网络和资源指标。保留请求 ID 和 profile 证据，先缓解流量或回滚，再验证根因和修复。
+</Question>
+
+## 复习清单
+
+- [ ] 能从源码、wheel、锁文件和虚拟环境解释一次可复现安装。
+- [ ] 能设计格式化、lint、类型、测试、安全扫描和发布验收门禁。
+- [ ] 能按 CPU、内存、I/O、连接池和下游依赖拆解线上延迟。

@@ -1,0 +1,54 @@
+Python Web 服务由入口、路由、校验、业务、持久化和观测组成。框架可以减少 HTTP 样板，但不能替代超时、取消、幂等、认证和资源预算设计。
+
+## 请求处理边界
+
+请求进入后依次完成解析、身份认证、授权、输入校验、业务处理和响应编码。每层只负责自己的错误转换，避免把数据库异常或内部堆栈直接返回给客户端。
+
+```python
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class CreateUser:
+    name: str
+    email: str
+
+
+def parse_create_user(payload: dict) -> CreateUser:
+    name = payload.get("name")
+    email = payload.get("email")
+    if not isinstance(name, str) or not name.strip():
+        raise ValueError("name is required")
+    if not isinstance(email, str) or "@" not in email:
+        raise ValueError("email is invalid")
+    return CreateUser(name=name.strip(), email=email.lower())
+```
+
+## 同步与异步框架
+
+同步框架适合同步依赖和简单部署，异步框架适合大量并发 I/O，但只有在数据库、HTTP 客户端和中间件都非阻塞时才有收益。不要在异步路由中直接执行长时间 CPU 计算或阻塞文件操作。
+
+## 超时、重试与幂等
+
+客户端、连接池、数据库和下游请求都要有超时。重试只针对可重试的瞬时错误，使用指数退避和抖动，并设置总截止时间。写操作通过幂等键、唯一约束或状态机防止重复副作用。
+
+## 认证与授权
+
+认证回答“是谁”，授权回答“能做什么”。验证 token 的签名、受众、签发者、过期时间和算法，再基于资源所有权或角色判断权限。日志记录拒绝原因类别，不记录 token、密码和完整个人数据。
+
+## 数据库与连接池
+
+连接池大小受数据库连接上限、实例数量、请求并发和查询耗时共同约束。请求结束归还连接，事务边界靠近业务操作，避免把外部网络调用放在长事务中。
+
+## 响应与可观测性
+
+统一错误格式、状态码、请求 ID 和 trace context。记录路由、状态码、耗时、响应大小和下游错误类别。健康检查区分存活检查与就绪检查，避免依赖全部下游的深度探针导致级联摘流。
+
+## 优雅退出
+
+收到停止信号后停止接收新请求，等待有限时间内的请求完成，取消后台任务，关闭连接池并刷新日志。超时后强制退出，同时保留正在处理的请求标识以便排查。
+
+## 部署
+
+使用 WSGI 或 ASGI 服务器承载应用，前置反向代理处理 TLS、压缩和连接策略。容器中让应用接收标准信号，设置资源限制、只读文件系统和滚动发布验证。
+
+[Python Web 开发](https://docs.python.org/3/howto/webservers.html) · [ASGI 规范](https://asgi.readthedocs.io/)

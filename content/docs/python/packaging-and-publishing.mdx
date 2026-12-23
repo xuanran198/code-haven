@@ -1,0 +1,61 @@
+Python 项目应把源码、元数据、依赖和构建方式写进可复现的项目文件。现代项目通常使用 `pyproject.toml` 声明构建系统和项目元数据，构建出 wheel 与源码包。
+
+## `pyproject.toml`
+
+```toml
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "example-billing"
+version = "0.1.0"
+description = "A small billing service"
+requires-python = ">=3.11"
+dependencies = ["httpx>=0.27,<1"]
+
+[project.scripts]
+billing = "billing.cli:main"
+```
+
+元数据应声明支持的 Python 版本、运行依赖、可选依赖和命令入口。版本范围不要无限放宽，尤其是影响序列化、数据库驱动和安全边界的依赖。
+
+## 源码布局与可编辑安装
+
+```text
+project/
+├── pyproject.toml
+├── src/example_billing/
+└── tests/
+```
+
+`pip install -e .` 让开发环境使用源码目录，但仍通过项目元数据安装依赖和入口。发布前在干净虚拟环境安装构建产物，避免仓库根目录或未提交文件掩盖问题。
+
+## 构建与验证
+
+```bash
+python -m pip install build
+python -m build
+python -m pip install dist/example_billing-0.1.0-py3-none-any.whl
+python -m pip check
+```
+
+wheel 是安装效率较高的二进制分发格式，源码包适合没有对应 wheel 的平台或需要本地构建扩展的环境。上传前检查包内文件、许可证、README、类型标记和 Python 版本标签。
+
+## 依赖锁定
+
+应用部署要锁定直接和间接依赖，库项目则声明兼容范围并定期测试多个版本。锁文件是解析结果，不应手工编辑。升级依赖时查看 changelog、运行测试、扫描漏洞并保留可回滚版本。
+
+## 版本与兼容
+
+遵循语义化版本时，公共 API 的破坏性修改提高主版本。Python 包还要考虑解释器版本、平台标签、C 扩展 ABI、数据格式和命令行行为。弃用 API 先提供迁移路径，再在约定的版本移除。
+
+## 私有仓库与供应链
+
+私有包索引、构建凭证和发布 token 不能写进仓库。CI 使用短期凭证和受限权限，发布前生成 provenance 或签名，部署时核对包来源和哈希。
+
+## CLI 入口
+
+命令入口调用一个返回整数的 `main()`，不要在导入时读取环境或启动线程。为 CLI 编写帮助、错误码、标准输出和标准错误的契约测试。
+
+[Python 打包用户指南](https://packaging.python.org/) · [构建分发包](https://packaging.python.org/en/latest/tutorials/packaging-projects/)

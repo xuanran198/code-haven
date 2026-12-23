@@ -1,0 +1,69 @@
+装饰器、描述器和元类都能改变类或函数的行为。它们适合框架边界、注册机制和横切逻辑，业务代码中应优先使用普通组合和显式调用。
+
+## 函数装饰器
+
+```python
+from functools import wraps
+from time import perf_counter
+
+
+def timed(fn):
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        started = perf_counter()
+        try:
+            return fn(*args, **kwargs)
+        finally:
+            print(fn.__qualname__, perf_counter() - started)
+    return wrapper
+```
+
+装饰器在函数定义时执行，返回的新对象替换原对象。`functools.wraps` 保留名称、文档和注解，便于调试和工具识别。异步函数要用 `async def wrapper` 并 `await fn(...)`。
+
+## 带参数的装饰器
+
+外层函数接收配置，中层接收原函数，内层执行调用。装饰器堆叠时由下到上应用，阅读时要明确最终调用链和异常边界。
+
+## 描述器
+
+```python
+class Positive:
+    def __set_name__(self, owner, name):
+        self.name = name
+
+    def __get__(self, instance, owner=None):
+        if instance is None:
+            return self
+        return instance.__dict__[self.name]
+
+    def __set__(self, instance, value):
+        if value <= 0:
+            raise ValueError("must be positive")
+        instance.__dict__[self.name] = value
+```
+
+数据描述器实现 `__set__` 或 `__delete__`，优先于实例字典。非数据描述器只有在实例字典找不到同名属性时才生效。`property` 是数据描述器的常见封装。
+
+## 元类
+
+元类在类对象创建时介入，可检查类属性、自动注册子类或改变方法。`__init_subclass__` 往往能替代自定义元类，用更低的复杂度完成子类注册。
+
+```python
+class Plugin:
+    registry = []
+
+    def __init_subclass__(cls, **kwargs):
+        super().__init_subclass__(**kwargs)
+        Plugin.registry.append(cls)
+```
+
+元类会影响继承、调试、序列化和类型检查。只有在需要统一控制大量类创建过程时才使用，并为行为写出最小示例。
+
+## 适用边界
+
+- 日志、缓存、重试和权限等横切逻辑可用装饰器，但要定义顺序和异常语义。
+- 字段校验、延迟加载和 ORM 映射适合描述器。
+- 自动注册优先尝试 `__init_subclass__`、显式注册表或入口点。
+- 动态修改函数签名会破坏 IDE、文档和静态检查器，不要为了“魔法简洁”牺牲可读性。
+
+[函数装饰器](https://docs.python.org/3/glossary.html#term-decorator) · [描述器指南](https://docs.python.org/3/howto/descriptor.html)

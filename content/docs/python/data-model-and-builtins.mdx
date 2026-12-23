@@ -1,0 +1,90 @@
+Python 的核心是对象模型。每个对象都有身份、类型和值。变量保存对象引用，函数参数按对象引用传递，函数内部重新绑定参数不会改变调用方名称，但修改可变对象会影响所有持有该对象的引用。
+
+## 常见内置类型
+
+| 类型 | 可变性 | 典型用途 |
+| --- | --- | --- |
+| `int`、`float`、`complex` | 不可变 | 数值计算 |
+| `bool` | 不可变 | 条件状态 |
+| `str`、`bytes` | 不可变 | 文本与二进制 |
+| `list` | 可变 | 有序集合 |
+| `tuple` | 不可变 | 固定结构、可哈希记录 |
+| `dict` | 可变 | 键值映射 |
+| `set`、`frozenset` | 前者可变 | 去重与集合运算 |
+| `None` | 单例 | 缺失或无结果 |
+
+不可变指对象状态不能原地修改，不代表名称不能重新绑定。`x = 1; x += 1` 创建或取得新整数对象，再让 `x` 指向新对象。
+
+## 相等、身份与哈希
+
+```python
+left = [1, 2]
+right = [1, 2]
+assert left == right
+assert left is not right
+
+cache = {("user", 42): "value"}
+```
+
+用作 `dict` 键或 `set` 元素的对象必须可哈希，并且在存入期间 `__hash__` 与 `__eq__` 的关系稳定。可变列表不可哈希，包含可变成员的自定义对象也应谨慎实现哈希。
+
+## 可变默认值
+
+```python
+# 错误：同一个列表会被所有调用共享
+def append_bad(value, bucket=[]):
+    bucket.append(value)
+    return bucket
+
+# 正确
+def append_ok(value, bucket=None):
+    if bucket is None:
+        bucket = []
+    bucket.append(value)
+    return bucket
+```
+
+默认参数在函数定义时计算一次。需要动态默认值时使用 `None`、工厂函数或 `dataclasses.field(default_factory=...)`。
+
+## 浅拷贝与深拷贝
+
+```python
+import copy
+
+source = [[1], [2]]
+shallow = source.copy()
+deep = copy.deepcopy(source)
+shallow[0].append(9)
+assert source[0] == [1, 9]
+assert deep[0] == [1]
+```
+
+浅拷贝只复制最外层容器，深拷贝递归复制对象图。深拷贝可能复制过多数据，业务对象优先提供明确的复制方法或不可变表示。
+
+## `None` 与缺失值
+
+`None` 表示一个明确的空值。配置、补丁请求和数据库字段经常需要区分“没有传入”和“传入 null”，可使用哨兵对象。
+
+```python
+_MISSING = object()
+
+def read_option(options: dict, key: str):
+    value = options.get(key, _MISSING)
+    if value is _MISSING:
+        return "use default"
+    if value is None:
+        return "explicitly empty"
+    return value
+```
+
+## 数值边界
+
+`int` 具有任意精度，但转换为 C 扩展、数据库类型或 JSON 时仍可能溢出。浮点数采用二进制表示，金额应使用整数最小单位或 `decimal.Decimal`。
+
+```python
+from decimal import Decimal
+
+assert Decimal("0.1") + Decimal("0.2") == Decimal("0.3")
+```
+
+[Python 数据模型](https://docs.python.org/3/reference/datamodel.html) · [内置类型](https://docs.python.org/3/library/stdtypes.html)

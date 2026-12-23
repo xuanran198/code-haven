@@ -1,0 +1,85 @@
+标准库覆盖文件、路径、日期、正则、JSON、日志、命令行和 SQLite。先用标准库解决稳定的通用需求，再引入第三方库扩展协议或性能。
+
+## `pathlib` 与文件
+
+```python
+from pathlib import Path
+
+root = Path("data")
+root.mkdir(parents=True, exist_ok=True)
+for path in root.glob("*.json"):
+    text = path.read_text(encoding="utf-8")
+    print(path.name, len(text))
+```
+
+`Path` 能跨平台组合路径。读取文本要明确编码，写文件要考虑覆盖、临时文件和原子替换。对大文件使用迭代行读取，不要无条件调用 `read_text()`。
+
+```python
+with Path("events.log").open(encoding="utf-8") as stream:
+    for line in stream:
+        process(line.rstrip("\\n"))
+```
+
+## JSON 边界
+
+```python
+import json
+
+payload = {"id": 42, "active": True, "tags": ["python"]}
+encoded = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+decoded = json.loads(encoded)
+```
+
+JSON 没有 Python 的 `tuple`、`set`、`Decimal` 和日期类型。公开接口要显式定义转换规则，解析外部 JSON 后先校验结构和大小，再交给业务层。
+
+## CSV、日期和环境
+
+`csv` 适合表格数据，使用 `newline=""` 打开文件避免换行转换。日期时间优先使用带时区的 `datetime`，不要把本地时间和 UTC 混在同一个字段中。
+
+```python
+from datetime import datetime, UTC
+
+created_at = datetime.now(UTC)
+```
+
+环境变量是字符串，读取后要转换、校验和隐藏敏感值。配置文件与环境变量的覆盖顺序应写入文档和测试。
+
+## 日志
+
+```python
+import logging
+
+logger = logging.getLogger(__name__)
+logger.info("order_created", extra={"order_id": order_id})
+```
+
+库代码只创建 logger，不调用 `basicConfig()`。应用入口统一配置格式、级别、输出和脱敏。结构化日志应包含请求 ID、用户或订单的非敏感标识、耗时和结果。
+
+## 命令行
+
+`argparse` 能生成帮助信息、类型转换和必选参数。入口函数返回整数退出码，由 `SystemExit` 交给 shell。
+
+```python
+import argparse
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("path")
+    args = parser.parse_args()
+    print(args.path)
+    return 0
+```
+
+## SQLite
+
+标准库 `sqlite3` 适合本地工具、测试和小型嵌入式应用。使用参数化 SQL，显式事务，连接关闭放在上下文管理器中。高并发服务需要评估锁粒度、连接池和数据库迁移，再决定是否使用外部数据库。
+
+```python
+import sqlite3
+
+with sqlite3.connect("app.db") as connection:
+    connection.execute("CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, name TEXT)")
+    connection.execute("INSERT INTO users(name) VALUES (?)", ("Ada",))
+```
+
+[标准库](https://docs.python.org/3/library/index.html) · [pathlib](https://docs.python.org/3/library/pathlib.html) · [sqlite3](https://docs.python.org/3/library/sqlite3.html)

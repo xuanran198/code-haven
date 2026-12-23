@@ -33,6 +33,7 @@ const MAX_PER_GROUP = 5;
 const aliases = new Map([
   ["js", "javascript"],
   ["ts", "typescript"],
+  ["py", "python"],
   ["nodejs", "node.js"],
   ["node", "node.js"],
   ["golang", "go"],

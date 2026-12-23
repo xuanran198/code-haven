@@ -1,0 +1,59 @@
+测试要验证可观察行为和边界，而不是复制实现细节。把测试分成快速单元、带真实依赖的集成和完整端到端，失败时能快速定位层级。
+
+## 标准库测试
+
+```python
+import unittest
+
+class TestTotal(unittest.TestCase):
+    def test_empty(self):
+        self.assertEqual(total([]), 0)
+
+if __name__ == "__main__":
+    unittest.main()
+```
+
+`unittest` 内置于 Python，适合无第三方依赖的库和启动检查。项目也常使用 pytest 提供参数化、fixture 和插件生态，工具选择不改变测试分层原则。
+
+## 测试边界
+
+单元测试应替换时间、随机数、网络、文件系统和外部服务。不要 mock 被测函数内部的每个调用，mock 依赖边界并验证输入输出。集成测试使用临时目录、临时数据库和固定配置，测试后清理。
+
+```python
+from pathlib import Path
+
+def test_write(tmp_path: Path):
+    path = tmp_path / "result.txt"
+    write_result(path, "ok")
+    assert path.read_text() == "ok"
+```
+
+## 异步测试
+
+异步测试运行在事件循环中，使用异步测试框架或 `unittest.IsolatedAsyncioTestCase`。每个测试隔离事件循环和后台任务，测试结束时检查未完成任务，防止泄漏污染后续用例。
+
+## 属性与边界测试
+
+解析器、排序、序列化和状态机适合表格驱动或属性测试。覆盖空输入、极值、重复调用、取消、超时、非法编码、重复消息和资源耗尽。每个回归 bug 都应留下一个能复现它的测试。
+
+## 质量工具
+
+| 工具类型 | 目标 |
+| --- | --- |
+| 格式化 | 统一代码布局 |
+| lint | 发现未使用变量、复杂度和危险写法 |
+| 类型检查 | 发现接口不一致和不可达分支 |
+| 覆盖率 | 观察测试触达范围，不等于正确性 |
+| 依赖审计 | 发现已知漏洞和许可证问题 |
+
+把格式化、lint、类型检查和测试放进同一个 CI 质量门禁。工具配置放在 `pyproject.toml`，避免每个开发者使用不同参数。
+
+## 测试稳定性
+
+不要依赖真实时间、随机顺序、网络和共享临时目录。固定随机种子只是降低波动，不能替代隔离。测试失败时保留日志、输入和环境信息，避免用重试掩盖竞态。
+
+## 测试金字塔
+
+多数用例应是快速单元测试，少量集成测试验证数据库、消息和文件边界，更少的端到端测试验证关键用户路径。发布前再运行性能、兼容性和安全扫描。
+
+[unittest](https://docs.python.org/3/library/unittest.html) · [测试最佳实践](https://packaging.python.org/en/latest/guides/writing-pyproject-toml/)

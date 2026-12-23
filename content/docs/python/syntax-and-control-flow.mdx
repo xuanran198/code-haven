@@ -1,0 +1,80 @@
+Python 用缩进表示代码块。缩进是语法的一部分，建议统一使用四个空格，不混用 Tab。语句末尾通常不写分号，长表达式可用括号自然换行。
+
+## 变量与表达式
+
+变量保存对象的引用，赋值不会复制对象。名称可以重新绑定到任意类型的对象，但类型检查和接口约束应交给类型标注与测试。
+
+```python
+count = 3
+count += 1
+name = "Ada"
+ready = count > 0 and bool(name)
+```
+
+`is` 比较身份，`==` 比较值。只有在判断单例时使用 `is`，常见情况是 `value is None`。链式比较按从左到右求值。
+
+```python
+age = 20
+if 18 <= age < 65:
+    print("working age")
+```
+
+## 条件、循环与模式匹配
+
+```python
+for item in items:
+    if item is None:
+        continue
+    if item == "stop":
+        break
+else:
+    print("循环正常结束，没有 break")
+```
+
+`for ... else` 的 `else` 只在循环没有被 `break` 中断时执行。`while` 适合条件驱动的循环，必须让条件最终变化或明确使用 `break`。
+
+```python
+match command:
+    case {"kind": "copy", "source": source, "target": target}:
+        copy(source, target)
+    case {"kind": "delete", "path": path}:
+        delete(path)
+    case _:
+        raise ValueError("unknown command")
+```
+
+`match` 做结构匹配，不等同于 C 风格的整数 `switch`。模式可以解构序列、映射和类，并能增加守卫条件 `case Point(x, y) if x >= 0:`。
+
+## 真值与短路
+
+空字符串、空集合、数字零、`None` 和 `False` 为假。不要用 `if value` 判断业务字段是否存在，若空字符串和缺失值语义不同，应明确写 `is None` 或 `!= ""`。
+
+`and` 和 `or` 返回操作数本身，不强制返回布尔值。
+
+```python
+port = config.get("port") or 8000
+label = user.name if user else "anonymous"
+```
+
+## 解包与星号表达式
+
+```python
+first, *middle, last = [1, 2, 3, 4]
+head, *tail = stream
+config = {**defaults, **overrides}
+```
+
+星号解包会创建新的列表或映射。对大迭代器使用时注意是否意外把流全部加载进内存。
+
+## 作用域规则
+
+Python 名称查找遵循 LEGB。局部作用域、外层函数作用域、模块全局作用域和内置作用域依次查找。`global` 修改模块级名称，`nonlocal` 修改最近外层函数中的绑定，二者都应少用。
+
+## 易错点
+
+- `range(stop)` 不包含 `stop`。
+- `for x in list` 中修改同一个列表容易跳过元素，先构造新列表或倒序删除。
+- `a = b = []` 让两个名称共享同一个列表。
+- `except Exception` 不应包住整个程序，捕获后要记录上下文或重新抛出。
+
+[Python 语言参考](https://docs.python.org/3/reference/compound_stmts.html)

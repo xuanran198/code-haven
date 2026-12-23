@@ -1,0 +1,56 @@
+Python 性能优化应从测量开始。先确定是 CPU、I/O、锁等待、内存、启动还是外部服务瓶颈，再选择优化层级。基准测试和生产 profile 需要使用接近真实的数据与负载。
+
+## 复杂度与数据结构
+
+先检查算法复杂度和数据复制。把列表成员判断改成集合、避免在循环中重复排序、减少深层对象转换，往往比微优化语法收益更大。生成器降低峰值内存，但会增加一次遍历和调试成本。
+
+## 基准测试
+
+```python
+from timeit import timeit
+
+seconds = timeit("sum(range(1000))", number=10_000)
+print(seconds)
+```
+
+`timeit` 适合短表达式。项目级基准要固定输入、预热、重复多轮并报告分位数。不要用一次 `time.time()` 结论替代统计基准。
+
+## CPU profile
+
+`cProfile` 记录函数调用累计时间，`pstats` 或可视化工具帮助定位热点。采样 profiler 对低开销生产分析更合适。优化后必须重新测量，确认热点是否转移。
+
+```bash
+python -m cProfile -o profile.out -m package.cli
+```
+
+## 内存
+
+```python
+import tracemalloc
+
+tracemalloc.start()
+# run workload
+current, peak = tracemalloc.get_traced_memory()
+print(current, peak)
+tracemalloc.stop()
+```
+
+`tracemalloc` 追踪 Python 分配，不能覆盖所有 C 扩展和进程 RSS。大列表、缓存、闭包引用、全局单例和未关闭迭代器常导致内存长期增长。快照比较要按分配位置和存活对象分析。
+
+## 垃圾回收与引用
+
+CPython 主要使用引用计数，并用分代 GC 处理循环引用。对象释放时机是实现细节，不能依赖析构函数执行网络或文件清理。资源使用 `with` 或显式 close。弱引用适合缓存，不阻止对象回收。
+
+## I/O 与批处理
+
+减少系统调用和序列化次数，使用缓冲、批量 SQL、连接复用和流式处理。批量过大也会造成延迟、内存峰值和事务锁时间增加，使用基准决定批大小。
+
+## 扩展与并行
+
+C、Rust 或 Cython 扩展可以在热点计算中释放 GIL，但会增加构建、ABI 和安全维护成本。先优化算法、数据格式和调用边界，只有 profile 证明必要时再引入原生扩展。
+
+## 性能预算
+
+为启动时间、请求延迟、吞吐、内存和队列长度设定预算。把 profile、日志和指标接入回归检查，避免优化只在本地 benchmark 中有效。
+
+[性能分析](https://docs.python.org/3/library/profile.html) · [tracemalloc](https://docs.python.org/3/library/tracemalloc.html) · [垃圾回收](https://docs.python.org/3/library/gc.html)

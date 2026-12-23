@@ -3800,11 +3800,75 @@ export const techs: Tech[] = [
   {
     slug: "python",
     title: "Python",
-    description: "语法、常用库和脚本。",
-    category: "backend",
+    description: "从语法、对象模型和标准库，到异步、并发、类型、打包、性能与生产服务。",
+    category: "language",
     badge: "Py",
     color: "bg-yellow-300 text-blue-800",
-    sections: [],
+    sections: [
+      {
+        title: "学习路线",
+        level: "basic",
+        items: [
+          { slug: "learning-path", title: "Python 学习路线", description: "按工具、语法、对象模型、并发、工程化和源码顺序学习，使用一个可测试、可发布的小项目贯穿全程。" },
+        ],
+      },
+      {
+        title: "语言基础",
+        level: "basic",
+        items: [
+          { slug: "installation-and-toolchain", title: "安装、解释器与工具链", description: "核对 Python 解释器、创建虚拟环境、运行脚本和模块，理解 pip、pyproject.toml 与可复现环境。" },
+          { slug: "syntax-and-control-flow", title: "语法、控制流与模式匹配", description: "掌握缩进、表达式、条件、循环、解包、作用域和 match 结构模式。" },
+          { slug: "data-model-and-builtins", title: "对象、类型与内置值", description: "理解身份、相等、可变性、哈希、复制、None、数值边界和函数参数传递。" },
+          { slug: "collections-and-comprehensions", title: "集合、推导式与排序", description: "选择列表、元组、字典、集合、deque、堆和二分结构，用推导式与惰性表达式处理数据。" },
+          { slug: "functions-and-scopes", title: "函数、作用域与闭包", description: "掌握参数、返回值、解包、高阶函数、闭包、缓存和可调用对象的设计边界。" },
+          { slug: "modules-packages-and-imports", title: "模块、包与导入系统", description: "理解包布局、绝对与相对导入、搜索路径、缓存、循环导入和模块入口。" },
+          { slug: "classes-and-dataclasses", title: "类、属性与 Dataclass", description: "用类、组合、继承、属性和 dataclass 表达状态、行为和不变量。" },
+          { slug: "exceptions-and-context-managers", title: "异常、资源与上下文管理器", description: "设计异常层级、异常链、资源清理、同步与异步上下文管理器。" },
+          { slug: "iterators-generators", title: "迭代器、生成器与流式处理", description: "理解 Iterable、Iterator、yield、itertools、异步迭代和数据管道的背压边界。" },
+          { slug: "standard-library-io-json", title: "标准库、文件、JSON 与 SQLite", description: "使用 pathlib、日志、命令行、日期、JSON、文件 API 和 sqlite3 解决常见工程需求。" },
+          { slug: "typing-and-pattern-matching", title: "类型标注与模式缩窄", description: "使用联合类型、TypedDict、Literal、静态检查和 match 表达数据边界与状态。" },
+        ],
+      },
+      {
+        title: "进阶与工程实践",
+        level: "advanced",
+        items: [
+          { slug: "object-model-and-data-model", title: "对象模型与数据模型协议", description: "从特殊方法、属性访问、描述器、MRO、相等与哈希理解 Python 语法背后的对象协议。" },
+          { slug: "decorators-descriptors-metaclasses", title: "装饰器、描述器与元类", description: "掌握函数装饰、属性拦截、类创建和自动注册的机制与适用边界。" },
+          { slug: "typing-generics-and-protocols", title: "泛型、Protocol 与静态类型", description: "使用类型变量、泛型、结构化子类型、协变逆变和类型检查器设计可复用接口。" },
+          { slug: "asyncio", title: "asyncio 与异步编程", description: "从协程、Task、TaskGroup 到超时、取消、队列、背压和阻塞代码隔离。" },
+          { slug: "concurrency-threads-processes", title: "并发：线程、进程与任务", description: "按 I/O 与 CPU 选择线程、进程或异步模型，处理共享状态、池、序列化和优雅退出。" },
+          { slug: "testing-and-quality", title: "测试、类型检查与代码质量", description: "组织单元、集成和端到端测试，建立格式化、lint、类型、覆盖率与 CI 质量门禁。" },
+          { slug: "packaging-and-publishing", title: "打包、依赖与发布", description: "用 pyproject.toml、wheel、源码包、锁定依赖和 CLI 入口构建可复现发布流程。" },
+          { slug: "performance-and-memory", title: "性能分析与内存管理", description: "使用复杂度分析、benchmark、profile、tracemalloc 和 GC 知识定位 CPU 与内存瓶颈。" },
+          { slug: "web-services-and-api", title: "Web 服务、API 与生产部署", description: "设计请求边界、认证授权、超时重试、连接池、可观测性、优雅退出和 ASGI/WSGI 部署。" },
+          { slug: "sqlite-and-databases", title: "数据库访问、事务与迁移", description: "掌握参数化查询、事务、连接池、ORM 边界、在线迁移、重试和数据库观测。" },
+          { slug: "security-and-production", title: "安全边界与生产加固", description: "覆盖不可信输入、路径与命令、SSRF、密钥、依赖供应链、进程权限和运行时响应。" },
+          { slug: "ffi-extensions", title: "C API、FFI 与原生扩展", description: "理解 ctypes、cffi、缓冲区所有权、GIL、ABI、扩展构建和跨平台发布。" },
+        ],
+      },
+      {
+        title: "源码解析",
+        kind: "source",
+        level: "advanced",
+        items: [
+          { slug: "source-parser-bytecode", title: "Python 解析、编译与字节码", description: "从 token、AST、符号表到 code object 和解释器循环，建立 CPython 执行管线。" },
+          { slug: "source-import", title: "Python 导入系统源码", description: "追踪 finder、loader、module spec、sys.modules、包路径和循环导入的执行过程。" },
+          { slug: "source-memory-gc", title: "引用计数、内存分配与垃圾回收", description: "理解引用计数、循环 GC、内存分配器、弱引用、资源释放和 RSS 排查。" },
+          { slug: "source-asyncio", title: "asyncio 事件循环与任务源码", description: "从 Runner、事件循环、Task、Future、取消和 selector 追踪异步调度状态。" },
+        ],
+      },
+      {
+        title: "面试题",
+        kind: "interview",
+        items: [
+          { slug: "interview-language", title: "Python 语言基础面试题", description: "覆盖对象、可变性、默认参数、生成器、异常链、导入缓存和 GIL。" },
+          { slug: "interview-object-model", title: "Python 对象模型面试题", description: "覆盖 dataclass、MRO、super、描述器、装饰器、哈希与复制语义。" },
+          { slug: "interview-concurrency", title: "Python 并发与 asyncio 面试题", description: "覆盖事件循环、任务生命周期、取消、线程安全、进程池和背压。" },
+          { slug: "interview-engineering", title: "Python 工程化与生产面试题", description: "覆盖虚拟环境、wheel、依赖升级、profile、安全边界和线上排障。" },
+        ],
+      },
+    ],
   },
   // ---------- DevOps / 工具 ----------
   {

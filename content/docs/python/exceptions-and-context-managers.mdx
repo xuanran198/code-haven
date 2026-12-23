@@ -1,0 +1,79 @@
+异常表示当前操作无法按正常路径完成。异常类型应表达可处理的类别，消息提供上下文，异常链保留根因。资源清理由上下文管理器负责，避免在多个 `return` 和异常分支中重复释放。
+
+## 捕获与重新抛出
+
+```python
+try:
+    value = int(raw)
+except ValueError as exc:
+    raise ValueError(f"invalid age: {raw!r}") from exc
+```
+
+只捕获能处理的异常。`except Exception` 会漏掉 `KeyboardInterrupt` 和 `SystemExit`，但仍可能掩盖编程错误。重新抛出时使用 `raise` 保留原 traceback，使用 `raise NewError(...) from exc` 表达转换关系。
+
+## `else` 与 `finally`
+
+```python
+try:
+    result = parse(payload)
+except ParseError:
+    return fallback()
+else:
+    audit(result)
+finally:
+    metrics.increment("parse_attempts")
+```
+
+`else` 只在没有异常时执行，适合把可能失败的语句放出 `try`，减少误捕获。`finally` 总会执行，但不要在其中无条件 `return`，否则会吞掉异常和原返回值。
+
+## 自定义异常
+
+```python
+class BillingError(Exception):
+    """业务层可展示或记录的基类。"""
+
+class PaymentDeclined(BillingError):
+    def __init__(self, order_id: str, reason: str) -> None:
+        super().__init__(f"payment declined for {order_id}: {reason}")
+        self.order_id = order_id
+        self.reason = reason
+```
+
+异常层级应围绕调用方的处理决策设计。不要为每个函数创建独立异常类，也不要依赖错误字符串做分支。
+
+## 上下文管理器
+
+```python
+from contextlib import contextmanager
+
+@contextmanager
+def transaction(connection):
+    try:
+        yield connection
+    except Exception:
+        connection.rollback()
+        raise
+    else:
+        connection.commit()
+```
+
+`with` 会调用 `__enter__` 和 `__exit__`。文件、锁、数据库事务、临时目录和网络连接都适合使用上下文管理器。`__exit__` 返回真值会抑制异常，只有在明确处理完成时才这样做。
+
+## 多资源与异步资源
+
+```python
+with open("input.txt") as source, open("output.txt", "w") as target:
+    target.write(source.read())
+```
+
+`contextlib.ExitStack` 适合动态数量的资源。异步资源使用 `async with`，实现 `__aenter__` 和 `__aexit__`，不要在异步函数中阻塞等待同步资源。
+
+## 错误边界
+
+底层库抛出具体异常，应用边界转换成稳定的领域错误。HTTP 层把领域错误映射为状态码，日志记录异常链和请求标识，响应只返回安全的公开信息。
+
+## 不要用异常替代普通分支
+
+异常适合异常路径和跨层传播。对高频、预期内的分支，如查找缓存键、读取可选配置，使用显式判断或 `.get()`。解析器和迭代器内部使用异常实现控制流时，应保持在局部，不让实现细节泄漏到 API。
+
+[异常](https://docs.python.org/3/tutorial/errors.html) · [contextlib](https://docs.python.org/3/library/contextlib.html)
