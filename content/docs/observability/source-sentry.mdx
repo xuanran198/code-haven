@@ -1,0 +1,124 @@
+**Sentry JavaScript SDK 可以按“采集、上下文、处理、编码、传输”拆开阅读。**入口 API 捕获事件，Integration 安装浏览器钩子，Client 运行处理流水线，Envelope 把不同遥测项目编码成网络载荷。
+
+## 源码阅读地图
+
+源码随 SDK 主版本持续变化，阅读前先固定 tag 或 commit，并用当前应用安装的 `@sentry/browser`、框架 SDK 和构建插件版本对齐。建议先看公开 API，再向下跟踪 `Client`、`Scope`、Integration、Envelope 和 Transport。
+
+| 模块 | 阅读目标 |
+| --- | --- |
+| Browser SDK 入口 | 公开 `init`、`captureException` 和 Span API |
+| Integration | 订阅全局错误、History、XHR、Fetch、Performance 和 Replay 事件 |
+| Scope | 合并用户、标签、上下文和 Breadcrumb |
+| Client | 运行事件前后处理、采样、去重、丢弃与回调 |
+| Envelope | 编码 event、span、attachment、session 等数据项目 |
+| Transport | 选择请求方式、发送、处理限流、网络失败和 flush |
+| 构建插件 | 注入 Debug IDs 并上传与产物匹配的 Source Map |
+
+## 初始化如何变成浏览器钩子
+
+`Sentry.init` 读取配置、创建 Client、设置全局 Hub/Scope 关联并安装 Integration。Integration 按功能注册事件监听器或包装浏览器 API。事件发生后，它将浏览器数据转换为 Sentry 事件或 Span，并交给当前 Client。
+
+```text
+Sentry.init(options)
+  → 创建 client 和 transport
+  → 建立 current scope
+  → setup integrations
+  → hook error / unhandledrejection / fetch / xhr / history
+  → capture event / start span
+```
+
+Integration 是采集边界，不是存储边界。它把事件转换成 SDK 内部表示，但事件是否上传还要经过后续处理和传输流程。
+
+## 错误事件的处理路径
+
+从一次 `captureException(error)` 开始，阅读者可以逐段确认以下步骤。自动错误监听也会走相近的 Client 处理过程。
+
+```text
+捕获原始 Error
+  → 将 Error 转成 event exception 和 stacktrace
+  → 读取当前 Scope 上的 user、tags、contexts、breadcrumbs
+  → 合并 client options 和 scope 数据
+  → 运行 event processors / beforeSend
+  → 过滤、采样或修改事件
+  → 生成 event id 并创建 envelope item
+  → transport 发送到项目 ingest endpoint
+```
+
+Scope 提供事件上下文。Breadcrumb 记录错误发生前的导航、请求和用户动作。Event Processor 和 `beforeSend` 可以调整数据或返回 `null` 丢弃事件。自定义处理逻辑要控制执行成本和异常，避免在处理器里再次捕获同一个错误形成循环。
+
+不同事件类型会有不同的过滤与采样路径。错误事件采样和性能 Trace 采样不是同一件事。分布式 Trace 还需要处理父级采样决策继承。
+
+## Envelope 与 Transport
+
+Envelope 是由头部和多个 item 组成的传输格式。一个事件或 Transaction 可以带有相关附件、会话或其他遥测项目。理解 item 边界有助于排查“错误发出但附件没出现”或“服务端只接收了部分数据”。
+
+Transport 负责序列化后的发送和失败处理。浏览器受页面生命周期、CORS、网络策略和请求大小限制。SDK 可能使用 Fetch、Beacon 或其他受支持的发送方式。不能假定关闭页面前的所有内存数据都可靠送达。
+
+当服务端返回限流信息时，SDK 应避免对被限类型继续高频请求。阅读当前版本实现时检查 rate limit category、队列行为、重试上限和 `flush` 的返回语义。遥测失败不应影响业务请求。
+
+## Tracing 如何连接浏览器和后端
+
+浏览器的自动追踪 Integration 订阅导航和请求事件，为页面加载、路由变化和 API 请求创建 Span。只在允许的 `tracePropagationTargets` 上注入传播头。服务端 SDK 解析父 Trace Context 后，后续 Span 才能组成一条完整链路。
+
+当前 Sentry JavaScript 文档使用 `browserTracingIntegration()` 开启浏览器追踪，并通过 `tracesSampleRate` 或 `tracesSampler` 控制采样。具体配置 API 要以对应 SDK 版本为准。
+
+```ts
+Sentry.init({
+  dsn: "https://examplePublicKey@o0.ingest.sentry.io/0",
+  integrations: [Sentry.browserTracingIntegration()],
+  tracesSampleRate: 0.1,
+  tracePropagationTargets: [/^https:\/\/api\.example\.com\//],
+})
+```
+
+代码中的 DSN 只是公开项目标识，不是用户凭证。生产配置还要考虑错误采样、重放采样和字段脱敏。
+
+## Replay 的源码关注点
+
+Session Replay 需要把 DOM 变化、交互和时间序列数据转成片段并分批发送。阅读 Replay Integration 时重点检查初始化时机、录制启动策略、屏蔽区域、缓冲队列、片段关联、采样和销毁流程。
+
+错误优先回放需要把普通会话采样和错误触发采样分开理解。前者控制平时成本，后者提高事故现场保留率。DOM 快照仍可能暴露敏感信息，采集遮罩和字段拦截要在 SDK 配置以及产品隐私流程里核对。
+
+## Source Map 与 Debug ID
+
+生产错误通常在压缩后的 bundle 里产生。构建插件为 JS 文件和 Source Map 注入可关联的 Debug ID，上传阶段将同一构建产物的 map 与文件元信息传给 Sentry。收到事件后，平台用匹配标识还原堆栈。
+
+```text
+同一生产构建
+  ├─ 输出 minified JS + Debug ID
+  └─ 输出并上传 matching Source Map + Debug ID
+
+浏览器错误 stack frame + Debug ID
+  → 查找对应 artifact
+  → 反解原始文件、行和列
+```
+
+如果线上 bundle 与上传的 map 来自不同提交、构建目标或插件配置，堆栈可能无法还原，也可能错误映射到看似合理的位置。发布流程要确保上传完成后再开放流量。
+
+## Relay 和服务端处理
+
+Sentry Relay 位于 SDK 与上游服务之间时，可以承担转发与部分事件处理职责。具体是否启用完整处理模式、是否经过代理 Relay 或内部 Relay，取决于部署和配置。不要把所有 Sentry 部署都简化成同一条固定服务拓扑。
+
+阅读 Relay 源码时从 Envelope HTTP 接收入口开始，跟踪认证与项目配置、请求限制、数据校验、归一化、过滤和上游提交。错误组装、配额和存储通常还涉及 Sentry 服务端其他组件。浏览器 SDK 只负责收集和传输，不是错误聚合的最终实现者。
+
+## 推荐阅读顺序
+
+1. 公开入口和 `init`，理解配置如何创建 Client。
+2. Error、Breadcrumbs 和 Browser Tracing Integration，理解采集钩子。
+3. Client 的 capture/process 管线，理解 Scope、过滤器和处理器顺序。
+4. Envelope 结构与 transport，理解事件项目如何批量编码和发送。
+5. Source Map 插件与 Debug ID，理解构建产物如何关联线上堆栈。
+6. Relay 的 envelope 接收路径，理解接收端如何限流和规范化。
+
+## 源码调试练习
+
+- 让一个测试异常进入 `captureException`，在 Client 处理前后对比 event。
+- 加入一条 breadcrumb，确认错误事件中包含操作顺序。
+- 让 `beforeSend` 返回 `null`，确认事件在何处被丢弃。
+- 对一个受控 API 打开追踪，检查浏览器请求是否携带 Trace Context。
+- 构建生产 bundle 后抛出异常，验证 Debug ID 和原始行号匹配。
+- 模拟接收端限流和网络离线，观察 transport 的丢弃与队列行为。
+
+## 官方源码和文档
+
+[Sentry JavaScript SDK](https://github.com/getsentry/sentry-javascript) · [Core Client](https://github.com/getsentry/sentry-javascript/blob/develop/packages/core/src/client.ts) · [Envelope 编码](https://github.com/getsentry/sentry-javascript/blob/develop/packages/core/src/envelope.ts) · [Browser Breadcrumbs Integration](https://github.com/getsentry/sentry-javascript/blob/develop/packages/browser/src/integrations/breadcrumbs.ts) · [Relay](https://github.com/getsentry/relay) · [Source Maps](https://docs.sentry.io/platforms/javascript/sourcemaps/)

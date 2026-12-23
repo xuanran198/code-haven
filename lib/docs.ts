@@ -1710,6 +1710,70 @@ export const techs: Tech[] = [
     ],
   },
   {
+    slug: "observability",
+    title: "前端可观测性与监控",
+    description: "从监控原理、浏览器 RUM、分布式追踪到 Sentry 与 SkyWalking 源码，建立完整的线上诊断能力。",
+    category: "frontend",
+    badge: "APM",
+    color: "bg-sky-700 text-white",
+    sections: [
+      {
+        title: "监控基础与浏览器 RUM",
+        level: "basic",
+        items: [
+          {
+            slug: "monitoring-principles",
+            title: "可观测性与监控原理",
+            description: "指标、日志、链路、事件、SLI/SLO、采样、基数、告警和遥测数据管线。",
+          },
+          {
+            slug: "frontend-rum",
+            title: "浏览器 RUM 与前端性能监控",
+            description: "Web Vitals、JavaScript 错误、资源失败、SPA 路由、用户会话和端到端关联。",
+          },
+        ],
+      },
+      {
+        title: "生产实践",
+        level: "advanced",
+        items: [
+          {
+            slug: "production-monitoring",
+            title: "生产监控、追踪采样与告警治理",
+            description: "跨端 Trace Context、发布关联、动态采样、成本基数控制、隐私、告警和故障排查。",
+          },
+        ],
+      },
+      {
+        title: "源码解析",
+        kind: "source",
+        items: [
+          {
+            slug: "source-sentry",
+            title: "Sentry JavaScript SDK 与事件处理源码",
+            description: "从 Integration、Scope、事件处理、Envelope、Transport 到 Relay 和 Source Map 关联。",
+          },
+          {
+            slug: "source-skywalking",
+            title: "SkyWalking Browser Agent 与 OAP 源码",
+            description: "跟踪 Client JS、浏览器协议、sw8 传播、OAP Receiver、分析、存储和查询。",
+          },
+        ],
+      },
+      {
+        title: "面试题",
+        kind: "interview",
+        items: [
+          {
+            slug: "interview-monitoring",
+            title: "前端监控与可观测性面试题",
+            description: "覆盖 RUM、Web Vitals、错误采集、分布式追踪、Sentry、SkyWalking、采样和告警。",
+          },
+        ],
+      },
+    ],
+  },
+  {
     slug: "engineering",
     title: "前端工程化",
     description: "从模块解析、构建流水线到 Monorepo、源码和发布运维，完整理解现代前端项目如何开发、构建、测试和交付。",

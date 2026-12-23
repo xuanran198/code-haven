@@ -1,0 +1,142 @@
+**SkyWalking 的监控链路由 Probe、Platform Backend、Storage 和 UI 组成。**浏览器 Agent、语言 Agent、Service Mesh、OpenTelemetry Collector 和 eBPF 探针都可以产生遥测数据，OAP 负责接收、分析和查询组织。
+
+## 源码版本先对齐
+
+SkyWalking 主仓库、OAP、Java Agent、Client JS 和 UI 的版本演进并不完全同步。开始阅读前固定 OAP 版本与 Agent tag。Client JS 官方仓库说明 1.0 及以上客户端要求 SkyWalking 10.2 及以上版本，完整能力也需要 10.2 及以上版本。
+
+源码入口按职责分为以下几层。
+
+| 层 | 代码入口 | 重点 |
+| --- | --- | --- |
+| Browser Client JS | `apache/skywalking-client-js` | 注册、错误采集、性能、HTTP 拦截和数据发送 |
+| OAP Receiver | OAP browser receiver | 接收浏览器协议、验证并转换遥测数据 |
+| Trace Analysis | OAP trace / analyzer 模块 | 解析 Segment 或 Span，计算关系和指标 |
+| Storage | OAP storage module 与存储实现 | 写入 trace、指标、实体和查询索引 |
+| Query 与 UI | Query API 和 UI 项目 | 按服务、实例、Endpoint 展示和钻取 |
+
+## SkyWalking Client JS 的启动链路
+
+Browser SDK 用 `register` 注册应用信息、采集开关、采样率、Collector 地址和版本。采集到的数据包含浏览器错误、页面性能、资源/API 请求等。SPA 的 hash 路由可以开启 `enableSPA`，history 路由则需要在路由完成时调用 `setPerformance` 更新页面名和错误上下文。
+
+```text
+ClientMonitor.register(config)
+  → monitor.ts 合并配置并 validateOptions
+  → catchErrors 注册 JS、Promise、Ajax、Resource 和可选 Vue 错误处理器
+  → 未开启 enableSPA 时调用 performance/index.ts 采集页面性能
+  → traceSegment 注册 fetch / XHR 拦截器
+  → 生成浏览器遥测 payload、Segment 和 Span
+  → Report 发送到 OAP Receiver
+```
+
+仓库里的 `src/index.ts` 导出 `ClientMonitor`，主要流程位于 `src/monitor.ts`。`register` 先做配置校验，再调用错误、性能和追踪模块。错误模块入口 `src/errors/index.ts` 汇总 JS、Promise、Ajax、Resource、Vue 和 Frame 错误模块。全局错误、Promise、Ajax、Resource 和可选 Vue handler 由 `catchErrors` 安装。React Error Boundary 等框架内错误要显式调用 `reportFrameErrors`，否则全局监听可能拿不到组件错误上下文。
+
+本页链接的 `master` 源码里，`register` 在 `enableSPA=true` 时会跳过 `performance()`，而 hashchange listener 只在 `performance()` 内注册。不要仅凭选项名认定监听器已安装，要用应用锁定的 Client JS tag 验证这条调用链。history 路由调用 `setPerformance` 后，SDK 会更新 `pagePath` 等上下文，并把配置传给 XHR 和 Fetch 拦截器。用同一客户端版本的 demo 验证路由路径，可以检查错误、API 和 Trace 是否都落到新页面名下。
+
+## 页面 Trace 如何穿过服务端
+
+Client JS 可以作为完整分布式 Trace 的入口。对配置允许的 API 请求，客户端建立 Span，并使用 SkyWalking Cross Process Propagation Header 协议传播 `sw8`。服务端 Java Agent 或其他兼容 Agent 解析 Header，恢复 Trace 上下文，再创建服务器端子 Span。
+
+```text
+浏览器页面 Span
+  └─ fetch / XHR Span + sw8
+      → 网关或服务端入口提取 Trace Context
+      → 服务 Agent 创建 Entry Span
+          ├─ 数据库 Exit Span
+          └─ 下游 RPC Span
+      → OAP 分析 Trace 和服务关系
+```
+
+`sw8` 是关联信息，不是身份认证或授权凭证。浏览器中的 Header 可以被用户修改。接收端要把 OAP 放在受控入口后，通过 TLS、代理鉴权、跨域限制、限流和载荷校验保护上报面。
+
+## Browser Receiver 到 OAP
+
+Client JS 通过 Browser Protocol 上报浏览器性能和错误数据，通过 Trace Data Protocol v3 上报 Span 数据。OAP 按不同 Receiver 接受不同协议，再把数据转换为内部处理模型。
+
+```text
+HTTP request
+  → receiver-browser / receiver-trace
+  → protocol decode 与字段校验
+  → 构造 BrowserError / BrowserPerf / Segment 等内部模型
+  → Trace / Meter / Entity 分析
+  → Storage 写入
+  → Query API 查询
+```
+
+不要把 Browser Protocol、原生 Trace Segment、Zipkin Trace 和 OTLP Span 当成一种负载。它们的接收器、分析规则、采样和存储路径可能不同。排查数据缺失时先确认数据通过哪个协议进入哪个 Receiver。
+
+## OAP 的四个逻辑部件
+
+官方架构把系统逻辑划分为 Probes、Platform Backend、Storage 和 UI。Probe 负责采集并发送多种格式，OAP Backend 做接收、聚合和分析，Storage 通过可插拔实现持久化，UI 根据 Query API 展示结果。
+
+| 组件 | 核心职责 | 排查问题 |
+| --- | --- | --- |
+| Probe | 采集、上下文传播、编码、采样和发送 | SDK 没初始化、插件不匹配或采样过低 |
+| Receiver | 协议入口、解析、验证和路由 | 地址不通、Receiver 未启用、字段不兼容 |
+| Analyzer | 从 Trace/Meter 计算指标、关系和实体 | 数据已收但拓扑或指标不生成 |
+| Storage | 存储查询模型、索引和生命周期 | 写入失败、TTL、容量和查询延迟 |
+| Query/UI | 查询并组织成面向服务的视图 | 查询过滤、服务层定义和版本兼容 |
+
+## Service、Instance 和 Endpoint
+
+SkyWalking 用 Service 表达提供相同行为的一组工作负载，用 Service Instance 表达具体运行实例，用 Endpoint 表达服务中的入口路径或操作。Service name 和 Endpoint 设计会影响拓扑聚合与指标基数。
+
+Service 名称应稳定且能代表一个逻辑服务。不要把 Pod UID、请求 ID 或用户 ID 放到服务名。Endpoint 需要去除动态 ID，避免 `/orders/1`、`/orders/2` 分裂成大量独立指标。
+
+## 采样、分析和存储边界
+
+采样可能在 Probe、Receiver、Analyzer 或 Storage 相关路径上发生。不同协议的采样机制不完全相同。SkyWalking 的架构文档列出 native trace、OTLP 和 Zipkin 各自不同的接收与分析路径，不能只看 SDK 采样率来解释所有缺失数据。
+
+Trace 数据通常适合逐条调查，Metrics 适合看时间趋势和拓扑关系。通过 Trace 生成指标时，服务层、Endpoint 命名和分析规则都会影响最终结果。确认数据是否存储、是否被分析、查询是否过滤，是三类不同排查方向。
+
+## SkyWalking Java Agent 的插桩思路
+
+Java Agent 通过 JVM `-javaagent` 在进程启动阶段获得 Instrumentation 能力。Agent 根据已知框架与库的匹配规则，在目标类加载时织入拦截逻辑，捕获入口、出口、异常和异步传播点，再建立 Span 和跨进程上下文。
+
+```text
+premain 启动
+  → 加载配置和插件目录
+  → ClassEnhancePluginDefine 声明 ClassMatch 与拦截点
+  → Interceptor 实现 before / after / exception 行为
+  → 增强目标方法并创建 EntrySpan 或 ExitSpan
+  → ContextCarrier 在 HTTP Header 等载体中传播上下文
+  → ContextManager 完成 Span 与 Trace Segment 生命周期
+  → Reporter 上报到 OAP
+```
+
+插件开发指南展示了 v1 的 `ClassInstanceMethodsEnhancePluginDefine` 和 v2 的 `ClassInstanceMethodsEnhancePluginDefineV2`，分别定义类匹配、构造器/方法拦截点和 Interceptor。`InstanceMethodsAroundInterceptor` 的 before、after、exception 回调围住目标调用。跨进程通过 `ContextCarrier` 和 `ContextManager.createExitSpan` / `createEntrySpan` 关联客户端与服务端。跨线程使用 `ContextManager.capture` 和 `continued`。
+
+自动插桩并非不修改程序，而是在运行时修改字节码。只覆盖已支持的框架和方法。跨线程、线程池、协程、类加载器隔离和第三方框架版本升级都会影响上下文传递。手动 Span、自动 Agent 与 OTel SDK 共存时，要检测重复插桩。
+
+## 按源码文件逐层追踪
+
+| 文件 | 建议跟踪内容 |
+| --- | --- |
+| `src/index.ts` | 公开入口和 `ClientMonitor` 导出 |
+| `src/monitor.ts` | `register`、配置校验、错误采集、性能和 Trace 初始化 |
+| `src/errors/index.ts` | JS、Promise、Ajax、Resource 和框架异常的分发入口 |
+| `src/performance/index.ts` | 首屏 Performance Entry 与 Web Vitals 采集 |
+| `src/trace/segment.ts` | 建立 Segment 数组、挂载拦截器和定时 flush |
+| `src/trace/interceptors/fetch.ts` | 包装 Fetch、注入 `sw8`、记录响应和 Span |
+| `src/trace/interceptors/xhr.ts` | 包装 XHR 生命周期、Header 和请求结果 |
+| `src/services/report.ts` | Browser Protocol / Trace Protocol 负载发送 |
+
+`trace/segment.ts` 在 `beforeunload` 时尝试用 `sendBeacon` 上报，平时按 `traceTimeInterval` 通过 XHR 发送并清空当前 Segment 缓冲。`sendBeacon` 仍是尽力传输，浏览器结束进程或网络失败时不能保证送达。沿着 `Report` 的类型参数继续阅读，可以分辨 Segment 与浏览器性能、错误负载进入的协议路径。
+
+## 源码练习
+
+- 追踪 `register` 从入口配置到一个浏览器错误监听器。
+- 查看 fetch/XHR 包装如何建立 Span、处理异常并恢复原 API。
+- 追踪 `sw8` 生成、编码、注入 Header 和服务端提取路径。
+- 从 Browser Receiver 查到协议解码和内部模型创建处。
+- 观察一个 Segment 如何进入 Analyzer 并产生服务指标。
+- 检查 Java Agent 插件匹配、Interceptor、Context 和 Reporter 的调用边界。
+
+## 部署与安全检查
+
+浏览器上报流量来自不可信环境。Client JS 的公开配置无法保密，不能在浏览器中放服务端密钥。使用反向代理或网关限制目标 OAP，开启 TLS 和基于项目的上报鉴权，做请求大小、频率和字段校验。
+
+同时设置 CORS 白名单、Referer/Origin 辅助校验、service name 允许列表和数据保留策略。Origin 校验可降低误用范围，但不能代替身份验证。采集的 URL、错误栈、用户属性和请求内容都需要脱敏。
+
+## 官方源码和文档
+
+[SkyWalking 总体架构](https://skywalking.apache.org/docs/main/latest/en/concepts-and-designs/overview/) · [Browser Monitoring](https://skywalking.apache.org/docs/main/latest/en/setup/service-agent/browser-agent/) · [Client JS 仓库](https://github.com/apache/skywalking-client-js) · [ClientMonitor 源码](https://github.com/apache/skywalking-client-js/blob/master/src/monitor.ts) · [Trace Segment 源码](https://github.com/apache/skywalking-client-js/blob/master/src/trace/segment.ts) · [Fetch 拦截源码](https://github.com/apache/skywalking-client-js/blob/master/src/trace/interceptors/fetch.ts) · [XHR 拦截源码](https://github.com/apache/skywalking-client-js/blob/master/src/trace/interceptors/xhr.ts) · [错误模块入口](https://github.com/apache/skywalking-client-js/blob/master/src/errors/index.ts) · [Report 发送器源码](https://github.com/apache/skywalking-client-js/blob/master/src/services/report.ts) · [Java Agent 插件开发指南](https://github.com/apache/skywalking-java/blob/main/docs/en/setup/service-agent/java-agent/Java-Plugin-Development-Guide.md)

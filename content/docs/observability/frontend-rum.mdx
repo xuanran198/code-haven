@@ -1,0 +1,103 @@
+**RUM（Real User Monitoring）从真实浏览器收集用户体验和故障数据。**它补充实验室性能测试，帮助团队发现特定设备、网络、地区、路由或发布版本上的真实问题。
+
+## 浏览器侧的信号
+
+| 数据类型 | 浏览器采集入口 | 适合回答的问题 |
+| --- | --- | --- |
+| Web Vitals | `PerformanceObserver` 或 Web Vitals 库 | 页面加载和交互是否满足体验目标 |
+| JavaScript 错误 | `error`、`unhandledrejection`、框架错误边界 | 哪段代码在什么版本失效 |
+| 资源错误 | 资源元素错误事件、Resource Timing | 哪个脚本、样式、图片或字体加载失败 |
+| HTTP 请求 | `fetch`、XHR、框架请求层 | API 延迟、状态码、重试和跨端 Trace |
+| 页面与交互 | Navigation Timing、路由钩子、自定义事件 | 用户从哪里进入，在哪个操作流失 |
+| Session Replay | DOM 变化、用户交互和页面快照 | 发生错误前用户看到和操作了什么 |
+
+一个监控 SDK 通常会组合这些来源。自动钩子能快速建立覆盖面，但业务路由、关键流程和业务失败原因仍需要显式埋点。
+
+## Web Vitals 与时间线
+
+Core Web Vitals 描述真实体验的关键方面。LCP 关注主要内容呈现，INP 关注交互响应，CLS 关注布局稳定性。采集时应保存各指标的归因和页面上下文，以便定位阻塞资源、长任务、图片尺寸变化或慢交互。
+
+`PerformanceObserver` 支持订阅浏览器性能条目。页面导航、资源、绘制和长任务等条目适合用来建立更细的诊断信号。可用 entry 类型随浏览器支持情况而变化，代码应检查能力并在不支持时降级。
+
+```ts
+const observer = new PerformanceObserver((list) => {
+  for (const entry of list.getEntries()) {
+    reportPerformanceEntry({
+      name: entry.name,
+      entryType: entry.entryType,
+      startTime: entry.startTime,
+      duration: entry.duration,
+    })
+  }
+})
+
+observer.observe({ type: "longtask", buffered: true })
+```
+
+生产代码需要避免重复注册 Observer，控制发送频率，并处理页面隐藏和销毁时机。上例只说明采集入口，不代表可以直接上传原始条目。先规范字段，再确认是否包含查询参数或可识别信息。
+
+## 错误采集的边界
+
+浏览器全局 `error` 可以捕获同步脚本错误和部分资源加载错误。`unhandledrejection` 捕获没有处理的 Promise 拒绝。框架提供的错误边界或全局错误钩子能够补充组件栈与应用上下文。
+
+```text
+同步异常 → window error listener
+Promise 拒绝 → unhandledrejection
+React render 错误 → Error Boundary / onCaughtError 等框架入口
+Vue 组件异常 → app.config.errorHandler
+API 失败 → 请求层手动记录 status、operation、trace id
+```
+
+错误边界不是全局错误处理器。它通常只能处理渲染树中的部分错误，不能自动替代事件处理器、异步回调和网络请求错误采集。应按应用框架版本查看对应 API，不要把同一个异常同时从框架钩子和全局事件重复上报。
+
+资源失败也需要区分错误类型。脚本未加载、API 返回 500、请求超时、离线和主动取消，处理动作并不相同。统一都上报成“网络错误”会丢失排障价值。
+
+## SPA 路由和页面名
+
+SPA 的 `history.pushState` 不会触发完整 document navigation。只监听 `load` 和 `popstate` 会漏掉很多客户端跳转。需要通过路由器钩子或统一导航封装在路由切换时记录页面访问和 route change span。
+
+```text
+route begin
+  → 记录 from route、to route 和 navigation reason
+  → 建立页面 transition span
+  → 关联关键 API 请求和页面资源
+  → 页面稳定或任务结束时关闭 span
+```
+
+页面名应使用路由模板，例如 `/orders/:orderId`，避免把订单 ID、邮件地址或搜索词直接变成高基数维度。发生客户端跳转时更新当前 Scope 或页面上下文，确保后续错误归属到正确页面。
+
+## 将前端请求接入分布式 Trace
+
+浏览器 SDK 为出站请求创建子 Span，并在允许的目标请求上添加追踪传播 Header。服务端从 Header 提取上下文后继续创建子 Span。请求结束后，错误、延迟和后端调用可以出现在同一条 Trace 中。
+
+跨域请求要同时处理 CORS 和安全边界。后端需要允许被选中的传播 Header，并在响应中暴露必要的 Trace 标识。只对明确的 API 域名传播上下文，不要对所有第三方请求自动注入 Header。
+
+在浏览器打开 Trace 传播可能暴露内部关联信息，也会受到代理删除 Header、跨域预检和采样策略影响。先通过单个 API 端点验证浏览器 Span 与服务端 Trace 的父子关系。
+
+## 版本、Source Map 和发布关联
+
+事件中的 release、环境和构建标识必须与部署产物对应。Source Map 上传要在生产构建阶段完成，并保证构建产物与 map 来自同一构建。现代 Sentry JavaScript SDK 默认使用 Debug IDs 关联构建文件和 Source Map，其他工具链仍要检查插件与上传流程是否适配。
+
+发布标识可以连接错误趋势、版本回归、部署事件和回滚。版本命名要稳定且可复现，不能让每台构建机或每次上传产生不同字符串。部署后使用一条测试异常确认堆栈能还原到源码。
+
+Source Map 可能包含源代码内容、路径和内部模块名。上传到受控监控平台通常比公开发布更适合私有应用。前端 Source Map 不要意外暴露访问令牌、内网地址或构建环境变量。
+
+## Session Replay 的采集取舍
+
+Replay 适合还原错误前后的操作现场，但可能包含 DOM 文本、表单和用户行为。项目应配置屏蔽选择器、阻止采集区域、文本脱敏、采样比例和访问权限。采集前确认应用隐私要求、用户告知和适用的同意流程。
+
+Replay 和 Trace、错误事件要共享可关联的会话或 Trace 标识。采样要考虑错误会话优先级、普通会话成本、上传失败和页面后台状态。不要把录像式回放理解为可以无差别记录所有页面内容。
+
+## 前端监控的最小闭环
+
+1. 在应用最早的初始化入口启动 SDK，并避免重复初始化。
+2. 设置 service、release、environment 和模板化 route。
+3. 打通 JavaScript 错误、关键 API、Web Vitals 和页面访问。
+4. 对跨域 API 配置安全的 CORS 与 Trace Context 传播。
+5. 设置采样、脱敏、丢弃规则和负载限制。
+6. 通过部署事件和 Source Map 关联源码版本。
+7. 建立错误率和用户体验 SLO，给高影响告警配置处理手册。
+
+## 延伸阅读
+
+[Sentry Browser JavaScript](https://docs.sentry.io/platforms/javascript/) · [Sentry Source Maps](https://docs.sentry.io/platforms/javascript/sourcemaps/) · [Apache SkyWalking Browser Monitoring](https://skywalking.apache.org/docs/main/latest/en/setup/service-agent/browser-agent/)

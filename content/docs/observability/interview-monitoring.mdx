@@ -1,0 +1,73 @@
+面试回答监控问题时，按**采集对象、数据流、关联方式、采样成本和隐私边界**说明完整链路。只罗列 `window.onerror`、Web Vitals 或某个 SDK API，很难解释生产故障为什么会漏报。
+
+<Question id="q-observability-monitoring-vs-observability" related="observability/monitoring-principles" title="监控和可观测性有什么区别？">
+监控围绕已知问题定义指标、仪表盘和告警。可观测性通过指标、日志、Trace、事件和剖析数据，帮助从系统输出推断未知问题。前端可以用体验 SLI 发现问题，再用 release、错误事件和分布式 Trace 定位根因。
+</Question>
+
+<Question id="q-observability-three-signals" related="observability/monitoring-principles" title="Metrics、Logs 和 Traces 各自解决什么问题？">
+Metrics 看趋势、数量和聚合，例如错误率与延迟分位数。Logs 记录具体时刻发生的结构化事件。Traces 记录一次操作在多个组件中的父子调用关系。生产排障通过 service、release 和 trace-id 在三类数据间跳转。
+</Question>
+
+<Question id="q-observability-sli-slo" related="observability/monitoring-principles" title="如何给前端定义 SLI 和 SLO？">
+先从用户旅程定义可测量的分子、分母、窗口和排除规则。可以把关键页面体验、交互成功率、关键 API 成功率作为 SLI，再根据业务目标设 SLO。不要把开发机器的一次 Lighthouse 分数直接当作所有真实用户的 SLI。
+</Question>
+
+<Question id="q-observability-rum-vitals" related="observability/frontend-rum" title="RUM 和实验室性能测试有什么区别？">
+RUM 从真实浏览器收集用户设备、网络和应用版本的分布，可以发现特定群体的性能退化。实验室测试在相对可控环境复现和回归性能。生产治理通常用 RUM 观察影响，用实验室测试验证具体优化。
+</Question>
+
+<Question id="q-observability-spa-route" related="observability/frontend-rum" title="SPA 为什么容易漏统计页面访问和性能？">
+客户端通过 History API 切换路由时没有新的 document load，单纯监听 `load` 或 `popstate` 覆盖不全。应使用路由器钩子或统一导航封装，在路由完成时记录 page view 和 transition span，并更新当前 route context。
+</Question>
+
+<Question id="q-observability-error-sources" related="observability/frontend-rum" title="window.onerror、unhandledrejection 和 Error Boundary 的覆盖范围有什么不同？">
+`error` 处理部分同步脚本和资源错误，`unhandledrejection` 处理未捕获 Promise 拒绝。Error Boundary 处理其组件树范围内的部分渲染异常，通常不覆盖事件处理器和异步回调。框架错误钩子能补充组件上下文，但要防止与全局监听重复上报。
+</Question>
+
+<Question id="q-observability-trace-context" related="observability/production-monitoring" title="Trace Context 如何把浏览器请求和后端 Span 连起来？">
+浏览器为请求创建子 Span，并在允许的目标请求添加传播头。服务端解析父上下文，再创建服务端 Span 和下游 Span。要核对 CORS、网关是否透传 Header、采样决定是否继承和 Trace ID 是否匹配。关联头本身不提供身份认证。
+</Question>
+
+<Question id="q-observability-head-tail-sampling" related="observability/monitoring-principles" title="头部采样和尾部采样有什么区别？">
+头部采样在 Trace 早期做决定，成本低且容易沿父子链传播。尾部采样在收集 Trace 后依据错误或耗时决定保留，能优先保留异常现场，但需要暂存数据和额外计算。不同平台支持和实施方式不同。
+</Question>
+
+<Question id="q-observability-cardinality" related="observability/monitoring-principles" title="什么是高基数，怎样避免？">
+高基数意味着某指标维度存在过多不同值，例如每个用户 ID、订单 ID 或完整 URL 都不相同。用路由模板、有限枚举和稳定版本作为 Metrics 维度，把细粒度诊断信息留给受控 Trace 或事件，并对自定义标签设置允许列表。
+</Question>
+
+<Question id="q-observability-sourcemap" related="observability/frontend-rum" title="Source Map 为什么必须与线上构建版本匹配？">
+压缩 bundle 的文件、行列位置需要映射到对应构建产生的原始代码。提交、构建目标、内容或 map 不一致时会解析失败或指向错误行。构建流程应为同一产物生成并上传 map，部署后通过测试异常验证反解结果。
+</Question>
+
+<Question id="q-observability-sentry-pipeline" related="observability/source-sentry" title="Sentry JavaScript SDK 的一次错误上报经过哪些步骤？">
+Integration 捕获异常，Scope 附加用户、标签、上下文和 Breadcrumb。Client 运行事件处理器、过滤、采样和 `beforeSend`，再将事件编码为 Envelope item 并由 Transport 发送。Relay 或接收端还会做校验、限流、归一化等处理，后端负责后续聚合和存储。
+</Question>
+
+<Question id="q-observability-sentry-before-send" related="observability/source-sentry" title="beforeSend 适合做什么，什么情况下会造成问题？">
+它适合做字段脱敏、补充轻量上下文或按规则丢弃事件。同步遍历大型状态会增加错误处理耗时，处理器抛错或再次捕获同一异常会造成丢失或递归。敏感数据还应在接收端校验，不能只依赖浏览器端过滤。
+</Question>
+
+<Question id="q-observability-skywalking-architecture" related="observability/source-skywalking" title="SkyWalking 的核心架构包含哪些部分？">
+逻辑上包括 Probe、Platform Backend、Storage 和 UI。Probe 采集并上报，OAP Receiver 接收数据，分析模块生成 Trace、实体关系和指标，Storage 持久化，Query API 和 UI 提供查询。排查缺数据要区分没有采集、没有接收、没有分析、没有存储和查询过滤。
+</Question>
+
+<Question id="q-observability-skywalking-java-agent" related="observability/source-skywalking" title="SkyWalking Java Agent 如何实现自动插桩？">
+Java Agent 通过 JVM `-javaagent` 在启动阶段获取 Instrumentation，再根据插件的类和方法匹配规则修改目标字节码，注入拦截逻辑。Interceptor 捕获请求入口、出口、异常和上下文传播。自动插桩受支持框架版本、类加载器和跨线程上下文传播影响。
+</Question>
+
+<Question id="q-observability-skywalking-sw8" related="observability/source-skywalking" title="SkyWalking 浏览器 Agent 如何继续后端 Trace？">
+Client JS 为请求创建 Span，并按配置在请求 Header 中传播 SkyWalking 的 `sw8` 上下文。后端兼容 Agent 提取上下文并创建子 Span。浏览器 Header 来自不可信环境，不能作为鉴权，需要通过网关、TLS、限流、CORS 和载荷验证保护上报接口。
+</Question>
+
+<Question id="q-observability-replay-privacy" related="observability/frontend-rum" title="Session Replay 上线前要考虑哪些问题？">
+评估 DOM 文本、表单值和用户行为的敏感性，设置屏蔽区域、字段脱敏、采样比例、保留期、访问权限和用户告知。Replay 要与错误或 Trace 建立关联。错误会话高采样能提升排查能力，也会提高数据量和隐私风险。
+</Question>
+
+<Question id="q-observability-sdk-failure" related="observability/production-monitoring" title="监控平台不可用时，浏览器 SDK 应怎样处理？">
+业务主流程通常不能被遥测阻塞。SDK 应限制队列大小、重试次数、退避间隔和页面关闭前等待时间，并统计自身丢弃与发送失败。不要无限重试或再次上报自身错误造成递归，也不要把短期缓冲当作长期离线仓库。
+</Question>
+
+<Question id="q-observability-alerting" related="observability/production-monitoring" title="如何让前端监控告警既及时又不嘈杂？">
+从用户影响和 SLO 消耗定义告警，设置最小样本量、观察窗口、恢复条件和分组维度。区分关键路由和普通路由，结合 release 与部署事件定位变更。每条告警都要有责任人、诊断链接和处理手册。
+</Question>
