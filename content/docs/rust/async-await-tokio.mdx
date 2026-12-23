@@ -1,0 +1,20 @@
+Rust 的 async 函数返回 Future。Future 本身不执行，必须被 executor poll。每次 poll 返回 Pending 时，Future 通过 Waker 告诉执行器何时再次唤醒。
+
+## async 与 await
+
+```rust
+async fn fetch_name(client: &Client, id: u64) -> Result<String, Error> {
+    let response = client.get(format!("/users/{id}")).send().await?;
+    response.text().await
+}
+```
+
+`await` 只在 async 上下文使用，并允许任务让出线程。不要在异步 runtime 的 worker 线程执行长时间阻塞计算或同步文件 I/O，CPU 工作应交给专门线程池。
+
+## Tokio 任务和取消
+
+`tokio::spawn` 要求 future 满足 `'static` 和 Send 约束，因为任务可能跨线程运行。`JoinHandle` 负责等待、取消和观察 panic。`select!` 可同时等待超时、取消、I/O 和消息。任务取消通常通过 drop future 或显式 token 传播，资源 guard 必须在 drop 时清理。
+
+## 并发组合
+
+`join!` 并发等待固定数量 future，`JoinSet` 管理动态任务，`Semaphore` 限制并发，`mpsc` channel 施加背压。每个网络调用设置超时，队列满时有拒绝或降级策略。异步并不等于无限并发，执行器线程和下游容量仍是硬约束。

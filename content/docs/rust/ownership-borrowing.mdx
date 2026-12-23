@@ -1,0 +1,35 @@
+Rust 用所有权规则在编译期管理资源。每个值有一个所有者，所有者离开作用域时调用 Drop。把值赋给另一个变量通常会 move，旧变量不能再使用。
+
+## Move 与 Copy
+
+```rust
+let name = String::from("rust");
+let moved = name;
+// println!("{name}"); // 编译错误
+
+let a = 10;
+let b = a; // i32 实现 Copy，a 仍可用
+```
+
+堆上的 String、Vec 和文件句柄通常不能 Copy，因为隐式复制会造成双重释放或昂贵拷贝。需要复制时显式调用 `clone`，并把成本写进设计和基准。
+
+## 借用规则
+
+同一时间可以有多个不可变引用，或一个可变引用，但不能同时存在。引用不能超过被引用值的生命周期。这个规则防止悬垂指针和数据竞争。
+
+```rust
+fn append_mark(text: &mut String) {
+    text.push('!');
+}
+
+let mut message = String::from("hi");
+let view = &message[..];
+println!("{view}");
+append_mark(&mut message);
+```
+
+不可变借用结束后才能创建可变借用。非词法生命周期会让借用在最后一次使用后结束，但不能违反真实的数据依赖。
+
+## 生命周期
+
+大多数生命周期由编译器推断。函数返回引用且存在多个输入引用时，才需要显式标注它们的关系。生命周期是编译期关系，不会生成运行时对象，也不能把局部值“延长”到作用域之外。

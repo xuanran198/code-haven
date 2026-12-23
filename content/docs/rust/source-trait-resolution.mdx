@@ -1,0 +1,13 @@
+trait resolution 负责回答“某个类型是否实现某个 trait，以及选择哪一个实现”。它参与方法查找、泛型约束、关联类型投影和自动 trait 推导。
+
+## 约束求解
+
+编译器收集 obligations，利用环境中的 where 子句、impl、supertrait 和类型统一逐步求解。无法证明的约束会生成错误或要求调用方增加 bound。重叠 impl 受 coherence 和 orphan rule 限制，避免不同 crate 无法决定唯一实现。
+
+## 自动 trait 与对象
+
+Send、Sync、Unpin 等自动 trait 根据字段递归推导，`PhantomData` 可以向编译器表达所有权和线程关系。trait object 需要 vtable 和对象安全规则，关联类型和泛型方法会影响是否可构造成 `dyn Trait`。
+
+## 单态化
+
+泛型函数通常在使用点单态化，为每种具体类型生成代码。它减少动态分发，但可能增大二进制。`impl Trait` 隐藏具体类型但仍是静态分发，`dyn Trait` 换取运行时多态和更小的调用方代码。

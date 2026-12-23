@@ -1,0 +1,33 @@
+Rust 的学习顺序要围绕所有权展开。先让编译器帮助你表达数据生命周期，再学习 trait、并发和异步，最后处理 unsafe、FFI、性能与发布。示例按 Rust 1.99 工具链验证，代码使用 2024 edition 的写法。
+
+## 学完后应能独立完成
+
+| 阶段 | 可验收结果 | 先读文章 |
+| --- | --- | --- |
+| 工具与语法 | 能创建 crate、运行测试、读编译器诊断 | [安装与 Cargo](/docs/rust/installation-and-cargo) · [变量与控制流](/docs/rust/variables-types-control-flow) |
+| 所有权 | 能解释 move、borrow、生命周期和资源释放 | [所有权与借用](/docs/rust/ownership-borrowing) · [智能指针](/docs/rust/smart-pointers-interior-mutability) |
+| 类型建模 | 能用 struct、enum、trait、Result 表达状态和错误 | [结构体与枚举](/docs/rust/structs-enums-patterns) · [Trait 与生命周期](/docs/rust/traits-generics-lifetimes) |
+| 并发与异步 | 能用 Send/Sync、channel、Future 和 Tokio 组织任务 | [线程与 Send/Sync](/docs/rust/threads-channels-send-sync) · [Async/Await 与 Tokio](/docs/rust/async-await-tokio) |
+| 工程实践 | 能完成网络服务、测试、发布、观测和跨平台构建 | [I/O、网络与 Serde](/docs/rust/io-networking-serde) · [生产 Web 服务](/docs/rust/production-web-service) |
+| 原理与面试 | 能追踪借用检查器、trait resolution 和运行时执行 | [借用检查器源码](/docs/rust/source-compiler-borrow-checker) · [Rust 面试题](/docs/rust/interview-ownership-types) |
+
+## 一条项目主线
+
+1. 用 Cargo 创建二进制 crate，读取文件并解析成类型安全的数据。
+2. 把可变状态拆成所有者、借用者和错误类型，让编译器检查生命周期。
+3. 把内存存储抽象成 trait，实现单元测试替身，再加入迭代器和闭包。
+4. 用线程或 Tokio 任务处理并发，用 channel 传递所有权，用取消和超时控制任务。
+5. 将服务打包成容器，配置日志、指标、健康检查、优雅停机和依赖升级策略。
+6. 只有在安全抽象不足时才进入 unsafe，并为每个不变量写测试和文档。
+
+## 复习方法
+
+每次遇到编译器错误，先回答三个问题。值当前由谁拥有，借用的生命周期覆盖到哪里，线程之间传递的类型是否满足 Send/Sync。再看 trait 约束和错误传播。异步问题要画出 Future 状态、执行器、唤醒和取消的路径。
+
+## 官方资料入口
+
+- [The Rust Programming Language](https://doc.rust-lang.org/book/)
+- [Rust Reference](https://doc.rust-lang.org/reference/)
+- [The Rustonomicon](https://doc.rust-lang.org/nomicon/)
+- [Cargo Book](https://doc.rust-lang.org/cargo/)
+- [Async Book](https://rust-lang.github.io/async-book/)

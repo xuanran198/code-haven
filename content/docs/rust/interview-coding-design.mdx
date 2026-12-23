@@ -1,0 +1,23 @@
+Rust 手写题先表达状态和所有权，再选择同步或异步执行模型。
+
+<Question id="q-rust-typestate" related="rust/structs-enums-patterns" title="如何用类型状态阻止非法调用？">
+为不同状态定义不同类型或 enum 变体，让只有已连接、已认证或已提交的类型实现相应方法。状态转换消费旧值并返回新值，编译器会阻止调用方保留旧状态继续操作。不要为了形式而拆出大量类型，优先保护真实不变量。
+</Question>
+
+<Question id="q-rust-pool" related="rust/smart-pointers-interior-mutability" title="如何设计并发连接池？">
+池拥有连接，借用 guard 表示一次租借，guard 的 Drop 把连接归还。获取操作有界等待和超时，关闭时阻止新租借并等待归还。跨线程使用 Arc、Mutex 或 semaphore，但不要让 guard 跨越无界 await 而长期占用连接。
+</Question>
+
+<Question id="q-rust-idempotency" related="rust/production-web-service" title="如何在 Rust API 中实现幂等？">
+用新类型校验幂等键和请求摘要，在持久化事务中建立唯一约束并记录结果。重复请求返回同一结果，摘要不一致报冲突。异步重试需有 timeout、取消和一致的错误映射，不能依赖内存 HashMap 作为多实例事实来源。
+</Question>
+
+<Question id="q-rust-service-boundary" related="rust/project-lab" title="如何划分 domain、handler 和 repository？">
+domain crate 只表达业务类型和规则，handler 负责 HTTP/JSON 输入输出，repository 负责数据库或外部存储。错误从底层保留 source，边界层映射为稳定 code。这样既能用内存实现测试，也能替换运行时和存储。
+</Question>
+
+## 复习清单
+
+- [ ] 能把状态、所有权和资源释放写成类型或 Drop 规则。
+- [ ] 能设计有界并发、超时、取消和回滚。
+- [ ] 能说明 unsafe、数据库和 HTTP 边界的验证方式。

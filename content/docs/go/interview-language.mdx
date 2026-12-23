@@ -1,0 +1,27 @@
+回答语言题时先说规范行为，再给一个最小例子，最后补充工程边界。
+
+<Question id="q-go-zero-value" related="go/variables-types-and-conversions" title="为什么 Go 强调零值？" hot>
+零值让变量、结构体和部分集合在没有构造器时就有可用状态，例如 nil slice 可以 append，`sync.Mutex` 的零值可以直接使用。零值不是业务合法性的保证，配置、资源句柄和状态机仍需要显式校验。回答时要区分“可安全操作”和“语义上有效”。
+</Question>
+
+<Question id="q-go-interface-nil" related="go/variables-types-and-conversions" title="为什么接口里放入 nil 指针后不等于 nil？">
+接口值同时携带动态类型和动态值。把 nil 指针赋给 error 后，动态类型仍然存在，接口不为空。错误返回应直接返回 nil 或使用明确的错误值，并用测试覆盖类型化 nil。
+</Question>
+
+<Question id="q-go-slice-alias" related="go/slices-maps-and-generics" title="切片复制会复制底层数组吗？">
+不会。切片复制只复制指针、长度和容量，多个切片可能共享数组。append 可能复用或重新分配数组，因此需要独立数据时使用 copy 或 append 到 nil slice，并考虑长生命周期对象保留大数组的问题。
+</Question>
+
+<Question id="q-go-error-wrap" related="go/errors-defer-panic" title="什么时候使用 errors.Is、errors.As 和 %w？">
+`%w` 保留错误因果链，`errors.Is` 判断稳定语义，`errors.As` 提取结构化错误。对外错误响应不应直接暴露底层文本，日志保留链和上下文，重试策略按错误类别决定。
+</Question>
+
+<Question id="q-go-module-major" related="go/packages-modules-and-commands" title="Go 模块为什么在 v2 后把版本写进导入路径？">
+主版本代表可能不兼容的 API 变化。v2 及更高版本通常使用带 `/v2` 的模块路径，让旧版和新版可以在依赖图中并存，编译器也能从导入路径识别边界。
+</Question>
+
+## 复习清单
+
+- [ ] 能解释值、指针、接口和切片之间的复制语义。
+- [ ] 能写出保留因果链并可分类判断的错误。
+- [ ] 能说明 map 遍历顺序、nil 集合和并发读写限制。

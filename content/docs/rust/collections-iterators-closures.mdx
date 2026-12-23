@@ -1,0 +1,25 @@
+标准集合拥有数据并负责释放。选择集合时先看访问模式，再看所有权和顺序要求。
+
+## 常用集合
+
+- `Vec<T>` 连续内存，适合顺序遍历和尾部追加。
+- `VecDeque<T>` 适合两端队列。
+- `HashMap<K, V>` 提供平均常数时间查找，key 要实现 Eq 和 Hash。
+- `BTreeMap<K, V>` 保持有序，范围查询清晰。
+- `String` 保存 UTF-8 字节，不能按整数索引字符。
+
+## 迭代器和闭包
+
+```rust
+let total: u64 = tasks
+    .iter()
+    .filter(|task| !task.done)
+    .map(|task| task.id)
+    .sum();
+```
+
+迭代器适配器通常是惰性的，直到 `collect`、`sum`、`for_each` 等消费器才执行。`iter` 借用，`iter_mut` 可变借用，`into_iter` 消费集合。闭包可以按借用、可变借用或 move 捕获，async 闭包也会继承这些边界。
+
+## 复制与分配
+
+`collect` 的目标类型决定结果集合。对字符串和字节使用 `String::with_capacity`、`Vec::with_capacity` 减少扩容，但不要在没有 profile 时过度预分配。过滤、映射和收集的链条应保持可读，复杂逻辑拆成命名函数。

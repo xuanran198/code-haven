@@ -1,0 +1,33 @@
+Go 标准库把 I/O 抽象为 Reader、Writer 和更高层的组合器。先定义数据流方向，再决定是否缓冲、限制大小和流式处理。
+
+## 文件与缓冲
+
+```go
+file, err := os.Open("tasks.json")
+if err != nil { return err }
+defer file.Close()
+
+limited := io.LimitReader(file, 1<<20)
+decoder := json.NewDecoder(limited)
+var tasks []Task
+if err := decoder.Decode(&tasks); err != nil { return err }
+```
+
+`os.ReadFile` 适合小文件一次读入，`bufio.Reader` 和 `bufio.Writer` 适合大量小读写，`io.Copy` 适合连接两个流。外部输入必须限制大小，避免把无限请求读进内存。
+
+## JSON 契约
+
+导出字段默认使用 Go 字段名，使用标签定义外部契约。`omitempty` 会让零值消失，不能在需要区分“未提供”和“明确为零”的 API 中滥用。对不可信 JSON 先解码到输入 DTO，再转换成内部模型。
+
+```go
+type CreateTaskInput struct {
+    Title string `json:"title"`
+    DueAt *time.Time `json:"dueAt,omitempty"`
+}
+```
+
+`Decoder.DisallowUnknownFields` 可以帮助捕获拼写错误，但版本兼容策略要先确定。金额和高精度数字不要直接依赖 float64。时区使用 `time.Location`，存储通常统一为 UTC。
+
+## 组合原则
+
+函数接收 `io.Reader` 或 `io.Writer` 后，测试可以用 `strings.NewReader` 和 `bytes.Buffer`。把网络、文件和 JSON 解析拆成边界清晰的小函数，便于注入超时、限制和错误分类。

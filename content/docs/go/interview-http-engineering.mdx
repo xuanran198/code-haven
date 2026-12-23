@@ -1,0 +1,23 @@
+服务端题要从请求进入到连接关闭完整说明资源边界。
+
+<Question id="q-go-http-timeouts" related="go/http-services" title="为什么 HTTP 服务必须设置超时？" hot>
+没有超时的请求可以长期占用连接、goroutine 和下游资源，慢客户端或故障下游会逐步耗尽实例。应按读请求头、读请求体、处理、写响应和空闲连接设置预算，流式接口单独设计，并用 context 传递截止时间。
+</Question>
+
+<Question id="q-go-response-body" related="go/networking-and-concurrency" title="HTTP 客户端为什么要读取并关闭响应体？">
+Transport 只有在响应体被正确消费或关闭后，才有机会复用连接。忽略响应体会导致连接池增长、文件描述符耗尽和延迟上升。即使只关心状态码，也应限制读取大小并关闭 body。
+</Question>
+
+<Question id="q-go-error-contract" related="go/http-services" title="API 错误响应应该包含什么？">
+包含稳定的错误 code、面向调用者的 message、request ID，必要时附带字段级校验错误。不要泄露 SQL、堆栈、密钥或上游原始响应。日志保留内部错误链，HTTP 层负责映射状态码。
+</Question>
+
+<Question id="q-go-graceful-shutdown" related="go/http-services" title="优雅停机的顺序是什么？">
+先标记实例不再接收流量，再停止接收新连接，等待现有请求在截止时间内完成，随后关闭消费者、连接池和后台任务。超时后记录未完成工作并退出，停机流程本身也需要可观测。
+</Question>
+
+## 复习清单
+
+- [ ] 能区分客户端超时、服务端超时和 context 截止时间。
+- [ ] 能说明连接池复用的前提和资源泄漏症状。
+- [ ] 能设计可测试的 handler、中间件和停机流程。

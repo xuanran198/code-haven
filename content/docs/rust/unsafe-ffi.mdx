@@ -1,0 +1,22 @@
+`unsafe` 允许编译器无法证明安全的操作，但不会关闭所有检查，也不会自动让代码正确。unsafe 代码必须由作者证明不变量，并把安全接口包在最小范围内。
+
+## 常见 unsafe 操作
+
+解引用裸指针、访问可变静态变量、调用 unsafe 函数、实现 unsafe trait、创建未初始化内存都属于高风险边界。每个操作旁边应写明指针来源、对齐、长度、别名、初始化和线程约束。
+
+## FFI
+
+```rust
+#[repr(C)]
+pub struct Point { pub x: i32, pub y: i32 }
+
+unsafe extern "C" {
+    fn c_distance(point: *const Point) -> f64;
+}
+```
+
+`repr(C)` 只保证 C 兼容的字段布局，字符串、Vec、trait object 和 Rust enum 不能直接当作稳定 C ABI。跨边界传递时使用明确的长度、所有权和释放函数。错误、panic、线程和异常不能随意穿越 FFI 边界。
+
+## 安全封装
+
+把裸指针转换成借用切片前检查非空、长度和生命周期，把外部句柄包装成 Drop 类型，保证释放一次。为安全 API 编写 Miri、sanitizer、边界和并发测试。unsafe 的目标是建立一个更小的安全抽象，不是把调用方也变成 unsafe。

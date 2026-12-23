@@ -1,0 +1,31 @@
+Go 把错误作为普通值返回。调用方应在同一层决定“记录、转换、重试、忽略或返回”，不要把所有错误都吞掉。
+
+## 错误链
+
+```go
+if err != nil {
+    return fmt.Errorf("load task %d: %w", id, err)
+}
+
+if errors.Is(err, sql.ErrNoRows) { /* 404 */ }
+var pathErr *fs.PathError
+if errors.As(err, &pathErr) { /* 记录 pathErr.Path */ }
+```
+
+用 `%w` 保留因果链，用 `errors.Is` 判断稳定的语义，用 `errors.As` 提取结构化类型。对外响应不要直接暴露底层错误文本，日志中保留请求 ID 和原始链。
+
+## defer 清理资源
+
+打开文件、锁或响应体后尽早注册清理。`defer` 会在函数返回前执行，即使通过错误返回。长循环里的资源应把单次工作放进独立函数，避免延迟到整个循环结束。
+
+## panic 与 recover
+
+`panic` 适合表示无法继续的程序不变量或初始化失败。业务校验失败应返回 error。HTTP 服务器边界可以用 recover 防止单个请求杀死进程，但要记录堆栈、关闭响应并统计异常。不要用 recover 代替错误处理，也不要在库中无约定地 panic。
+
+## 错误设计清单
+
+- 错误消息包含动作和关键标识，不重复堆叠上下文。
+- 可重试、可忽略、资源不存在和参数非法使用稳定分类。
+- 重试逻辑设置上限、退避和截止时间。
+- 清理失败要记录，不能覆盖主错误。
+- goroutine 中的错误通过 channel、errgroup 或共享状态返回主流程。

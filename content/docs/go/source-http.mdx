@@ -1,0 +1,13 @@
+标准库 HTTP 栈分成服务端、客户端 Transport、协议解析和连接生命周期几层。源码阅读时先看公开 API 的状态转换，再进入内部 goroutine 和连接池。
+
+## 服务端路径
+
+监听器接收连接后创建连接状态，读取请求头和请求体，调用 handler，最后写入响应并根据 Keep-Alive 决定是否复用。读写超时会在连接和请求阶段设置 deadline。handler 阻塞会占用对应的服务协程，因此必须把下游调用放进 context 截止时间。
+
+## 客户端路径
+
+`http.Client` 调用 Transport，Transport 从空闲连接池取连接或建立新连接，写请求并读取响应头。响应体必须读取并关闭，否则连接不能安全归还池。重定向、代理、TLS 和 HTTP/2 都在 Transport 边界处理。
+
+## 排障抓手
+
+对照 `net/http/server.go`、`transport.go`、`client.go` 和 `internal` 的协议实现。用 `httptrace` 观察 DNS、连接、TLS、写请求和首字节耗时，用连接池指标检查 idle、排队和泄漏。源码细节会随版本变化，生产代码只依赖公开 API。

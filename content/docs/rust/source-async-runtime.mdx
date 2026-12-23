@@ -1,0 +1,11 @@
+async 函数编译成状态机，每个 await 点对应一个状态。Future 被 poll 时执行到下一个未完成的 I/O 或子 future，返回 Pending 后必须保存状态并注册 Waker。
+
+## Waker 和任务
+
+Waker 是 executor 能调用的唤醒句柄。I/O reactor 收到事件后唤醒关联任务，executor 把任务重新放入就绪队列。错误的 Waker、重复唤醒或忘记注册会造成忙轮询或任务永不继续。
+
+## Tokio 结构
+
+Tokio 通常把 driver、timer、任务队列和 worker 线程组合。多线程 runtime 允许任务在线程间迁移，因此 spawn 的 future 需要 Send。LocalSet 可以在单线程运行非 Send 任务。阻塞任务进入专门 blocking pool，避免卡住 I/O worker。
+
+源码阅读应从 Future trait、Pin/Context、Tokio task、runtime scheduler、mio/IO driver 和 timer 开始。用 tracing、task dump、延迟指标和小型 executor 实验验证，不依赖具体队列实现作为业务契约。

@@ -1,0 +1,37 @@
+Rust 的数据建模优先使用组合。struct 表达有字段的值，enum 表达互斥变体，match 让状态处理显式。
+
+## Struct 与方法
+
+```rust
+struct Task {
+    id: u64,
+    title: String,
+    done: bool,
+}
+
+impl Task {
+    fn new(id: u64, title: impl Into<String>) -> Self {
+        Self { id, title: title.into(), done: false }
+    }
+
+    fn complete(&mut self) { self.done = true; }
+}
+```
+
+字段默认私有，构造函数可以守住标题非空、状态合法等不变量。`impl` 可以分成多个块，关联函数通过 `Task::new` 调用，方法通过实例调用。
+
+## Enum 与状态机
+
+```rust
+enum Payment {
+    Pending { id: u64 },
+    Paid { id: u64, receipt: String },
+    Failed { id: u64, reason: String },
+}
+```
+
+enum 变体可以携带不同数据。状态转换函数应消费旧状态并返回新状态，避免外部随意修改不一致字段。`Option` 和 `Result` 也是 enum，熟悉模式匹配后可以统一处理。
+
+## 派生与表示
+
+`#[derive(Debug, Clone, PartialEq)]` 生成常见实现。序列化、排序和哈希需要根据语义选择 derive。`repr` 只在 FFI、二进制布局或特定 ABI 需要时使用，不能把 Rust 默认布局当作稳定协议。

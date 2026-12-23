@@ -1,0 +1,41 @@
+Go 强调显式类型。每个变量都有类型，每个类型都有零值。零值让结构体和集合可以先声明后使用，但资源句柄和配置对象仍然需要显式校验。
+
+## 声明与零值
+
+```go
+var count int        // 0
+var enabled bool     // false
+var name string      // ""
+var items []string   // nil slice，可以 append
+settings := map[string]string{}
+```
+
+短声明 `:=` 只能在函数内部使用，并且左侧至少要有一个新变量。`const` 适合编译期常量。无类型常量在赋值时才落到具体类型，因此大整数仍要检查目标类型范围。
+
+## 类型、别名和转换
+
+定义类型会创建新的类型，别名只创建另一个名字。定义类型能表达业务约束，也会要求显式转换。
+
+```go
+type UserID int64
+type DisplayName = string
+
+var raw int64 = 42
+id := UserID(raw)
+```
+
+整数转换可能截断或溢出，浮点转换可能丢失精度。金额、计数器和时间戳优先使用明确的整数单位。字符串与字节切片转换会产生数据复制，热点路径应先测量再考虑复用。
+
+## interface 与 nil
+
+接口值包含动态类型和动态值。只有两者都为空时接口才等于 `nil`。把一个类型化 nil 指针放进接口后，接口本身不为 nil，这是常见的错误返回陷阱。
+
+```go
+var p *os.PathError
+var err error = p
+fmt.Println(err == nil) // false
+```
+
+## 类型判断
+
+类型断言 `value.(T)` 在失败时会 panic，优先使用带 comma-ok 的形式。类型 switch 适合处理有限的消息类型。反射可以绕过部分静态约束，但会增加复杂度和运行时错误，库边界应优先使用普通接口和泛型。

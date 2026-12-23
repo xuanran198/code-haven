@@ -1,0 +1,28 @@
+网络调用是多个不确定性叠加的边界。连接可能建立失败、响应变慢、对端重置或返回部分数据。每次调用都应有截止时间、最大响应大小和可观测信息。
+
+## TCP 与 HTTP
+
+`net.Conn` 是字节流，不保留消息边界。应用层需要长度前缀、分隔符或固定帧。HTTP/1.1 通过 Keep-Alive 复用连接，响应体必须读取并关闭，连接池才可能复用。HTTP/2 在同一连接上复用多个 stream，但仍有服务端并发和流控限制。
+
+## 客户端配置
+
+```go
+transport := &http.Transport{
+    MaxIdleConns:        100,
+    MaxIdleConnsPerHost: 20,
+    IdleConnTimeout:     90 * time.Second,
+    TLSHandshakeTimeout: 5 * time.Second,
+    ResponseHeaderTimeout: 3 * time.Second,
+}
+client := &http.Client{Transport: transport}
+```
+
+连接池大小应和下游容量、服务实例数及请求延迟一起估算。重试只覆盖明确可重试的错误和幂等方法，使用指数退避和随机抖动。不要对已经写入一部分的非幂等请求盲目重试。
+
+## 有界并发
+
+用 semaphore 或固定大小 worker pool 限制同时进行的连接、文件和 CPU 工作。队列必须有上限，满载时返回背压或快速失败。每个任务都带 context，并在退出时释放 permit。
+
+## TLS 与 DNS
+
+证书验证默认开启。自定义 CA、SNI 和代理配置要写入测试。DNS 结果有缓存和过期行为，错误重试不能把 DNS 故障放大成风暴。记录目标主机、状态码、耗时阶段和重试次数。

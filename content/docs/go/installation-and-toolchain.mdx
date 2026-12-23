@@ -1,0 +1,44 @@
+Go 的工具链以 `go` 命令为中心。源码、依赖、缓存和构建产物有明确边界，先固定版本，再让命令驱动工程。
+
+## 安装与版本核对
+
+```bash
+go version
+go env GOROOT GOPATH GOMODCACHE GOPROXY
+```
+
+`GOROOT` 是工具链目录，`GOPATH` 是历史工作区和下载缓存的位置，模块项目通常不需要把源码放在 `GOPATH/src`。团队应在 CI 中固定 Go 版本，并用 `go env -w` 或构建环境变量显式配置代理、私有模块和校验数据库。
+
+## 从零运行一个模块
+
+```bash
+mkdir hello-go && cd hello-go
+go mod init example.com/hello
+go fmt ./...
+go test ./...
+go run .
+go build -o bin/hello .
+```
+
+`go mod init` 创建 `go.mod`。`go run` 适合开发期执行，`go build` 生成可部署的二进制。`go install tool@version` 可以安装带版本的命令。不要把 `go get` 当作运行程序的命令，它主要用于调整依赖。
+
+## 常用质量命令
+
+| 命令 | 作用 |
+| --- | --- |
+| `gofmt -w .` | 统一格式，格式差异会直接影响审查 |
+| `go vet ./...` | 检查可疑的格式化、复制锁、不可达代码等问题 |
+| `go test ./...` | 编译并运行所有包测试 |
+| `go test -race ./...` | 检测常见数据竞争，不能替代设计审查 |
+| `go test -bench . -benchmem` | 执行基准并报告分配 |
+| `go doc net/http.Server` | 查看本地 API 文档 |
+| `go list -m all` | 查看模块依赖图 |
+| `go mod tidy` | 让 go.mod 和 go.sum 与源码依赖一致 |
+
+## 工具链边界
+
+`go fmt` 只改格式，不会修复逻辑。`go vet` 是静态检查器集合，不保证没有 bug。`go test` 默认只执行当前包和显式模式，工程中通常使用 `./...`。构建时可以用 `-trimpath` 去除本机路径，用 `-ldflags` 注入版本信息。模块下载应在 CI 缓存目录中完成，并把 `go.sum` 纳入版本控制。
+
+## 练习
+
+创建两个包，一个负责计算，一个负责命令行输出。先运行 `go test ./...`，再删掉一个导入观察编译器错误，最后用 `go list -deps` 查看依赖图。

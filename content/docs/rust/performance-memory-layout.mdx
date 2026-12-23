@@ -1,0 +1,17 @@
+Rust 的零成本抽象意味着高层代码在可证明等价时可以编译成低开销机器码，但分配、动态分发、锁和系统调用仍有成本。
+
+## 布局和所有权
+
+栈上值的大小在编译期确定，`Box`、`Vec`、String 和 trait object 持有堆指针。enum 通常需要一个 discriminant，Option 对某些非空指针可以做 niche 优化，但布局细节只有在文档明确保证时才能依赖。`#[repr(C)]` 和 `#[repr(transparent)]` 用于受控 ABI 场景。
+
+## 常见成本
+
+- `clone` 可能复制整个树或字符串，应明确所有权需求。
+- `Vec` 扩容会分配和移动，预估容量可以减少次数。
+- `dyn Trait` 需要 vtable，泛型通常静态分发并可能增大代码。
+- async future 会保存跨 await 的状态，捕获大对象会增大任务。
+- 锁和 channel 既有同步成本，也影响尾延迟。
+
+## 诊断流程
+
+先用 criterion 或端到端负载建立基线，再用 flamegraph、perf、heaptrack 或 runtime 指标找热点。检查分配数量、缓存局部性、锁等待、系统调用和网络时间。不要为了省一次 clone 引入难以维护的生命周期，只有在 profile 证明收益时才改变 API。

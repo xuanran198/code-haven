@@ -1,0 +1,21 @@
+Rust 的 I/O 抽象围绕读、写、缓冲和错误。同步 API 适合命令行和简单工具，异步 API 适合大量连接，选择要与运行时和部署模型一致。
+
+## 文件和缓冲
+
+`std::fs` 提供同步文件 API，BufReader/BufWriter 减少小块系统调用。读取外部文件时设置大小限制，临时文件使用安全创建和权限。路径来自用户时先规范化、限制根目录并处理符号链接边界。
+
+## Serde
+
+```rust
+#[derive(serde::Deserialize)]
+struct CreateTask {
+    title: String,
+    due_at: Option<chrono::DateTime<chrono::Utc>>,
+}
+```
+
+Serde 的 derive 让结构体映射 JSON、二进制等格式。外部输入先解码到 DTO，再转换为领域类型。字段重命名、默认值和未知字段策略是兼容性的一部分，金额和时间要明确格式与时区。
+
+## 网络边界
+
+HTTP 客户端和服务器需要连接、请求头、响应头、读取、写入和总截止时间。响应体必须消费或关闭，连接池设置上限。重试仅覆盖幂等操作，指数退避加入抖动。异步网络服务要设置并发信号量和 body size limit，避免慢请求耗尽任务和内存。

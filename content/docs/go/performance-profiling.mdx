@@ -1,0 +1,28 @@
+性能优化从可重复的现象开始。先定义吞吐、p50、p95、p99、错误率和资源预算，再采集 profile。不要把单次 benchmark 的结果当作线上结论。
+
+## 常见 profile
+
+- CPU profile 说明采样期间时间花在哪里。
+- Heap profile 说明仍存活对象和分配热点。
+- Goroutine profile 发现阻塞和泄漏。
+- Mutex、block profile 发现锁竞争和 channel 阻塞。
+- Trace 展示 goroutine、调度、GC、网络和系统调用的时间线。
+
+服务可以通过 `net/http/pprof` 暴露诊断端点，但必须限制访问并避免直接公开到公网。离线分析通常使用 `go tool pprof`。
+
+```bash
+go test -bench . -cpuprofile cpu.out
+go tool pprof -http=:0 cpu.out
+go test -run TestName -trace trace.out
+go tool trace trace.out
+```
+
+## 诊断顺序
+
+1. 用请求指标确认是 CPU、等待、下游还是排队。
+2. 用 profile 找到占比最大的函数或阻塞点。
+3. 看分配数量和对象生命周期，区别短期分配与泄漏。
+4. 修改一个变量，重新跑相同负载和基准。
+5. 检查 GC、连接池、队列和实例数是否互相放大。
+
+编译器优化、逃逸分析和内联可以用 `-gcflags=-m` 辅助查看，但最终以基准和生产指标验证。

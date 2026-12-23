@@ -1,0 +1,27 @@
+回答所有权题要说清值的所有者、借用范围和 drop 时机。
+
+<Question id="q-rust-move-copy" related="rust/ownership-borrowing" title="move 和 Copy 有什么区别？" hot>
+赋值默认 move，旧绑定不能再使用。实现 Copy 的小型栈值会在赋值时复制，通常要求字段也实现 Copy。String、Vec 等拥有堆资源的类型不实现 Copy，复制必须显式 clone，成本由调用方承担。
+</Question>
+
+<Question id="q-rust-borrow-rules" related="rust/ownership-borrowing" title="Rust 的借用规则解决什么问题？">
+同一时刻允许多个不可变借用或一个可变借用，引用不能超过被引用值的生命周期。这些规则在编译期阻止悬垂指针和数据竞争，也决定了 API 的所有权边界。需要共享可变状态时应选择合适的 Cell、Mutex 或消息传递，而不是绕过检查器。
+</Question>
+
+<Question id="q-rust-option-result" related="rust/result-option-error" title="Option 和 Result 如何选择？">
+Option 表示值可能缺失，Result 表示操作成功或失败并携带错误。两者都是 enum，可以用 match、map、and_then 和 ? 组合。只有不变量已经证明时才 unwrap，边界代码应保留错误上下文。
+</Question>
+
+<Question id="q-rust-lifetime" related="rust/traits-generics-lifetimes" title="生命周期标注会延长对象寿命吗？">
+不会。生命周期标注只描述引用之间的关系，帮助编译器检查返回引用不能超过输入。它不能让局部变量活得更久，也不应随意写成 static。真正需要拥有数据时，应返回 owned 类型或改变所有权设计。
+</Question>
+
+<Question id="q-rust-enum-state" related="rust/structs-enums-patterns" title="为什么用 enum 表达状态比多个布尔字段更安全？">
+enum 只允许定义好的互斥变体，match 会要求覆盖全部状态。多个布尔字段可能组合出无效状态，enum 可以把相关数据绑定到对应变体，并让状态转换成为显式函数。
+</Question>
+
+## 复习清单
+
+- [ ] 能用 move、borrow、Copy 和 clone 解释内存变化。
+- [ ] 能写出不依赖 unwrap 的错误传播。
+- [ ] 能用 enum 和 trait 表达领域不变量。

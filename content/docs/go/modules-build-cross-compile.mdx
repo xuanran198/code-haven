@@ -1,0 +1,18 @@
+模块管理决定构建是否可重复。提交 `go.mod` 和 `go.sum`，在 CI 中使用干净缓存验证，避免本机未提交的 replace 或环境变量改变结果。
+
+## 依赖治理
+
+`go mod tidy` 删除不再使用的依赖并补齐测试依赖。升级时先查看 changelog 和 `go mod graph`，再执行小批量升级。私有模块需要配置 `GOPRIVATE`、凭证和代理策略，不能把 token 写入仓库或构建日志。
+
+## 构建信息和标签
+
+```bash
+go build -trimpath -ldflags "-s -w -X main.version=1.4.0" ./cmd/server
+GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -o bin/server ./cmd/server
+```
+
+`GOOS` 和 `GOARCH` 选择目标系统，`CGO_ENABLED=0` 适合不依赖 C 库的纯 Go 程序。启用 CGO 后要同时提供目标平台编译器和动态库。构建标签用 `//go:build` 写清平台或功能分支，并为每个组合执行测试。
+
+## 可重复发布
+
+记录 Go 版本、模块校验、构建参数和源码版本。用 `-trimpath` 减少本机路径差异，发布包和容器按 digest 标识。交叉编译后在目标架构执行 smoke test，尤其检查时区、证书、DNS 和文件权限。

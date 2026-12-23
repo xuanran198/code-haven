@@ -1,0 +1,13 @@
+标准集合的 API 由所有权和迭代器 trait 统一起来，底层布局各有取舍。
+
+## Vec 与 VecDeque
+
+Vec 保存指针、长度和容量，扩容时申请更大区域并移动元素。VecDeque 用环形缓冲区处理两端操作，逻辑顺序可能跨越物理末端。迭代器通过 slice 或索引窗口暴露元素，避免调用方直接接触布局。
+
+## HashMap 与 BTreeMap
+
+HashMap 使用哈希和桶定位，随机种子帮助防止某些攻击，容量和负载影响扩容。BTreeMap 通过有序节点支持范围查询和稳定排序。key 的 Eq 与 Hash 必须一致，修改已放入 map 的 key 会破坏查找语义。
+
+## Iterator
+
+Iterator 以 `next` 为核心，filter、map、zip 和 fold 通过组合产生惰性管线。借用迭代器的生命周期绑定集合，消费迭代器则转移所有权。源码阅读可从 alloc crate、hashbrown、collections 和 iterator adapter 开始，配合 layout 检查和基准观察真实成本。

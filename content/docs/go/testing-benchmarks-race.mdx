@@ -1,0 +1,28 @@
+Go 测试文件以 `_test.go` 结尾，测试函数使用 `TestXxx`，基准使用 `BenchmarkXxx`，模糊测试使用 `FuzzXxx`。测试名称应说明行为和边界。
+
+## 表格测试
+
+```go
+func TestParsePort(t *testing.T) {
+    tests := []struct{name, input string; want int; wantErr bool}{
+        {"valid", "8080", 8080, false},
+        {"invalid", "abc", 0, true},
+    }
+    for _, tc := range tests {
+        t.Run(tc.name, func(t *testing.T) {
+            got, err := ParsePort(tc.input)
+            if (err != nil) != tc.wantErr || got != tc.want { t.Fatalf("got %v %v", got, err) }
+        })
+    }
+}
+```
+
+子测试可以并行，但共享全局状态、临时目录和环境变量必须隔离。`t.TempDir`、`t.Setenv` 和测试 server 能减少手工清理。
+
+## Benchmark 与 profile
+
+Benchmark 只测目标操作，初始化数据放在计时器之外。`b.ReportAllocs()` 查看分配，`-benchmem` 查看每次操作的内存。先建立正确性基线，再比较实现。
+
+## race 与 fuzz
+
+`go test -race` 会插入检测代码，适合 CI 的关键包和本地并发排查。它会增加时间和内存，不是生产运行模式。模糊测试用于发现解析器和边界输入问题，种子必须可重复。测试也应覆盖超时、取消、重试、关闭和资源释放，而不只测成功路径。

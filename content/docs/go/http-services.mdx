@@ -1,0 +1,33 @@
+标准库 `net/http` 足以构建清晰的服务。先定义 handler 和依赖，再把日志、认证、超时等横切能力放进中间件。
+
+## 最小服务
+
+```go
+mux := http.NewServeMux()
+mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
+    w.WriteHeader(http.StatusNoContent)
+})
+
+server := &http.Server{
+    Addr:              ":8080",
+    Handler:           requestID(mux),
+    ReadHeaderTimeout: 2 * time.Second,
+    ReadTimeout:       5 * time.Second,
+    WriteTimeout:      10 * time.Second,
+    IdleTimeout:       60 * time.Second,
+}
+```
+
+超时要按请求阶段设置。`http.Server` 的 `ReadTimeout` 既保护慢请求体，也可能限制长响应，流式接口应单独设计。客户端也要设置 `Timeout` 或请求 context，不能依赖无限等待。
+
+## 输入和响应
+
+使用 `http.MaxBytesReader` 限制请求体，解码后检查未知字段和业务约束。响应头应在写入状态码或正文前设置。统一错误结构包含稳定 code、可读 message 和 request ID。不要把内部栈、SQL 或上游响应原样返回。
+
+## 优雅停机
+
+监听 SIGTERM 后调用 `server.Shutdown(ctx)`，停止接收新连接并等待现有请求。超时后记录仍未结束的工作并退出。后台 goroutine、数据库连接池和消息消费者也要挂到同一套生命周期管理中。
+
+## 测试
+
+`httptest.NewRecorder` 适合 handler 单测，`httptest.NewServer` 适合客户端和连接行为测试。为路由、鉴权、超时、错误码、请求体大小和重复提交建立可读测试。

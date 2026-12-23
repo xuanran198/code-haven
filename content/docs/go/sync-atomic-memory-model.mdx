@@ -1,0 +1,40 @@
+并发正确性先靠所有权和不变量，再靠锁。`sync` 包提供同步原语，`sync/atomic` 提供单个变量上的原子读改写。
+
+## Mutex 与 WaitGroup
+
+```go
+var mu sync.Mutex
+var total int
+var wg sync.WaitGroup
+
+wg.Add(len(jobs))
+for _, job := range jobs {
+    go func(job Job) {
+        defer wg.Done()
+        value := job.Run()
+        mu.Lock()
+        total += value
+        mu.Unlock()
+    }(job)
+}
+wg.Wait()
+```
+
+`WaitGroup.Add` 应在启动 goroutine 前完成。不要复制已经使用过的 Mutex、RWMutex、Once 或 WaitGroup。锁的临界区只保护共享状态，耗时 I/O 通常放在锁外。
+
+## 原子和内存可见性
+
+原子操作提供单次读改写和同步关系，不能把多个字段的复合不变量自动变成原子。使用 `atomic.Int64` 等类型时，所有访问都必须走原子 API。一个 goroutine 写入后通过 channel 发送、解锁或原子同步，接收方才能可靠看到先前写入。
+
+## 选择同步原语
+
+| 需求 | 原语 |
+| --- | --- |
+| 保护多个字段 | Mutex |
+| 读多写少且已测量有收益 | RWMutex |
+| 一次初始化 | Once 或 `sync.OnceValue` |
+| 等待一组任务 | WaitGroup 或 errgroup |
+| 计数和状态标志 | atomic |
+| 临时对象复用 | Pool，先确认 GC 压力 |
+
+`go test -race` 能发现很多未同步访问，但无法证明没有竞态。锁顺序、关闭时机和对象所有权仍需要代码审查。

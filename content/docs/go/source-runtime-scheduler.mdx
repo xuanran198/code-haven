@@ -1,0 +1,13 @@
+Go 调度器把 goroutine、线程和处理器资源分成 G、M、P 三类对象。G 表示 goroutine，M 表示操作系统线程，P 持有运行 Go 代码所需的本地资源和运行队列。`GOMAXPROCS` 决定同时执行 Go 代码的 P 数量，不等于线程数。
+
+## 从 go 语句到执行
+
+编译后的 `go f()` 会进入 runtime 创建或复用 G，把它放入当前 P 的本地队列。调度器优先取本地队列，必要时从全局队列、其他 P 或网络轮询器获取工作。M 没有可运行 G 时会休眠或进入系统调用。
+
+## 阻塞、syscall 与 netpoll
+
+网络 I/O 使用 runtime 集成的 netpoller，等待事件时让出 M，其他 G 可以继续运行。不能由 runtime 直接接管的阻塞系统调用会把 M 与 P 分离，调度器可能启动新的 M。channel、锁和 timer 的等待都会把 G 放入相应等待队列，唤醒时重新进入可运行状态。
+
+## 抢占与诊断
+
+现代 Go 支持基于安全点的异步抢占，避免单个 goroutine 长时间占用 P。`GODEBUG`、trace 和 goroutine dump 可以观察调度、GC、网络和阻塞，但不要依赖内部调试变量作为应用契约。源码阅读顺序可从 `runtime/proc.go`、`runtime/chan.go`、`runtime/netpoll.go` 和 `runtime/time.go` 开始。

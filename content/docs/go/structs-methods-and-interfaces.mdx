@@ -1,0 +1,35 @@
+结构体把相关字段组合为一个值。优先使用组合表达能力，只有确实需要替换行为时才引入接口。导出结构体应考虑字段是否能被外部随意修改。
+
+## 结构体和构造函数
+
+```go
+type Task struct {
+    ID    int64
+    Title string
+    Done  bool
+}
+
+func NewTask(id int64, title string) (*Task, error) {
+    if strings.TrimSpace(title) == "" { return nil, errors.New("empty title") }
+    return &Task{ID: id, Title: title}, nil
+}
+```
+
+Go 没有强制构造器。`NewX` 函数通常负责验证不变量，零值可用的类型可以直接声明。嵌入字段提供提升后的选择器，但它不是继承，方法冲突和导出边界必须明确。
+
+## 方法集与指针接收者
+
+值接收者适合小而不可变的值。指针接收者适合修改对象、避免复制大结构体或保证接口方法集一致。`T` 和 `*T` 的方法集不同，接口赋值前要检查具体类型是否实现了全部方法。
+
+## 小接口
+
+接口应由使用方定义，方法越少越容易替换。`io.Reader` 和 `io.Writer` 是典型小接口。把一个大型服务接口拆成查询、写入和观测接口，测试可以只提供需要的部分。
+
+```go
+type TaskStore interface {
+    Get(context.Context, int64) (Task, error)
+    Save(context.Context, Task) error
+}
+```
+
+接口不能自动表达所有权、并发安全和关闭语义。文档要写清调用方是否可以并发调用，返回值是否借用内部内存，以及 `Close` 是否幂等。

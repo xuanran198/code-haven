@@ -1,0 +1,32 @@
+Go 适合用“能运行的服务”学习。先把一个命令行程序编译成二进制，再把它改成 HTTP 服务，最后加入并发、测试、指标和性能分析。示例按 Go 1.25 工具链验证，旧版本也能运行绝大多数基础代码。
+
+## 学完后应能独立完成
+
+| 阶段 | 可验收结果 | 先读文章 |
+| --- | --- | --- |
+| 语言基础 | 能写出带包名、错误返回和测试的命令行程序 | [安装与工具链](/docs/go/installation-and-toolchain) · [变量与类型](/docs/go/variables-types-and-conversions) |
+| 数据建模 | 能用结构体、方法、接口和泛型表达业务约束 | [结构体、方法与接口](/docs/go/structs-methods-and-interfaces) · [切片、Map 与泛型](/docs/go/slices-maps-and-generics) |
+| 并发 | 能解释 goroutine 泄漏、channel 关闭和取消传播 | [Goroutine、Channel 与 Select](/docs/go/goroutines-channels-select) · [Context](/docs/go/context-cancellation) |
+| 服务端 | 能写出有超时、校验、日志和优雅停机的 HTTP 服务 | [HTTP 服务](/docs/go/http-services) · [生产安全与部署](/docs/go/security-and-production) |
+| 工程化 | 能用测试、竞态检测、benchmark、pprof 和交叉编译交付 | [测试、Benchmark 与竞态检测](/docs/go/testing-benchmarks-race) · [性能分析](/docs/go/performance-profiling) |
+| 原理与面试 | 能从 runtime、GC、interface 和 map 的数据结构解释行为 | [调度器源码](/docs/go/source-runtime-scheduler) · [Go 面试题](/docs/go/interview-language) |
+
+## 一条项目主线
+
+1. 建立模块，写一个读取文件并输出 JSON 的命令行工具。
+2. 把业务对象放进结构体，用接口隔离存储实现，并给错误加上下文。
+3. 把工具改成 HTTP API，设置请求体上限、截止时间和统一错误响应。
+4. 用 goroutine 处理异步任务，用 context 取消请求，用有界 channel 控制并发。
+5. 添加单元测试、基准测试和 `-race`，再用 pprof 找出 CPU、堆和 goroutine 问题。
+6. 用 `go build` 生成静态二进制，构建最小容器镜像，检查信号处理、健康检查和回滚。
+
+## 复习方法
+
+每篇文章先看“规则”，再运行代码，最后回答三个问题。数据从哪里来，谁拥有它，失败时谁负责清理。遇到并发问题时，画出 goroutine、channel、锁和 context 的生命周期。遇到性能问题时，先用基准和 profile 证明，再修改实现。
+
+## 官方资料入口
+
+- [Go 官方文档](https://go.dev/doc/)
+- [Go 语言规范](https://go.dev/ref/spec)
+- [Go 内存模型](https://go.dev/ref/mem)
+- [Effective Go](https://go.dev/doc/effective_go)

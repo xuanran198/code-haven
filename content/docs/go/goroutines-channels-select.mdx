@@ -1,0 +1,31 @@
+goroutine 是由 Go 运行时调度的轻量执行单元。启动它很容易，结束它需要明确的协议。每个 goroutine 都应有可达的退出路径。
+
+## Channel 的三种状态
+
+未初始化的 channel 永远阻塞。已关闭的 channel 仍可读取零值，发送会 panic。关闭 channel 的责任通常属于发送方，接收方只负责读取。一个 channel 只能有一个明确的关闭所有者。
+
+```go
+func produce(ctx context.Context, out chan<- int) {
+    defer close(out)
+    for i := 0; i < 10; i++ {
+        select {
+        case out <- i:
+        case <-ctx.Done():
+            return
+        }
+    }
+}
+```
+
+## select 与取消
+
+`select` 选择当前可进行的分支。多个分支同时就绪时选择伪随机，不应依赖顺序。带 `default` 会变成非阻塞尝试，循环中使用它可能造成忙等。
+
+## 常见泄漏
+
+- 发送方等待没有接收者，且没有取消分支。
+- 读取方等待永远不会关闭的 channel。
+- `time.Ticker`、网络连接或文件没有停止和关闭。
+- 任务队列无界增长，生产速度长期高于消费速度。
+
+用 `go test -run TestName -count=1` 重现，再看 `pprof.Lookup("goroutine")` 或 goroutine dump。并发管线应把取消、错误、关闭和容量写进设计，而不是靠调用者猜测。

@@ -1,0 +1,13 @@
+Tokio 在 Rust Future 之上提供任务调度、异步 I/O、时间、channel 和同步原语。源码阅读先从公开 API 追踪到 task core，再看 driver 如何把系统事件转成 wake。
+
+## 任务生命周期
+
+`spawn` 把 Future 放入任务分配和就绪队列，worker poll 它。Future 返回 Ready 时保存的状态释放，返回 Pending 时保留状态和 waker。JoinHandle 观察结果或发起取消，任务 panic 会通过 join 结果暴露。
+
+## I/O 和 timer
+
+网络资源注册到 I/O driver，操作系统事件到达后唤醒任务。timer wheel 或时间队列负责 sleep、interval 和 timeout。取消会 drop future，必须确保注册的资源和 waker 被注销或可安全复用。
+
+## Channel 和背压
+
+mpsc、broadcast、watch 各有消息所有权和丢弃语义。容量决定发送方是否等待，关闭由 sender/receiver drop 触发。阅读源码时记录状态字段、唤醒顺序和锁边界，再用并发测试验证队列满、取消和 shutdown。

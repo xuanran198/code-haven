@@ -1,0 +1,31 @@
+切片是指向底层数组的描述符，包含指针、长度和容量。切片复制只复制描述符，多个切片可能共享同一数组。
+
+## 切片边界
+
+```go
+values := make([]int, 0, 4)
+values = append(values, 1, 2, 3)
+window := values[1:]
+window[0] = 20 // values[1] 也会变化
+copyOfValues := append([]int(nil), values...)
+```
+
+`append` 可能分配新数组，也可能复用旧数组。把切片保存到长生命周期对象前，明确是否需要复制。三下标切片 `s[a:b:c]` 可以限制后续 append 的容量，防止意外覆盖共享数组。
+
+nil slice 可以遍历、比较为 nil 和 append。nil map 可以读取和删除，但不能写入。map 的 key 必须可比较，遍历顺序不稳定，并发读写需要外部同步。
+
+## 泛型约束
+
+泛型用类型参数表达同一算法在多种类型上的复用。约束可以限制运算符、方法或类型集合。
+
+```go
+type Number interface { ~int | ~int64 | ~float64 }
+
+func Sum[T Number](items []T) T {
+    var total T
+    for _, item := range items { total += item }
+    return total
+}
+```
+
+`~int` 表示底层类型为 int 的自定义类型也可使用。泛型适合容器和算法，不适合为了少写几行而隐藏业务语义。接口仍然是运行时多态，泛型主要在编译期实例化和检查。

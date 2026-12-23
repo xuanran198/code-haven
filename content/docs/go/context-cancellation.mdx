@@ -1,0 +1,29 @@
+`context.Context` 表示一棵调用树的生命周期。请求进入服务端后，数据库、HTTP 客户端和后台子任务都应接收同一棵树派生出的 context。
+
+## 截止时间优先
+
+```go
+ctx, cancel := context.WithTimeout(parent, 800*time.Millisecond)
+defer cancel()
+
+req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+if err != nil { return err }
+resp, err := http.DefaultClient.Do(req)
+```
+
+截止时间应覆盖排队、连接、读取和业务处理。给每一层再设置更短的预算，避免下游耗尽所有时间。调用返回后立即调用 cancel，释放 timer 和子 context。
+
+## Value 的边界
+
+`context.WithValue` 只适合请求范围的元数据，例如 trace ID 或认证主体。不要把可选参数、数据库连接、日志器或业务对象塞进 context。使用私有 key 类型，避免跨包冲突。
+
+## 可取消的并发
+
+每个阻塞操作都要把 `<-ctx.Done()` 放进 select。后台任务需要明确是“跟随请求取消”还是“脱离请求独立运行”。后一种情况应使用新的根 context，并由服务生命周期统一停止。
+
+## 检查清单
+
+- context 作为函数第一个参数传入，不存进结构体。
+- 不传 nil context，需要空上下文时使用 `context.Background()`。
+- 上游取消时，下游不再接收新工作，并释放连接、锁、ticker 和 channel。
+- 记录 `ctx.Err()`，区分 deadline exceeded 与 canceled。

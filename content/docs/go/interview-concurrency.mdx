@@ -1,0 +1,27 @@
+并发题先画生命周期，再说明谁创建、谁停止、谁关闭和谁回收资源。
+
+<Question id="q-go-channel-close" related="go/goroutines-channels-select" title="谁应该关闭 channel？" hot>
+通常由发送方关闭，因为发送方知道不会再产生值。接收方关闭会让并发发送者 panic，多发送方场景应由协调者统一关闭或使用 context 结束管线。关闭只是广播“不会再有值”，不是释放底层资源的通用操作。
+</Question>
+
+<Question id="q-go-goroutine-leak" related="go/context-cancellation" title="如何排查 goroutine 泄漏？">
+先确认 goroutine 数量是否随请求或时间持续增长，再看 dump 中的等待栈。常见原因是 channel 无接收者、发送阻塞、ticker 未停止、网络调用无截止时间和错误路径没有退出。为每个阻塞点加入 context 或关闭协议，并用测试等待和 profile 验证。
+</Question>
+
+<Question id="q-go-mutex-atomic" related="go/sync-atomic-memory-model" title="Mutex 和 atomic 如何选择？">
+Mutex 适合保护多个字段和复合不变量，atomic 适合单个计数、状态或指针。atomic 不能让一组读写自动变成事务，也不能替代清晰的所有权。选择后用 race、基准和 profile 验证，而不是只看锁数量。
+</Question>
+
+<Question id="q-go-context-value" related="go/context-cancellation" title="context.WithValue 应该放什么？">
+只放请求范围的元数据，例如 trace ID 或认证主体。不要放业务参数、数据库连接或可选配置。context 应作为函数第一个参数传递，不应存进结构体，也不应传 nil。
+</Question>
+
+<Question id="q-go-bounded-concurrency" related="go/networking-and-concurrency" title="如何设计有界并发任务池？">
+用固定 worker 数量或 semaphore 限制同时运行的任务，用有界队列施加背压。任务携带 context，失败要传播，关闭时先停止生产再等待 worker。队列满时应有明确策略，例如拒绝、丢弃低优先级任务或让调用方等待。
+</Question>
+
+## 复习清单
+
+- [ ] 能给每个 goroutine 找到退出路径。
+- [ ] 能解释 channel 关闭和 context 取消的区别。
+- [ ] 能用 `go test -race` 和 profile 验证并发设计。

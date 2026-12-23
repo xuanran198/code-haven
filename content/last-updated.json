@@ -2738,5 +2738,241 @@
   "devsecops/interview-devsecops": [
     "faf4081786a7fa4b",
     "2026-12-23T09:38:37.279Z"
+  ],
+  "go/learning-path": [
+    "d56a14324c19594f",
+    "2026-12-23T13:06:04.663Z"
+  ],
+  "go/installation-and-toolchain": [
+    "b8f843d3323ccf58",
+    "2026-12-23T13:06:04.663Z"
+  ],
+  "go/packages-modules-and-commands": [
+    "8605be1062af3381",
+    "2026-12-23T13:06:04.663Z"
+  ],
+  "go/variables-types-and-conversions": [
+    "7ac647b0f31a3a79",
+    "2026-12-23T13:06:04.663Z"
+  ],
+  "go/control-flow-functions": [
+    "813aa7ca1aa7de68",
+    "2026-12-23T13:06:04.663Z"
+  ],
+  "go/structs-methods-and-interfaces": [
+    "2807a7a080999e7a",
+    "2026-12-23T13:06:04.663Z"
+  ],
+  "go/slices-maps-and-generics": [
+    "aff3dadfc0dbcd95",
+    "2026-12-23T13:06:04.663Z"
+  ],
+  "go/errors-defer-panic": [
+    "f266a70005488052",
+    "2026-12-23T13:06:04.663Z"
+  ],
+  "go/standard-library-io-json": [
+    "e419d849ae3f5ed5",
+    "2026-12-23T13:06:04.663Z"
+  ],
+  "go/goroutines-channels-select": [
+    "113444cfc5689ea5",
+    "2026-12-23T13:06:04.664Z"
+  ],
+  "go/context-cancellation": [
+    "eb346ebc5ef08ba1",
+    "2026-12-23T13:06:04.664Z"
+  ],
+  "go/sync-atomic-memory-model": [
+    "b75932f7aedcbc0a",
+    "2026-12-23T13:06:04.664Z"
+  ],
+  "go/http-services": [
+    "22d31cafbdd2882a",
+    "2026-12-23T13:06:04.664Z"
+  ],
+  "go/networking-and-concurrency": [
+    "34a1cd989be9de80",
+    "2026-12-23T13:06:04.664Z"
+  ],
+  "go/testing-benchmarks-race": [
+    "5f4af6c423f6c758",
+    "2026-12-23T13:06:04.664Z"
+  ],
+  "go/modules-build-cross-compile": [
+    "624520f137f4e7df",
+    "2026-12-23T13:06:04.664Z"
+  ],
+  "go/performance-profiling": [
+    "5f2be1ab5fbdc013",
+    "2026-12-23T13:06:04.664Z"
+  ],
+  "go/security-and-production": [
+    "59e9676545a96baa",
+    "2026-12-23T13:06:04.664Z"
+  ],
+  "go/project-lab": [
+    "cb1f287164ed2c90",
+    "2026-12-23T13:06:04.664Z"
+  ],
+  "go/source-runtime-scheduler": [
+    "fd13ce78fb504fe4",
+    "2026-12-23T13:06:04.664Z"
+  ],
+  "go/source-gc": [
+    "9d7d626b9876f6bb",
+    "2026-12-23T13:06:04.664Z"
+  ],
+  "go/source-interface-slice-map": [
+    "727c28b2629a1373",
+    "2026-12-23T13:06:04.664Z"
+  ],
+  "go/source-http": [
+    "93c9c31570971456",
+    "2026-12-23T13:06:04.665Z"
+  ],
+  "go/source-compiler": [
+    "cc4427aafdc5d4bb",
+    "2026-12-23T13:06:04.665Z"
+  ],
+  "go/interview-language": [
+    "645f8c88b5c037f2",
+    "2026-12-23T13:06:04.665Z"
+  ],
+  "go/interview-concurrency": [
+    "d0c6fa3166af2715",
+    "2026-12-23T13:06:04.665Z"
+  ],
+  "go/interview-http-engineering": [
+    "161ff34dc3de8c18",
+    "2026-12-23T13:06:04.665Z"
+  ],
+  "go/interview-performance": [
+    "0cf8a2d6e2a71add",
+    "2026-12-23T13:06:04.665Z"
+  ],
+  "go/interview-coding-design": [
+    "47f883edb787dcfa",
+    "2026-12-23T13:06:04.665Z"
+  ],
+  "rust/learning-path": [
+    "713d2130bfd4903f",
+    "2026-12-23T13:10:06.500Z"
+  ],
+  "rust/installation-and-cargo": [
+    "4addf0119ba06a2e",
+    "2026-12-23T13:10:06.500Z"
+  ],
+  "rust/crates-modules-workspaces": [
+    "ead695bae9dd19c8",
+    "2026-12-23T13:10:06.500Z"
+  ],
+  "rust/variables-types-control-flow": [
+    "1bd014a5370641c7",
+    "2026-12-23T13:10:06.500Z"
+  ],
+  "rust/ownership-borrowing": [
+    "036d6eab17e18eec",
+    "2026-12-23T13:10:06.500Z"
+  ],
+  "rust/structs-enums-patterns": [
+    "7e5f251dc1a20efa",
+    "2026-12-23T13:10:06.500Z"
+  ],
+  "rust/traits-generics-lifetimes": [
+    "6ba4c0e02b411fd5",
+    "2026-12-23T13:10:06.500Z"
+  ],
+  "rust/collections-iterators-closures": [
+    "29d9ee19c7c32473",
+    "2026-12-23T13:10:06.500Z"
+  ],
+  "rust/result-option-error": [
+    "5ae6b85142b1f66f",
+    "2026-12-23T13:10:06.500Z"
+  ],
+  "rust/smart-pointers-interior-mutability": [
+    "64c650c94dc953c1",
+    "2026-12-23T13:10:06.500Z"
+  ],
+  "rust/threads-channels-send-sync": [
+    "527d9deb9fc4c2a5",
+    "2026-12-23T13:10:06.501Z"
+  ],
+  "rust/async-await-tokio": [
+    "e3414fbdd03e6127",
+    "2026-12-23T13:10:06.501Z"
+  ],
+  "rust/unsafe-ffi": [
+    "c6fbbdf3fe7b97ee",
+    "2026-12-23T13:16:58.993Z"
+  ],
+  "rust/macros": [
+    "c0d71dfd566c584a",
+    "2026-12-23T13:10:06.501Z"
+  ],
+  "rust/io-networking-serde": [
+    "0baf66f77ed4ad4c",
+    "2026-12-23T13:10:06.501Z"
+  ],
+  "rust/testing-benchmark-docs": [
+    "aa4495390fb7fb52",
+    "2026-12-23T13:10:06.501Z"
+  ],
+  "rust/cargo-features-publishing": [
+    "b2cf2f6fbe88e5f6",
+    "2026-12-23T13:10:06.501Z"
+  ],
+  "rust/performance-memory-layout": [
+    "b5f5db4b4d4a914d",
+    "2026-12-23T13:10:06.501Z"
+  ],
+  "rust/production-web-service": [
+    "50f660e1ba3d3962",
+    "2026-12-23T13:10:06.501Z"
+  ],
+  "rust/project-lab": [
+    "fe0f8b1d3611446d",
+    "2026-12-23T13:10:06.501Z"
+  ],
+  "rust/source-compiler-borrow-checker": [
+    "601b475febdbefa2",
+    "2026-12-23T13:10:06.502Z"
+  ],
+  "rust/source-trait-resolution": [
+    "7d3bab773b5035c8",
+    "2026-12-23T13:10:06.502Z"
+  ],
+  "rust/source-async-runtime": [
+    "8736f8c21cf7bda9",
+    "2026-12-23T13:10:06.502Z"
+  ],
+  "rust/source-std-collections": [
+    "7c3e6408ef832945",
+    "2026-12-23T13:10:06.502Z"
+  ],
+  "rust/source-tokio": [
+    "cde5fca294c5ea16",
+    "2026-12-23T13:10:06.502Z"
+  ],
+  "rust/interview-ownership-types": [
+    "40c7ce9fbf905325",
+    "2026-12-23T13:10:06.502Z"
+  ],
+  "rust/interview-traits-lifetimes": [
+    "b4dbcb3ae6894013",
+    "2026-12-23T13:10:06.502Z"
+  ],
+  "rust/interview-concurrency-async": [
+    "69ac31ba3ea6da23",
+    "2026-12-23T13:10:06.502Z"
+  ],
+  "rust/interview-unsafe-performance": [
+    "5f81837793e34095",
+    "2026-12-23T13:10:06.502Z"
+  ],
+  "rust/interview-coding-design": [
+    "1a7a8950ed2f8106",
+    "2026-12-23T13:10:06.502Z"
   ]
 }

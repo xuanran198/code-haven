@@ -1,0 +1,27 @@
+手写题先写不变量和关闭协议，再写代码。设计题先给容量、超时、失败和回滚策略。
+
+<Question id="q-go-worker-pool" related="go/goroutines-channels-select" title="如何手写一个可停止的 worker pool？">
+定义有界任务 channel、固定 worker 数量、context 取消和 WaitGroup。生产者在发送任务时同时监听 context，关闭时先停止生产并关闭任务 channel，worker 处理完剩余任务后退出。错误通过结果 channel 或 errgroup 传播，不能让 worker 静默失败。
+</Question>
+
+<Question id="q-go-rate-limiter" related="go/sync-atomic-memory-model" title="如何实现并发安全限流器？">
+先确定按进程、用户还是资源限流，再选择令牌桶或滑动窗口。令牌更新需要单调时钟、原子或锁保护，等待必须有 context。分布式限流不能只靠本地内存，需要共享存储和明确的时钟、失败语义。
+</Question>
+
+<Question id="q-go-idempotency" related="go/http-services" title="如何为创建接口设计幂等？">
+客户端发送幂等键，服务端在事务边界内记录键、请求摘要和最终结果。重复请求返回同一结果，请求摘要冲突则报错。记录需要过期策略和并发唯一约束，超时重试不能产生第二个资源。
+</Question>
+
+<Question id="q-go-cache" related="go/security-and-production" title="如何处理缓存击穿和失效风暴？">
+为热点键设置单飞或锁，给过期时间加入抖动，设置容量和负载保护。缓存失败时要有降级策略和超时，不能让缓存成为无限重试源。指标应能区分命中、回源、等待和错误。
+</Question>
+
+<Question id="q-go-service-design" related="go/project-lab" title="如何设计一个可回滚的 Go 服务发布？">
+构建可追溯的二进制或镜像，记录 Go 版本、模块校验和配置摘要。通过健康检查和逐步流量验证，迁移保持向后兼容，失败时按版本回退。停机、日志、指标、trace 和 pprof 都要在发布前演练。
+</Question>
+
+## 复习清单
+
+- [ ] 能写出资源有上限、可取消、可观察的并发组件。
+- [ ] 能说明幂等和缓存的持久化、并发和失效边界。
+- [ ] 能从代码、指标和发布流程一起回答系统设计题。

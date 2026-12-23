@@ -1,0 +1,23 @@
+trait 题要从调用点、约束和分发方式回答。
+
+<Question id="q-rust-static-dynamic" related="rust/traits-generics-lifetimes" title="泛型和 dyn Trait 的差别是什么？" hot>
+泛型通常静态分发，编译器为具体类型单态化，调用可内联但可能增大代码。dyn Trait 通过 vtable 动态分发，适合运行时异构集合，但要求对象安全并增加间接调用。选择取决于类型集合是否已知、API 稳定性和代码大小。
+</Question>
+
+<Question id="q-rust-object-safe" related="rust/traits-generics-lifetimes" title="什么是对象安全？">
+要构造成 trait object，方法不能要求调用方知道 Self 的大小、不能返回 Self 或使用无法放进 vtable 的泛型签名，除非通过 where Self: Sized 排除。关联类型和泛型方法常常需要重新设计 API。
+</Question>
+
+<Question id="q-rust-associated-type" related="rust/traits-generics-lifetimes" title="关联类型和泛型参数如何取舍？">
+关联类型为每个实现绑定一个输出类型，适合 Iterator 的 Item 这类一对一关系。泛型参数允许同一类型针对多种参数实现 trait，适合转换器或关系型操作。看一个类型是否需要多个实现以及调用方是否要指定输出。
+</Question>
+
+<Question id="q-rust-send-sync" related="rust/threads-channels-send-sync" title="Send 和 Sync 的含义是什么？">
+Send 表示值可以安全移动到另一个线程，Sync 表示对类型的共享引用可以在线程间安全使用。编译器根据字段自动推导，Rc 和 RefCell 等单线程类型通常不满足。unsafe impl 必须给出可审计不变量和测试。
+</Question>
+
+## 复习清单
+
+- [ ] 能解释静态和动态分发的代码与资源成本。
+- [ ] 能判断一个 trait 是否适合 trait object。
+- [ ] 能说明 Send/Sync 与所有权、锁、channel 的关系。

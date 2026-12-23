@@ -1,0 +1,23 @@
+并发题先说执行资源，再说数据传递和退出。
+
+<Question id="q-rust-future-lazy" related="rust/async-await-tokio" title="Future 为什么是惰性的？">
+async 函数返回状态机 Future，创建它不会执行内部代码。executor poll Future，遇到未完成的 I/O 返回 Pending，并通过 Waker 请求后续唤醒。没有被 spawn、await 或 block_on 的 Future 不会运行。
+</Question>
+
+<Question id="q-rust-spawn-send" related="rust/async-await-tokio" title="为什么 tokio::spawn 常要求 Send 和 static？">
+多线程 runtime 可能把任务在线程间移动，因此 future 及其捕获值需要 Send。任务可能比当前栈帧活得久，所以不能借用局部变量，通常要求 static。不能满足时可用拥有数据、Arc 或单线程 LocalSet，不能直接伪造约束。
+</Question>
+
+<Question id="q-rust-blocking" related="rust/async-await-tokio" title="异步函数里能直接做阻塞 I/O 吗？">
+会阻塞 executor worker，导致其他任务无法 poll。同步文件、CPU 密集或第三方阻塞库应放到 blocking pool 或专门线程，并设置并发上限。异步 I/O 也要有 timeout 和取消，否则任务仍可能无限等待。
+</Question>
+
+<Question id="q-rust-backpressure" related="rust/threads-channels-send-sync" title="如何在 async channel 中施加背压？">
+使用有界 channel 或 semaphore，发送方在容量满时等待、超时或失败。队列大小应和下游处理能力、内存预算和延迟目标一起配置。关闭时停止生产，等待消费者清空或按策略丢弃，并让调用方能观察结果。
+</Question>
+
+## 复习清单
+
+- [ ] 能从 poll 和 waker 解释任务为什么继续执行。
+- [ ] 能隔离阻塞工作并给任务设置取消和超时。
+- [ ] 能设计有界 channel 和可观测 shutdown。

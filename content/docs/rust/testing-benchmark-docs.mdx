@@ -1,0 +1,25 @@
+Cargo 默认支持单元、集成和文档测试。测试代码可以访问当前模块的私有项，集成测试从 crate 的公开 API 验证外部契约。
+
+## 测试组织
+
+```rust
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rejects_empty_title() {
+        assert!(Task::new(1, "").is_err());
+    }
+}
+```
+
+测试应覆盖错误、边界、取消、资源释放和并发关闭。不要依赖全局可变状态或测试执行顺序。异步测试使用 runtime 提供的测试宏，时间测试使用可控时钟或短超时。
+
+## 文档测试与基准
+
+Markdown 代码块可作为文档测试，确保示例能编译。`criterion` 适合稳定的统计基准，先固定输入、预热和样本，再比较分配、吞吐和延迟。微基准不能替代端到端压测。
+
+## 工具组合
+
+`cargo test`、`cargo fmt --check`、`cargo clippy`、Miri、sanitizer 和依赖审计分别覆盖不同风险。测试失败时保留最小重现和确定性随机种子，CI 中缓存 Cargo registry 与 target 但不要跳过锁文件验证。

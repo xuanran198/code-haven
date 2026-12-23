@@ -1,0 +1,39 @@
+本实验使用标准库构建任务 API，目标是让每个设计决策都能被测试和观测。先用内存存储，最后再替换成数据库或消息系统。
+
+## 目录
+
+```text
+cmd/server/main.go
+internal/task/model.go
+internal/task/store.go
+internal/task/service.go
+internal/httpapi/handler.go
+```
+
+## 最小模型和接口
+
+```go
+type Task struct {
+    ID int64 `json:"id"`
+    Title string `json:"title"`
+    Done bool `json:"done"`
+}
+
+type Store interface {
+    Create(context.Context, string) (Task, error)
+    Get(context.Context, int64) (Task, error)
+}
+```
+
+handler 只负责 HTTP 输入输出，service 负责业务不变量，store 负责并发安全和持久化。创建接口限制标题长度，详情接口区分 404 和存储故障，所有操作接收 context。
+
+## 验收清单
+
+- `POST /tasks` 合法请求返回 201，空标题返回 400。
+- `GET /tasks/:id` 找不到返回 404，存储故障返回 500。
+- 请求体超过上限时快速失败，响应不包含内部错误。
+- `go test ./...`、`go test -race ./...` 全部通过。
+- SIGTERM 后不再接收新任务，正在处理的请求在截止时间内完成。
+- 暴露受保护的 pprof 和 `/metrics`，能定位一次慢请求。
+
+完成后把内存 store 替换为数据库，实现幂等键和 outbox，再比较锁、连接池和消息重试的影响。

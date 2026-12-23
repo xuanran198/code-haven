@@ -1,0 +1,23 @@
+性能题先说明观测方法和基线，再谈优化。
+
+<Question id="q-go-profile-choice" related="go/performance-profiling" title="CPU profile、Heap profile 和 Trace 分别解决什么问题？">
+CPU profile 看采样期间的计算热点，Heap profile 看存活对象和分配路径，Trace 看 goroutine 调度、GC、网络和阻塞的时间线。它们回答的问题不同，通常先用请求指标定位，再选择 profile 验证假设。
+</Question>
+
+<Question id="q-go-escape" related="go/source-compiler" title="变量逃逸到堆一定是性能问题吗？">
+不一定。逃逸由生命周期、接口、闭包和返回地址决定，堆对象可能是正确的所有权选择。只有当 profile 显示分配或 GC 成本成为瓶颈时，才结合 `-gcflags=-m`、benchmark 和对象生命周期优化。
+</Question>
+
+<Question id="q-go-gc-tuning" related="go/source-gc" title="如何理解 GOGC 和 GOMEMLIMIT？">
+GOGC 调整目标堆相对上轮存活堆的增长比例，影响 GC 频率和内存占用。GOMEMLIMIT 为 Go runtime 提供软内存目标。两者都不能替代减少不必要分配、修复泄漏和控制缓存，容器还要评估非 Go 内存与 RSS。
+</Question>
+
+<Question id="q-go-latency" related="go/performance-profiling" title="线上 p99 延迟升高时先查什么？">
+先按请求路径拆分 p50、p95、p99，区分 CPU、排队、GC、锁、网络和下游等待。再用 trace、block/mutex profile、连接池和队列指标验证。避免先改 GOGC 或增加实例而没有证据。
+</Question>
+
+## 复习清单
+
+- [ ] 能根据症状选择 profile。
+- [ ] 能解释分配、GC、队列和连接池的相互影响。
+- [ ] 能用可重复基准证明优化没有破坏正确性。

@@ -1,0 +1,46 @@
+Go 的包是编译和依赖的基本单元，模块是版本发布和依赖解析的边界。目录名、包名和导入路径相关但不相同。
+
+## 包与导出
+
+同一目录下的非测试 Go 文件通常属于同一个包。首字母大写的标识符可被其他包访问，小写标识符只在当前包可见。包名服务于源码阅读，导入路径服务于模块解析。
+
+```go
+package money
+
+type Amount int64 // 以最小货币单位保存
+
+func FromCents(value int64) Amount { return Amount(value) }
+func (a Amount) Cents() int64      { return int64(a) }
+```
+
+`internal` 目录限制导入方必须位于父目录树中，适合放不想公开的实现。`cmd` 目录常用于多个可执行入口，`internal` 和 `pkg` 的含义由项目约定决定，不要仅凭目录名推断 API 稳定性。
+
+## 模块与版本
+
+`go.mod` 声明模块路径、Go 语言版本和依赖。模块路径应与发布仓库地址一致。依赖版本由最小版本选择算法参与解析，`go.sum` 保存校验和。升级前先用 `go mod graph` 和 `go mod why -m` 看清依赖来源。
+
+```go
+module example.com/shop
+
+go 1.25
+
+require example.com/money v1.2.0
+```
+
+主版本大于等于 2 时，模块路径通常带 `/v2`。发布库时要保持 API 兼容，应用项目可以通过替换或私有代理临时验证分支。
+
+## init 与导入副作用
+
+包变量先初始化，再按依赖顺序执行 `init`。导入下划线包只触发其初始化，用于注册驱动或插件。初始化逻辑过重会拖慢启动并隐藏依赖，优先使用显式构造函数。
+
+## 常用排查命令
+
+```bash
+go list -m -json all
+go mod why -m example.com/money
+go mod graph
+go work init ./service ./worker
+go work use ./shared
+```
+
+`go work` 适合本地多模块联调，发布和 CI 仍应验证每个模块独立可构建。

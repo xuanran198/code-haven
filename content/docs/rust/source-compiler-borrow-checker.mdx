@@ -1,0 +1,15 @@
+Rustc 不是直接在源码上检查所有规则，而是把程序逐层降低为适合分析的中间表示。
+
+## 主要阶段
+
+1. lexer/parser 生成 AST，检查语法和宏展开入口。
+2. HIR 简化语法，连接名字解析、trait 和类型检查。
+3. THIR/MIR 把控制流、借用和 drop 关系显式化。
+4. borrow checker 在 MIR 上做区域推理、借用冲突和移动分析。
+5. codegen 通过 LLVM 或其他后端生成目标代码。
+
+## 借用检查的抓手
+
+借用检查器跟踪 place、move path、loan 和 region。NLL 让生命周期按最后一次使用收缩。两阶段借用解释了某些方法调用中“先借用再修改”的合法性。错误信息由诊断系统结合 span、候选修复和生命周期关系生成。
+
+阅读源码可从 `compiler/rustc_parse`、`rustc_hir`、`rustc_middle/mir`、`rustc_borrowck` 和 `rustc_codegen_llvm` 开始。用 `rustc -Zunpretty`、MIR dump 和最小例子对照，不把内部数据结构当作稳定 API。

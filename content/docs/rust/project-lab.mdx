@@ -1,0 +1,38 @@
+本实验用 Rust 构建一个任务 API，目标是把所有权和类型约束落到可运行服务。可以使用 Axum、Tokio、Serde 和 SQLx，也可以先用内存 store 完成第一阶段。
+
+## 目录
+
+```text
+crates/domain/src/lib.rs
+crates/api/src/main.rs
+crates/api/src/handlers.rs
+crates/api/src/store.rs
+```
+
+## 领域类型
+
+```rust
+pub struct TaskId(u64);
+pub struct Title(String);
+
+impl Title {
+    pub fn parse(input: impl Into<String>) -> Result<Self, DomainError> {
+        let value = input.into();
+        if value.trim().is_empty() { return Err(DomainError::EmptyTitle); }
+        Ok(Self(value))
+    }
+}
+```
+
+handler 只接收 DTO 并返回响应，domain crate 不依赖 HTTP。store trait 以 `async fn` 或 boxed future 定义读取和写入，内存实现用于测试，数据库实现负责事务和唯一约束。
+
+## 验收清单
+
+- 合法创建返回 201，空标题返回稳定错误码，缺失 ID 返回 404。
+- 所有外部输入有长度、格式和权限校验，错误链保留 source。
+- 下游调用有超时，任务和 channel 有界，取消会释放资源。
+- `cargo fmt --check`、`cargo clippy -- -D warnings`、`cargo test` 通过。
+- 使用 tracing 记录请求，提供 health、metrics 和优雅停机。
+- 生成 release 镜像并在目标架构运行 smoke test。
+
+完成后增加幂等键、outbox 和数据库迁移，比较同步锁、异步锁和消息传递的取舍。

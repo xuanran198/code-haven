@@ -1,0 +1,31 @@
+Rust 的 crate 是编译单元，binary crate 有 `main.rs`，library crate 有 `lib.rs`。module 用于组织命名空间和可见性，workspace 让多个 crate 共享锁文件和构建目录。
+
+## 模块与可见性
+
+```rust
+mod account {
+    pub struct UserId(u64);
+
+    impl UserId {
+        pub fn new(value: u64) -> Self { Self(value) }
+    }
+}
+
+use account::UserId;
+```
+
+默认私有，`pub` 只让路径对父模块可见，`pub(crate)` 允许当前 crate，`pub(super)` 允许父模块。公开类型的字段和 trait 约束会组成 API，设计时要避免无意暴露内部表示。
+
+## 路径和 use
+
+绝对路径从 crate 根开始，`crate::` 表示当前 crate，`super::` 表示父模块，外部 crate 通过依赖名访问。`use` 只是引入名字，不改变可见性。模块文件可以用内联模块或同名文件/目录组织，避免在一个文件里堆叠所有代码。
+
+## Workspace
+
+```toml
+[workspace]
+members = ["crates/api", "crates/domain", "crates/cli"]
+resolver = "3"
+```
+
+workspace 共享 `Cargo.lock` 和 target 目录，但每个 package 仍有自己的版本、依赖和发布边界。先让 domain crate 不依赖运行时，再由 api 和 cli 适配外部输入。

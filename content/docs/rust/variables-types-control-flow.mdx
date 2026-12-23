@@ -1,0 +1,28 @@
+Rust 默认不可变。可变性是绑定的一部分，编译器会阻止未声明的写入，减少共享状态的意外修改。
+
+## 绑定与类型
+
+```rust
+let port: u16 = 8080;
+let mut attempts = 0;
+attempts += 1;
+let parsed = "42".parse::<u32>()?;
+```
+
+shadowing 可以让同一个名字经过多次类型转换，但它创建的是新绑定。整数类型有明确宽度，跨网络和文件格式时显式指定。浮点数不适合金额和精确比较。元组和数组长度属于类型，Vec 是可变长度集合。
+
+## 模式匹配
+
+`match` 必须覆盖所有可能性，编译器会提示遗漏。`if let` 和 `while let` 适合只关心一个分支的情况，模式可以解构结构体、元组、引用和 enum。
+
+```rust
+match result {
+    Ok(value) if value > 0 => println!("{value}"),
+    Ok(_) => println!("zero"),
+    Err(error) => eprintln!("{error}"),
+}
+```
+
+## 循环和迭代器
+
+`for` 通过 `IntoIterator` 获取迭代器，`break value` 可以返回结果。`loop` 适合等待条件或状态机。避免用索引遍历需要借用的集合，优先使用迭代器让边界和所有权更清晰。

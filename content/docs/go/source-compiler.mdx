@@ -1,0 +1,17 @@
+Go 编译流程可以分为解析、类型检查、中间表示、SSA 优化、机器码生成、包归档和链接。编译器同时承担语言规则检查、内联、边界检查消除和逃逸分析。
+
+## 观察编译器
+
+```bash
+go tool compile -S file.go
+go build -gcflags=-m=2 ./...
+go build -work ./cmd/server
+```
+
+`-gcflags=-m` 可显示变量是否逃逸到堆以及内联提示。逃逸到堆不一定是坏事，接口、闭包、返回地址和生命周期都会影响判断。不要为了让变量留在栈上牺牲可读性，先用 profile 确认分配是瓶颈。
+
+## SSA 与链接
+
+SSA 让优化以显式值流表达，便于常量传播、死代码消除、范围分析和寄存器分配。链接器合并包、符号、重定位和调试信息，生成平台相关的可执行文件。`-trimpath`、build ID 和 DWARF 选项会影响可复现性和调试能力。
+
+源码阅读可从 `cmd/compile/internal/noder`、`typecheck`、`ssa`、`regalloc` 和 `cmd/link` 开始。用 `go tool objdump` 对照函数边界，避免把某个版本的汇编布局当成语言保证。

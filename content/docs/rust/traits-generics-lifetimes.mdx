@@ -1,0 +1,29 @@
+trait 是行为契约。实现 trait 的类型必须满足方法签名和约束，泛型函数可以在编译期检查并通常静态分发。
+
+## Trait 与泛型
+
+```rust
+trait Summary {
+    fn summary(&self) -> String;
+}
+
+fn print_summary<T: Summary>(value: &T) {
+    println!("{}", value.summary());
+}
+```
+
+`where` 子句适合复杂约束。trait 可以有默认方法和关联类型。把依赖写成最小 trait，测试可以提供内存实现，生产可以提供数据库实现。
+
+## Trait object
+
+`Box<dyn Summary>` 通过 vtable 进行动态分发，适合运行时才知道具体类型的集合。trait object 需要对象安全，不能依赖 Self 返回类型、泛型方法或某些关联项。静态泛型和动态 trait object 是取舍，不是简单的快慢等级。
+
+## 生命周期约束
+
+```rust
+fn longest<'a>(left: &'a str, right: &'a str) -> &'a str {
+    if left.len() >= right.len() { left } else { right }
+}
+```
+
+标注说明返回引用至少和两个输入中较短的生命周期一样长。`'static` 表示整个程序期间有效，不等于“永远不释放”，也不应为了通过编译器而随意加上。高阶 trait bound、关联类型和 `impl Trait` 适合进一步表达借用关系，但先从最小签名开始。

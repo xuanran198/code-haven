@@ -1,0 +1,42 @@
+Rust 工具链由 rustup 管理，项目构建和依赖由 Cargo 驱动。先固定 toolchain 和 edition，再让 Cargo 生成可重复的构建流程。
+
+## 安装与版本
+
+```bash
+rustup toolchain install stable
+rustup default stable
+rustc --version
+cargo --version
+rustup show
+```
+
+项目可以用 `rust-toolchain.toml` 固定频道或具体版本。edition 是语法和模块规则的版本边界，不等于编译器版本。新项目通常显式写 edition，升级时先跑测试和 clippy。
+
+## 创建和验证项目
+
+```bash
+cargo new task-cli
+cd task-cli
+cargo fmt --check
+cargo check
+cargo test
+cargo clippy --all-targets --all-features -- -D warnings
+cargo run -- --help
+cargo build --release
+```
+
+`cargo check` 只做快速检查，`cargo build` 生成产物，`cargo test` 运行单元、集成和文档测试。`cargo fmt` 统一格式，Clippy 提供习惯用法和潜在错误提示。发布构建默认在 `target/release`。
+
+## Cargo.toml 的核心字段
+
+```toml
+[package]
+name = "task-cli"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+```
+
+依赖版本范围仍由 Cargo.lock 解析。应用应提交锁文件，库通常根据团队策略决定是否提交。通过 `cargo tree -i crate_name` 查看反向依赖，升级前检查 MSRV、features 和许可证。

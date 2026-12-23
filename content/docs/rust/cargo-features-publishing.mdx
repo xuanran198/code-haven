@@ -1,0 +1,20 @@
+Cargo features 是编译期能力开关。默认 features 应保持轻量，新增 feature 要考虑依赖树、可组合性、文档和测试矩阵。
+
+## Feature 设计
+
+```toml
+[features]
+default = ["json"]
+json = ["dep:serde", "dep:serde_json"]
+http = ["dep:tokio", "dep:reqwest"]
+```
+
+库不能假设用户启用了某个默认 feature，公开 API 要在各组合下编译。应用项目可以减少 feature 复杂度，优先拆 crate 或配置文件。用 `cargo tree -e features` 查看启用路径。
+
+## 发布检查
+
+发布前运行 `cargo package --list`，检查 README、许可证、文档和源码是否完整。记录 MSRV、edition、依赖版本和安全公告策略。应用提交 Cargo.lock，库的锁文件策略要与团队一致。生成二进制时记录 target triple、链接器、构建 profile 和版本信息。
+
+## 交叉编译
+
+为目标平台安装 target，选择 musl 或系统 libc 时评估 DNS、TLS、时区和动态库。容器多阶段构建中固定工具链和依赖缓存，最终镜像只保留二进制、证书和必要配置。发布制品按 checksum 或签名验证，部署按 digest 回滚。

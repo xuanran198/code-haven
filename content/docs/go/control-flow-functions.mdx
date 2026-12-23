@@ -1,0 +1,30 @@
+Go 只有一种循环关键字 `for`，但可以表达计数、条件、无限循环和 range。控制流保持简单，复杂分支应拆成函数或小的状态机。
+
+## 条件和循环
+
+```go
+for i := 0; i < 3; i++ { fmt.Println(i) }
+for len(queue) > 0 { queue = queue[1:] }
+for key, value := range prices { fmt.Println(key, value) }
+```
+
+`range` 会复制元素或键值对。大结构体数组可以使用索引访问，避免不必要的复制。map 的遍历顺序未定义，输出和测试不要依赖它。
+
+## 函数与返回值
+
+函数可以返回多个值，惯用形式是“结果加 error”。命名返回值只在短函数和需要统一清理时使用，过长函数会让返回变量的来源不清晰。参数按值传递，切片、map、指针和接口的值里可能携带共享数据。
+
+```go
+func ParsePort(raw string) (int, error) {
+    port, err := strconv.Atoi(raw)
+    if err != nil { return 0, fmt.Errorf("parse port: %w", err) }
+    if port < 1 || port > 65535 { return 0, fmt.Errorf("port out of range") }
+    return port, nil
+}
+```
+
+## defer、闭包和函数值
+
+`defer` 按后进先出执行，参数在注册时求值。循环中注册大量 defer 会增加资源占用，长循环可显式封装单次迭代。闭包捕获变量而不是值，异步启动 goroutine 时要确认每次迭代使用的是哪个变量。
+
+可变参数会接收一个切片，传入现有切片时使用 `fn(values...)`。函数值适合注入策略和测试替身，但要注意捕获的状态和生命周期。

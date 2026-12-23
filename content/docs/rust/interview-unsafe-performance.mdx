@@ -1,0 +1,23 @@
+unsafe 题要把“编译器不再证明的事实”写出来。
+
+<Question id="q-rust-unsafe-contract" related="rust/unsafe-ffi" title="unsafe 代码需要证明什么？" hot>
+需要证明裸指针有效、对齐、初始化、长度和别名规则满足，外部函数 ABI 和线程约束正确，资源只释放一次。安全封装应把 unsafe 限制在最小区域，对外提供安全前置条件明确的 API，并用边界、并发和工具测试验证。
+</Question>
+
+<Question id="q-rust-ffi-layout" related="rust/unsafe-ffi" title="为什么 FFI 结构体要使用 repr(C)？">
+Rust 默认布局可能随编译器变化，repr(C) 才按 C ABI 规则排列字段。它不自动解决字符串、Vec、枚举、所有权和释放问题，跨边界仍要定义长度、编码、错误和生命周期。
+</Question>
+
+<Question id="q-rust-clone-cost" related="rust/performance-memory-layout" title="Rust 的 clone 是零成本的吗？">
+不是。对 String、Vec、集合和大对象，clone 会分配并复制数据。应先明确所有权，使用借用或 Arc 共享只读数据，只有 profile 证明成本时才改 API，避免为省 clone 引入复杂生命周期。
+</Question>
+
+<Question id="q-rust-layout" related="rust/performance-memory-layout" title="能否依赖 Rust 默认内存布局？">
+只有文档明确保证的布局才能作为契约。FFI 或二进制协议使用 repr(C)、repr(transparent) 或显式编码，不能通过 transmute 猜测字段偏移。性能分析可以观察布局，但不能把观察结果当稳定 ABI。
+</Question>
+
+## 复习清单
+
+- [ ] 能写出 unsafe 前置条件和封装不变量。
+- [ ] 能区分所有权设计、分配成本和锁竞争。
+- [ ] 能用基准、profile 和 sanitizer 证明优化。
