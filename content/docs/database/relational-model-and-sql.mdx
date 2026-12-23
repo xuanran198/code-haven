@@ -1,0 +1,48 @@
+关系数据库把数据表示为关系，也就是带有列定义和行的表。SQL 描述要读取或改变的结果，数据库负责选择执行计划。正确性来自数据类型、约束和事务，而不是只来自应用代码。
+
+## 表、键与关系
+
+主键唯一标识一行，外键表达表之间的引用。自然键有业务含义，代理键通常是稳定的内部标识。选择主键时考虑唯一性、长度、排序特征、生成方式和跨系统迁移。
+
+```sql
+CREATE TABLE users (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    email varchar(320) NOT NULL UNIQUE,
+    created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE orders (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id bigint NOT NULL REFERENCES users(id),
+    status varchar(20) NOT NULL CHECK (status IN ('pending', 'paid', 'cancelled')),
+    created_at timestamptz NOT NULL DEFAULT now()
+);
+```
+
+## NULL 与三值逻辑
+
+`NULL` 表示未知或缺失，不等于空字符串和零。`NULL = NULL` 的结果不是 `TRUE`，而是 `UNKNOWN`。使用 `IS NULL`、`COALESCE` 和明确的 `NOT NULL` 约束表达业务语义。
+
+## SQL 的逻辑处理顺序
+
+常见逻辑顺序是 `FROM`、`WHERE`、`GROUP BY`、`HAVING`、`SELECT`、`ORDER BY`、`LIMIT`。因此不能在同一层 `WHERE` 直接引用 `SELECT` 别名。优化器可能改变物理执行顺序，但结果必须符合逻辑语义。
+
+## 增删改
+
+```sql
+INSERT INTO users(email) VALUES ('ada@example.com');
+UPDATE users SET email = lower(email) WHERE id = 1;
+DELETE FROM users WHERE id = 1;
+```
+
+写操作必须带有明确的 `WHERE`，批量删除先用同样条件执行 `SELECT` 检查。应用使用参数绑定，不把用户输入拼进 SQL。
+
+## 数据类型
+
+金额使用定点数或最小单位整数，时间带时区保存，标识符保持稳定字符串或整数。JSON、数组和空间类型适合特定场景，不能用来逃避关系建模和约束。
+
+## 规范化与反规范化
+
+规范化减少重复和更新异常，常见目标是让一个事实只在一个位置维护。为读取性能反规范化时，要写清同步策略、重建脚本和校验任务，不能只复制字段。
+
+[PostgreSQL 数据定义](https://www.postgresql.org/docs/current/ddl.html)

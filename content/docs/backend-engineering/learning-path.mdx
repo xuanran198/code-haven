@@ -1,0 +1,25 @@
+后端工程学习要从一次请求的完整生命周期开始。先掌握协议、接口、数据和错误，再进入认证、缓存、消息、分布式、可观测性和发布。语言和框架只是实现手段，服务边界、数据一致性和故障处理才是核心。
+
+## 学完后应能独立完成
+
+| 阶段 | 可验收结果 | 先读文章 |
+| --- | --- | --- |
+| 请求基础 | 能设计清晰的 HTTP API、状态码、校验和错误契约 | [HTTP、API 与协议](/docs/backend-engineering/http-api-and-protocols) · [路由、校验与错误处理](/docs/backend-engineering/routing-validation-errors) |
+| 业务安全 | 能实现认证、授权、租户隔离、密钥和审计 | [认证、授权与会话](/docs/backend-engineering/authentication-authorization) · [后端安全](/docs/backend-engineering/security-hardening) |
+| 数据一致性 | 能划分事务、处理幂等、缓存和消息重试 | [数据访问与事务边界](/docs/backend-engineering/data-access-and-transactions) · [幂等、重试与去重](/docs/backend-engineering/idempotency-retries) |
+| 分布式 | 能设计服务拆分、消息、限流、熔断和故障恢复 | [消息队列与事件驱动](/docs/backend-engineering/messaging-events) · [弹性、限流与降级](/docs/backend-engineering/resilience-rate-limit) |
+| 生产 | 能部署服务、观测延迟、处理后台任务和优雅退出 | [可观测性与故障排查](/docs/backend-engineering/observability) · [部署、进程与运行时](/docs/backend-engineering/deployment-runtime) |
+| 设计 | 能从约束、容量、数据和演进路径完成系统设计 | [分布式系统基础](/docs/backend-engineering/distributed-systems) · [后端系统设计面试题](/docs/backend-engineering/interview-system-design) |
+
+## 一条项目主线
+
+1. 用一个任务 API 实现资源建模、路由、输入校验、错误响应和分页。
+2. 接入数据库，明确事务边界、唯一约束、迁移和连接池。
+3. 增加认证、对象级授权、幂等键、缓存和异步任务。
+4. 用消息队列处理事件，加入重试、死信、限流、超时和熔断。
+5. 接入日志、指标、Trace、健康检查和优雅停机。
+6. 用容器和 CI 发布，压测容量，注入依赖故障并验证回滚。
+
+## 复习方法
+
+任何后端设计都回答五件事。请求如何进入，数据谁负责，失败如何传播，重试会不会重复副作用，发布后如何观测和恢复。

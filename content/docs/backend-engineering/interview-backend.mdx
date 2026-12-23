@@ -1,0 +1,27 @@
+后端基础题先从一次请求的生命周期回答，再补数据、错误、安全和生产边界。
+
+<Question id="q-backend-api-idempotent" related="backend-engineering/idempotency-retries" title="HTTP API 的幂等性和接口去重有什么区别？" hot>
+HTTP 方法的幂等性描述重复请求的最终效果，接口去重描述服务如何识别同一业务意图。POST 也可以通过幂等键实现安全重试，服务要保存参数摘要、状态和结果。
+</Question>
+
+<Question id="q-backend-timeout" related="backend-engineering/resilience-rate-limit" title="超时应该设置在哪些层？">
+客户端、网关、服务、连接池、数据库和下游请求都需要超时，但总请求截止时间要向下传播。只在最外层设置超时会让内部资源继续等待，形成线程和连接泄漏。
+</Question>
+
+<Question id="q-backend-cache" related="backend-engineering/caching" title="缓存更新和失效如何选择？">
+数据库是权威时，写入后失效通常比更新简单，但要处理旧值回填和删除失败。更新适合能保证版本顺序的场景，关键是定义陈旧窗口、重建和降级。
+</Question>
+
+<Question id="q-backend-message" related="backend-engineering/messaging-events" title="消息至少一次投递如何避免重复副作用？">
+消费者使用业务唯一键或消息 ID 去重，数据库约束作为最后防线。确认在副作用完成后执行，失败进入有上限重试和死信。不能把 broker 的投递语义当成业务精确一次。
+</Question>
+
+<Question id="q-backend-auth" related="backend-engineering/authentication-authorization" title="认证和授权为什么要分开？">
+认证确认主体身份，授权决定主体是否能对某资源执行某动作。认证成功不代表能访问所有租户或对象，授权必须在每次资源操作中检查所有权和策略。
+</Question>
+
+## 复习清单
+
+- [ ] 能设计状态码、错误码、分页和版本兼容。
+- [ ] 能说明超时、重试、幂等、缓存和消息的相互影响。
+- [ ] 能从日志、指标、Trace、数据库和发布记录定位故障。

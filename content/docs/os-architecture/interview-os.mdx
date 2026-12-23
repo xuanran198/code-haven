@@ -1,0 +1,27 @@
+操作系统题先说明抽象边界，再结合一次系统调用、调度或缺页路径回答。
+
+<Question id="q-os-process-thread" related="os-architecture/processes-threads" title="进程和线程的核心区别是什么？" hot>
+进程拥有独立虚拟地址空间和资源隔离，线程共享进程地址空间但有独立栈和寄存器。进程切换和通信通常更重，线程共享状态更快但需要同步。
+</Question>
+
+<Question id="q-os-page-fault" related="os-architecture/virtual-memory-paging" title="缺页异常一定表示程序出错吗？">
+不一定。按需加载、写时复制和 mmap 都会故意触发可恢复缺页。内核验证地址和权限，无法建立合法映射时才向进程报告段错误。
+</Question>
+
+<Question id="q-os-deadlock" related="os-architecture/synchronization-deadlocks" title="如何预防和排查死锁？">
+通过固定锁顺序、减少嵌套、超时和资源分级破坏死锁条件。排查要保留线程栈、锁拥有者、等待图和时间线，不能只增加超时。
+</Question>
+
+<Question id="q-os-cache" related="os-architecture/memory-hierarchy" title="为什么顺序数组常比链表快？">
+数组利用空间局部性，缓存线一次带入相邻元素，预取器也更容易工作。链表需要指针跳转，可能产生缓存和 TLB miss。最终要用真实访问模式和 profile 验证。
+</Question>
+
+<Question id="q-os-syscall" related="os-architecture/syscalls-and-kernel-boundary" title="系统调用为什么比普通函数调用重？">
+系统调用要切换特权级、保存恢复状态、验证用户指针和访问内核资源，可能获取锁或等待 I/O。减少调用次数、批量传输和异步 I/O 可以降低开销。
+</Question>
+
+## 复习清单
+
+- [ ] 能沿系统调用、缺页、调度和文件读写画出状态变化。
+- [ ] 能区分用户态、内核态、进程、线程、虚拟页和物理页。
+- [ ] 能用资源、锁、队列和时间线解释系统故障。

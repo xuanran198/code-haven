@@ -1,0 +1,27 @@
+计算机组成题要把性能拆成指令、缓存、内存、分支、I/O 和并行，而不是只背 CPU 主频。
+
+<Question id="q-arch-abi" related="os-architecture/boot-link-load" title="ABI 解决了什么问题？" hot>
+ABI 约定寄存器、栈、参数、返回值、调用者和被调用者保存规则、数据布局和链接符号，使不同编译单元和库能够互相调用。跨平台时 ABI 变化会影响二进制兼容。
+</Question>
+
+<Question id="q-arch-cache-miss" related="os-architecture/memory-hierarchy" title="缓存 miss 为什么会拖慢程序？">
+缓存 miss 需要从更低层级取数据，延迟远高于寄存器或 L1 命中，还可能引起预取、带宽和 TLB 压力。数据布局和访问顺序通常比语法微优化更重要。
+</Question>
+
+<Question id="q-arch-branch" related="os-architecture/cpu-pipeline" title="分支预测错误会发生什么？">
+处理器会清空错误路径上的投机指令并重新取正确路径，损失若干周期，复杂控制流和不可预测数据会放大损失。先用硬件计数器证实，再改变算法或数据布局。
+</Question>
+
+<Question id="q-arch-static-dynamic" related="os-architecture/boot-link-load" title="静态链接和动态链接如何取舍？">
+静态链接减少运行时库依赖，产物更大且更新重复。动态链接共享库和修复方便，但依赖搜索路径、ABI 和版本。容器和发行版策略决定最终选择。
+</Question>
+
+<Question id="q-arch-container-vm" related="os-architecture/virtualization-containers" title="容器和虚拟机的隔离差异是什么？">
+虚拟机通常隔离内核和设备，容器共享宿主内核，依靠 namespace、cgroup、capability 和 seccomp 隔离视图与资源。容器启动快，但内核边界和特权配置需要额外防护。
+</Question>
+
+## 复习清单
+
+- [ ] 能解释数据从寄存器、缓存、内存到磁盘的路径。
+- [ ] 能说明编译、链接、加载和系统调用之间的边界。
+- [ ] 能从缓存、分支、带宽、调度和 I/O 拆解性能问题。

@@ -1,0 +1,30 @@
+AI 应用开发不是把模型接到一个聊天框。完整系统需要模型调用、上下文构建、工具与数据边界、评测、安全、成本、延迟和运行时观测。先做可验收的单任务应用，再扩展到检索和 Agent。
+
+## 学完后应能独立完成
+
+| 阶段 | 可验收结果 | 先读文章 |
+| --- | --- | --- |
+| 模型基础 | 能解释 token、上下文、采样、模型能力和失败类型 | [大语言模型基础](/docs/ai-engineering/llm-foundations) · [模型 API 与请求生命周期](/docs/ai-engineering/model-api) |
+| 输出控制 | 能让模型返回可校验的结构化结果并处理失败 | [提示词与上下文工程](/docs/ai-engineering/prompting-context) · [结构化输出与 Schema](/docs/ai-engineering/structured-output) |
+| 知识接入 | 能设计分块、嵌入、检索、重排和引用的 RAG 管线 | [Embedding 与向量检索](/docs/ai-engineering/embeddings-vector-search) · [RAG 检索增强生成](/docs/ai-engineering/rag) |
+| 行动能力 | 能用工具调用和状态机实现可控 Agent | [工具调用与函数执行](/docs/ai-engineering/tool-calling) · [Agent、工作流与状态机](/docs/ai-engineering/agents-workflows) |
+| 质量安全 | 能建立离线评测、线上监控、提示词注入和权限防线 | [评测、回归与质量门禁](/docs/ai-engineering/evals-regression) · [提示词注入与 AI 安全](/docs/ai-engineering/prompt-injection-safety) |
+| 生产交付 | 能控制 token、成本、延迟、隐私、流式输出和模型发布 | [成本、延迟与容量](/docs/ai-engineering/cost-latency-capacity) · [AI 应用部署与模型服务](/docs/ai-engineering/deployment-serving) |
+
+## 一条项目主线
+
+1. 做一个带引用的知识问答服务，先用固定文档和单模型完成端到端闭环。
+2. 为输入、检索结果和输出建立 schema，记录 prompt、模型版本、延迟、token 和错误。
+3. 加入工具调用，只允许白名单工具，所有写操作要求权限和确认。
+4. 建立包含正确性、引用、拒答、安全和成本的评测集，接入发布门禁。
+5. 增加流式输出、缓存、限流、降级和隐私删除，再做故障和提示词注入演练。
+
+## 复习方法
+
+每个 AI 功能都回答四件事。模型看到了什么，模型能做什么，失败如何被检测，副作用由谁授权。任何“自主”行为都应先落成显式状态机和可审计事件。
+
+## 官方资料入口
+
+- [OpenAI API 文档](https://developers.openai.com/api/docs/)
+- [Hugging Face 文档](https://huggingface.co/docs)
+- [NVIDIA 推理文档](https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/)

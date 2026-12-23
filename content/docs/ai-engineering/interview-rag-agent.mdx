@@ -1,0 +1,27 @@
+AI 系统设计题要把“模型会回答”拆成可验证的服务、数据和安全流程。
+
+<Question id="q-ai-doc-assistant" related="ai-engineering/rag" title="设计企业文档问答系统时如何保证权限？" hot>
+文档入库保存租户、ACL、版本和来源，检索时先做权限过滤，再做向量或关键词召回。缓存键包含权限和版本，回答引用可定位来源，删除传播到索引和缓存。
+</Question>
+
+<Question id="q-ai-cost" related="ai-engineering/cost-latency-capacity" title="如何降低 AI 应用成本而不明显损失质量？">
+先测量 token、检索、工具和重试成本，再压缩上下文、缓存稳定步骤、路由简单任务到小模型、减少重复工具调用，并用评测验证质量。设置租户和功能预算。
+</Question>
+
+<Question id="q-ai-safety" related="ai-engineering/prompt-injection-safety" title="RAG 中的网页提示词注入怎么处理？">
+网页内容是不可信数据，不能覆盖系统策略。检索结果标记来源，工具权限独立校验，输出和动作经过策略、敏感信息和人工确认检查，并用攻击集持续回归。
+</Question>
+
+<Question id="q-ai-stream" related="ai-engineering/streaming-multimodal" title="流式输出的失败状态如何表达？">
+协议区分片段、工具调用、引用、取消、错误和完成。客户端不能把已显示的片段当成最终成功，服务端保存可重建状态，断线可继续或明确失败。
+</Question>
+
+<Question id="q-ai-memory" related="ai-engineering/memory-and-conversation" title="如何设计可删除的用户记忆？">
+把记忆作为带来源、版本、时间和租户的独立数据，写入前明确同意，读取时做权限过滤，删除覆盖主库、向量、缓存、日志和备份生命周期，模型摘要不能绕过删除。
+</Question>
+
+## 复习清单
+
+- [ ] 能把 Agent 设计成有状态、有限步数和可审计的工作流。
+- [ ] 能把质量、隐私、安全和成本写成验收指标。
+- [ ] 能在模型不可用、检索损坏或工具失败时保持业务状态正确。

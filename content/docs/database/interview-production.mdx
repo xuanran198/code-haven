@@ -1,0 +1,31 @@
+数据库生产题要从数据正确性、资源容量、故障恢复和变更路径回答，不能只说“加索引”或“上缓存”。
+
+<Question id="q-db-isolation" related="database/transactions-and-isolation" title="如何选择事务隔离级别？" hot>
+先列出业务允许的并发异常，再选择目标数据库能提供的级别。强隔离可能带来冲突和重试，弱隔离需要业务锁、版本号或约束补足。所有选择都要用并发测试验证。
+</Question>
+
+<Question id="q-db-deadlock" related="database/locks-mvcc-and-concurrency" title="线上死锁如何处理？">
+保留死锁日志和事务 SQL，找出环形等待和锁顺序。缩短事务、统一加锁顺序、补充索引减少锁范围，并对可重试错误做有上限的整事务重试。不能只把锁等待超时调大。
+</Question>
+
+<Question id="q-db-replica-read" related="database/replication-and-ha" title="读副本延迟时怎样保证读己之写？">
+写入后在一段时间内路由到主库，或携带日志位点等待副本追平，也可以按业务关键路径禁用副本读取。接口要定义延迟容忍，不能假设复制立即可见。
+</Question>
+
+<Question id="q-db-migration" related="database/backup-restore-and-migration" title="大表在线迁移怎么设计？" hot>
+采用扩展、回填、切换、清理，分批提交并监控锁和复制延迟。新旧代码兼容期间保留旧字段，失败时停止回填或执行前向修复。迁移前必须做恢复演练和容量评估。
+</Question>
+
+<Question id="q-db-cache" related="database/caching-and-consistency" title="缓存和数据库不一致怎么处理？">
+先定义数据库为权威，再选择失效、更新、消息通知或短 TTL 策略。处理并发旧值回填、热点重建、负缓存和删除失败，监控陈旧度而不只看命中率。
+</Question>
+
+<Question id="q-db-backup" related="database/backup-restore-and-migration" title="备份成功为什么不代表可恢复？">
+备份命令成功只说明文件生成。恢复还依赖日志链、权限、版本、密钥、时间点和应用兼容。定期恢复到隔离环境并测量 RPO、RTO，才能证明备份有效。
+</Question>
+
+## 复习清单
+
+- [ ] 能画出数据库故障切换、恢复和应用重连流程。
+- [ ] 能为迁移、复制、缓存和备份定义可测量的验收标准。
+- [ ] 能从锁、连接池、I/O、统计信息和下游依赖定位慢请求。

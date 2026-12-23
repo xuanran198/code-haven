@@ -3454,6 +3454,70 @@ export const techs: Tech[] = [
   },
   // ---------- 后端 ----------
   {
+    slug: "os-architecture",
+    title: "操作系统与计算机组成",
+    description: "从二进制、CPU、缓存和指令，到进程、虚拟内存、文件系统、调度、I/O、虚拟化与内核源码。",
+    category: "cs",
+    badge: "OS",
+    color: "bg-slate-800 text-white",
+    sections: [
+      {
+        title: "学习路线",
+        level: "basic",
+        items: [
+          { slug: "learning-path", title: "操作系统与计算机组成学习路线", description: "按硬件执行、内存、进程、系统调用、文件、调度、虚拟化和源码顺序建立系统心智模型。" },
+        ],
+      },
+      {
+        title: "计算机组成基础",
+        level: "basic",
+        items: [
+          { slug: "data-representation", title: "数据表示、编码与内存布局", description: "掌握进制、补码、浮点、Unicode、端序、对齐和跨语言序列化边界。" },
+          { slug: "cpu-pipeline", title: "CPU、指令、流水线与分支预测", description: "理解寄存器、ISA、流水线、乱序执行、分支预测、内存序和性能测量。" },
+          { slug: "memory-hierarchy", title: "缓存、TLB 与内存层次", description: "从寄存器、缓存、DRAM 到 NUMA，掌握局部性、cache line、伪共享和 TLB。" },
+          { slug: "processes-threads", title: "进程、线程与地址空间", description: "理解进程资源、线程共享、上下文切换、fork/exec、退出回收和系统观察工具。" },
+          { slug: "syscalls-and-kernel-boundary", title: "系统调用与用户态/内核态", description: "掌握系统调用入口、文件描述符、错误码、用户指针验证和权限边界。" },
+        ],
+      },
+      {
+        title: "操作系统工程",
+        level: "advanced",
+        items: [
+          { slug: "virtual-memory-paging", title: "虚拟内存、分页与缺页", description: "理解页表、TLB、缺页、写时复制、mmap、交换和容器内存限制。" },
+          { slug: "cpu-scheduling", title: "CPU 调度与负载均衡", description: "掌握任务状态、抢占、优先级、公平、实时、亲和性和调度指标。" },
+          { slug: "synchronization-deadlocks", title: "同步、死锁与并发内核", description: "用锁、原子、条件变量和内存序保护不变量，排查死锁、活锁和饥饿。" },
+          { slug: "ipc-and-sockets", title: "IPC、管道与套接字", description: "比较管道、共享内存、信号、Unix socket、TCP/UDP 和协议生命周期。" },
+          { slug: "filesystems-persistence", title: "文件系统、页缓存与持久化", description: "理解 inode、目录、文件描述、页缓存、fsync、日志和备份一致性。" },
+          { slug: "io-interrupts", title: "I/O、中断、DMA 与事件通知", description: "追踪设备、驱动、中断、DMA、阻塞/非阻塞、背压和 I/O 排障。" },
+          { slug: "networking-sockets", title: "网络栈与 Socket 编程", description: "理解连接生命周期、TCP 缓冲、拥塞、epoll、UDP、重传和抓包排障。" },
+          { slug: "protection-security", title: "权限、保护与操作系统安全", description: "覆盖地址隔离、权限、能力、沙箱、审计、设备和最小特权。" },
+          { slug: "virtualization-containers", title: "虚拟化、容器与资源隔离", description: "比较虚拟机和容器，理解 namespace、cgroup、capability、seccomp、网络与生命周期。" },
+          { slug: "boot-link-load", title: "启动、链接与程序加载", description: "从固件、引导、内核启动到 ELF、动态链接、ABI、栈和运行时入口。" },
+          { slug: "performance-and-profiling", title: "系统性能分析与 Profiling", description: "用 USE、采样、火焰图、perf、eBPF、strace 和资源时间线定位瓶颈。" },
+        ],
+      },
+      {
+        title: "源码解析",
+        kind: "source",
+        level: "advanced",
+        items: [
+          { slug: "source-xv6-process", title: "xv6 进程、系统调用与调度源码", description: "沿系统调用入口、进程表、上下文切换、睡眠唤醒和调度器追踪执行状态。" },
+          { slug: "source-xv6-vm", title: "xv6 页表与虚拟内存源码", description: "追踪页表创建、物理页分配、用户指针、fork、exec 和缺页边界。" },
+          { slug: "source-xv6-fs", title: "xv6 文件系统与日志源码", description: "从路径解析、inode、块缓存、日志提交到崩溃恢复理解持久化不变量。" },
+          { slug: "source-xv6-scheduler", title: "xv6 调度器与并发源码", description: "围绕进程状态、锁、上下文、睡眠唤醒和时间片阅读教学内核实现。" },
+        ],
+      },
+      {
+        title: "面试题",
+        kind: "interview",
+        items: [
+          { slug: "interview-os", title: "操作系统面试题", description: "覆盖进程线程、缺页、系统调用、死锁、缓存和调度的高频问题。" },
+          { slug: "interview-architecture", title: "计算机组成与性能面试题", description: "覆盖 ABI、缓存 miss、分支预测、链接方式、容器与虚拟机边界。" },
+        ],
+      },
+    ],
+  },
+  {
     slug: "nodejs",
     title: "Node.js",
     description: "从运行时、模块和异步 I/O 到 HTTP 服务、流、线程、性能与生产部署。",
@@ -3791,11 +3855,129 @@ export const techs: Tech[] = [
   {
     slug: "database",
     title: "数据库",
-    description: "SQL、MySQL、Redis 和数据建模。",
+    description: "从关系模型、SQL、索引和事务，到 PostgreSQL、MySQL、Redis、复制、备份与生产排障。",
     category: "backend",
     badge: "DB",
     color: "bg-cyan-600 text-white",
-    sections: [],
+    sections: [
+      {
+        title: "学习路线",
+        level: "basic",
+        items: [
+          { slug: "learning-path", title: "数据库学习路线", description: "从建模和 SQL 开始，逐步掌握索引、事务、并发、缓存、复制、备份和源码排障。" },
+        ],
+      },
+      {
+        title: "关系模型与 SQL",
+        level: "basic",
+        items: [
+          { slug: "relational-model-and-sql", title: "关系模型与 SQL 基础", description: "理解表、主键、外键、NULL、数据类型、增删改和规范化，建立数据库的正确性边界。" },
+          { slug: "sql-query-and-joins", title: "查询、连接与子查询", description: "掌握连接、EXISTS、子查询、CTE、分页和 NULL 语义，避免重复行和深分页问题。" },
+          { slug: "aggregation-window-and-cte", title: "聚合、窗口函数与 CTE", description: "按分组粒度编写报表、排名、累计和 Top-N 查询，理解窗口排序和递归边界。" },
+          { slug: "schema-design-and-constraints", title: "表设计与约束", description: "用主键、外键、唯一、检查和状态建模表达业务不变量，设计可演进的表结构。" },
+        ],
+      },
+      {
+        title: "数据库工程",
+        level: "advanced",
+        items: [
+          { slug: "indexes-and-query-plans", title: "索引与查询计划", description: "设计联合、覆盖和部分索引，阅读 EXPLAIN，定位基数估算、排序、扫描和连接问题。" },
+          { slug: "transactions-and-isolation", title: "事务与隔离级别", description: "划分事务边界，理解隔离级别、提交回滚、保存点、重试和读写一致性。" },
+          { slug: "locks-mvcc-and-concurrency", title: "锁、MVCC 与并发", description: "分析锁范围、版本可见性、死锁、乐观并发、库存更新和锁等待排障。" },
+          { slug: "postgresql", title: "PostgreSQL 核心能力", description: "掌握 PostgreSQL 的扩展类型、索引、角色、MVCC、WAL、复制和统计视图。" },
+          { slug: "mysql", title: "MySQL 与 InnoDB", description: "理解 InnoDB 聚簇索引、隔离和间隙锁、字符集、执行计划、复制和在线变更。" },
+          { slug: "redis-data-structures", title: "Redis 数据结构与持久化", description: "选择 String、Hash、Set、Sorted Set、Stream，理解 TTL、Lua、锁、RDB、AOF 和高可用。" },
+          { slug: "caching-and-consistency", title: "缓存模式与一致性", description: "设计 Cache-Aside、热点保护、负缓存、失效竞态、陈旧窗口和缓存观测。" },
+          { slug: "partitioning-and-sharding", title: "分区、分片与数据迁移", description: "比较分区和分片，选择分片键，处理跨片查询、热点、扩容和在线迁移。" },
+          { slug: "replication-and-ha", title: "复制、高可用与故障切换", description: "理解物理和逻辑复制、同步异步、读副本、选主、RPO/RTO 和切换演练。" },
+          { slug: "backup-restore-and-migration", title: "备份、恢复与 Schema 迁移", description: "设计逻辑与物理备份、时间点恢复、大表迁移、兼容发布和恢复验收。" },
+          { slug: "security-and-permissions", title: "数据库安全与权限", description: "建立角色、最小权限、租户隔离、SQL 注入防护、加密、审计和数据保护。" },
+          { slug: "performance-and-observability", title: "数据库性能与可观测性", description: "从连接池、慢查询、锁、I/O、复制和空间指标定位线上性能问题。" },
+        ],
+      },
+      {
+        title: "源码解析",
+        kind: "source",
+        level: "advanced",
+        items: [
+          { slug: "source-query-execution", title: "查询解析、优化与执行源码", description: "追踪 SQL 解析、重写、基数估算、计划节点和执行器的数据流。" },
+          { slug: "source-mvcc-and-wal", title: "MVCC、WAL 与崩溃恢复源码", description: "从版本可见性、事务状态、日志序列号和检查点理解一致性与恢复。" },
+        ],
+      },
+      {
+        title: "面试题",
+        kind: "interview",
+        items: [
+          { slug: "interview-sql", title: "SQL、索引与事务面试题", description: "覆盖连接、NULL、窗口函数、索引顺序、分页、隔离级别和死锁。" },
+          { slug: "interview-production", title: "数据库生产与架构面试题", description: "覆盖缓存一致性、读副本、迁移、备份、恢复、容量和线上慢查询。" },
+        ],
+      },
+    ],
+  },
+  {
+    slug: "backend-engineering",
+    title: "后端工程",
+    description: "从 HTTP API、认证授权和数据访问，到消息、分布式、弹性、可观测性与生产部署。",
+    category: "backend",
+    badge: "BE",
+    color: "bg-blue-700 text-white",
+    sections: [
+      {
+        title: "学习路线",
+        level: "basic",
+        items: [
+          { slug: "learning-path", title: "后端工程学习路线", description: "围绕一次请求的生命周期学习协议、数据、安全、分布式、观测和发布，用项目验证每个阶段。" },
+        ],
+      },
+      {
+        title: "服务基础",
+        level: "basic",
+        items: [
+          { slug: "http-api-and-protocols", title: "HTTP、API 与协议", description: "掌握方法、状态码、错误契约、分页、缓存、版本、超时和请求大小边界。" },
+          { slug: "routing-validation-errors", title: "路由、校验与错误处理", description: "拆分请求层和业务层，设计输入校验、中间件顺序、错误分类和契约测试。" },
+          { slug: "authentication-authorization", title: "认证、授权与会话", description: "区分身份和权限，覆盖 token、Cookie、RBAC/ABAC、对象级授权、CSRF、MFA 和审计。" },
+          { slug: "configuration-and-secrets", title: "配置、密钥与环境", description: "管理配置分层、启动校验、密钥轮换、动态配置、多租户和变更验证。" },
+        ],
+      },
+      {
+        title: "分布式与生产实践",
+        level: "advanced",
+        items: [
+          { slug: "data-access-and-transactions", title: "数据访问与事务边界", description: "设计连接池、查询映射、事务、读写分离、错误重试和在线迁移边界。" },
+          { slug: "caching", title: "后端缓存模式与一致性", description: "掌握 Cache-Aside、热点、雪崩、失效竞态、键设计、TTL 和缓存观测。" },
+          { slug: "messaging-events", title: "消息队列与事件驱动", description: "理解队列、事件日志、投递语义、顺序、重试、死信、发件箱和消息契约。" },
+          { slug: "idempotency-retries", title: "幂等、重试与去重", description: "为 API、任务和消息设计幂等键、状态记录、未知结果处理和重试预算。" },
+          { slug: "resilience-rate-limit", title: "弹性、限流与降级", description: "组合超时、限流、熔断、舱壁、重试和降级，设计可演练的故障路径。" },
+          { slug: "distributed-systems", title: "分布式系统基础", description: "理解网络故障、时间、一致性、复制、分布式事务、服务发现和容量边界。" },
+          { slug: "microservices-and-boundaries", title: "微服务边界与演进", description: "按业务能力和数据所有权拆分服务，处理同步异步、版本、迁移和团队职责。" },
+          { slug: "background-jobs", title: "后台任务与 Worker", description: "设计任务状态、租约、worker、取消、重试、死信、进度和资源隔离。" },
+          { slug: "realtime-and-streaming", title: "实时通信与流式接口", description: "比较轮询、SSE、WebSocket 和流式 HTTP，处理连接、背压、重连和多实例扩展。" },
+          { slug: "file-object-storage", title: "文件上传与对象存储", description: "设计预签名上传、下载、校验、扫描、元数据状态、生命周期和权限。" },
+          { slug: "observability", title: "后端可观测性与故障排查", description: "用日志、指标、Trace、健康检查和事件时间线定位服务、依赖和发布问题。" },
+          { slug: "performance-and-capacity", title: "性能、容量与背压", description: "拆分延迟、建立容量模型、控制队列与连接池，并用压测验证长尾和故障余量。" },
+          { slug: "testing-contracts", title: "后端测试与契约", description: "组织单元、集成、契约、端到端和故障测试，建立可重复的 CI 质量门禁。" },
+          { slug: "deployment-runtime", title: "部署、进程与运行时", description: "覆盖无状态服务、容器、资源、健康检查、滚动灰度、优雅退出和回滚。" },
+          { slug: "security-hardening", title: "后端安全与运行时加固", description: "防护注入、SSRF、越权、依赖供应链、密钥泄露和安全事件。" },
+        ],
+      },
+      {
+        title: "源码与架构",
+        kind: "source",
+        level: "advanced",
+        items: [
+          { slug: "source-request-pipeline", title: "请求管线与中间件源码", description: "从连接和协议解析追到路由、中间件、取消、背压和响应写回。" },
+          { slug: "source-queue-scheduler", title: "任务队列与调度器源码", description: "追踪提交、排队、worker、租约、确认、重试、死信和优雅关闭。" },
+        ],
+      },
+      {
+        title: "面试题",
+        kind: "interview",
+        items: [
+          { slug: "interview-backend", title: "后端基础与服务治理面试题", description: "覆盖 API、认证、超时、幂等、缓存、消息和一致性。" },
+          { slug: "interview-system-design", title: "后端系统设计面试题", description: "围绕订单、信息流、通知、上传和容量规划完成数据与故障设计。" },
+        ],
+      },
+    ],
   },
   {
     slug: "python",
@@ -4419,6 +4601,69 @@ export const techs: Tech[] = [
     badge: "Ag",
     color: "bg-fuchsia-500 text-white",
     sections: [],
+  },
+  {
+    slug: "ai-engineering",
+    title: "AI 应用开发",
+    description: "从大模型 API、结构化输出和工具调用，到 RAG、Agent、评测、安全、成本与部署。",
+    category: "ai",
+    badge: "AI",
+    color: "bg-fuchsia-700 text-white",
+    sections: [
+      {
+        title: "学习路线",
+        level: "basic",
+        items: [
+          { slug: "learning-path", title: "AI 应用开发学习路线", description: "从模型调用和上下文开始，逐步掌握结构化输出、RAG、Agent、评测、安全和生产交付。" },
+        ],
+      },
+      {
+        title: "模型与应用基础",
+        level: "basic",
+        items: [
+          { slug: "llm-foundations", title: "大语言模型基础", description: "理解 token、上下文、采样、模型能力、失败类型、指令层级和模型选择。" },
+          { slug: "model-api", title: "模型 API 与请求生命周期", description: "设计请求封装、错误分类、超时重试、流式响应、版本路由和用量观测。" },
+          { slug: "prompting-context", title: "提示词与上下文工程", description: "用任务契约、示例、分隔、上下文预算和拒答策略构建稳定提示词。" },
+          { slug: "structured-output", title: "结构化输出与 Schema", description: "用 Schema、解析、业务校验和版本演进让模型输出可被程序安全消费。" },
+        ],
+      },
+      {
+        title: "检索、Agent 与生产实践",
+        level: "advanced",
+        items: [
+          { slug: "tool-calling", title: "工具调用与函数执行", description: "设计工具 schema、执行循环、权限、确认、沙箱、审计、错误和预算。" },
+          { slug: "embeddings-vector-search", title: "Embedding 与向量检索", description: "理解向量生成、相似度、ANN 索引、元数据过滤、混合检索和召回评测。" },
+          { slug: "rag", title: "RAG 检索增强生成", description: "构建清洗、召回、重排、上下文、引用、拒答和删除一致性的完整管线。" },
+          { slug: "chunking-and-retrieval", title: "文档分块、查询改写与重排", description: "按结构分块，处理表格和代码，设计查询改写、候选召回和排序数据集。" },
+          { slug: "memory-and-conversation", title: "对话历史与长期记忆", description: "区分上下文、历史、偏好、事实和任务状态，设计可更新、可删除的记忆系统。" },
+          { slug: "agents-workflows", title: "Agent、工作流与状态机", description: "用有限步数、权限、状态、审批、重试和人工接管构建可控 Agent。" },
+          { slug: "evals-regression", title: "评测、回归与质量门禁", description: "建立黄金集、指标、程序判定、人工校准、线上反馈和版本回归流程。" },
+          { slug: "prompt-injection-safety", title: "提示词注入与 AI 安全", description: "建立信任边界、工具防线、沙箱、输出策略、红队数据集和事件响应。" },
+          { slug: "privacy-and-data-security", title: "隐私、数据治理与供应商安全", description: "覆盖数据分类、最小化、多租户、删除、加密、留存和模型供应商评估。" },
+          { slug: "cost-latency-capacity", title: "成本、延迟与容量", description: "拆分 token、检索、工具和重试成本，设计路由、缓存、限流、配额和压测。" },
+          { slug: "streaming-multimodal", title: "流式输出与多模态应用", description: "设计流式协议、断线恢复、图像音频文档输入、资源预算和媒体安全。" },
+          { slug: "fine-tuning-and-model-selection", title: "模型选择、微调与自托管", description: "比较模型能力、数据、质量成本曲线、微调边界、自托管和版本回滚。" },
+          { slug: "deployment-serving", title: "AI 应用部署与模型服务", description: "设计模型网关、同步异步、资源隔离、灰度发布、回退、恢复和审计。" },
+          { slug: "observability", title: "AI 可观测性与质量监控", description: "关联模型、检索、工具、成本、延迟、用户反馈、引用和安全事件。" },
+        ],
+      },
+      {
+        title: "源码与推理",
+        kind: "source",
+        level: "advanced",
+        items: [
+          { slug: "source-tokenization-inference", title: "Tokenization、Prefill 与推理源码地图", description: "从 token、张量、注意力、KV cache、采样到流式输出理解推理执行链。" },
+        ],
+      },
+      {
+        title: "面试题",
+        kind: "interview",
+        items: [
+          { slug: "interview-ai", title: "AI 应用基础面试题", description: "覆盖幻觉、RAG、Agent、工具安全、评测、成本和流式协议。" },
+          { slug: "interview-rag-agent", title: "RAG、Agent 与 AI 系统设计面试题", description: "围绕企业问答、成本、安全、流式和可删除记忆完成系统设计。" },
+        ],
+      },
+    ],
   },
 ];
 

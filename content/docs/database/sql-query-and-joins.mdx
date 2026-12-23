@@ -1,0 +1,59 @@
+查询能力的核心是理解结果集的基数。先确定每张表在业务中代表什么，再写连接条件和过滤条件，最后检查是否因为一对多关系产生重复行。
+
+## 连接
+
+```sql
+SELECT o.id, u.email, o.status
+FROM orders AS o
+JOIN users AS u ON u.id = o.user_id
+WHERE o.created_at >= :start_at
+ORDER BY o.created_at DESC;
+```
+
+`INNER JOIN` 只保留两侧都匹配的行。`LEFT JOIN` 保留左侧所有行，右侧缺失列为 `NULL`。把右表条件写在 `WHERE` 中可能把外连接变成内连接，需要时放到 `ON` 条件中。
+
+## 一对多与去重
+
+连接订单和订单项会把订单行复制多次。若只需要判断是否存在子记录，使用 `EXISTS` 常比连接后 `DISTINCT` 更直接。
+
+```sql
+SELECT o.id
+FROM orders AS o
+WHERE EXISTS (
+    SELECT 1 FROM order_items AS item WHERE item.order_id = o.id
+);
+```
+
+`DISTINCT` 是结果操作，不是修复错误连接的万能工具。使用它前先确认重复来自业务关系还是连接条件缺失。
+
+## 子查询与 CTE
+
+相关子查询会对外层每一行引用一次逻辑结果，优化器可能改写，也可能代价很高。CTE 用名称拆分查询意图，现代数据库可能内联或物化，不能仅凭写法判断性能。
+
+```sql
+WITH paid_orders AS (
+    SELECT id, user_id FROM orders WHERE status = 'paid'
+)
+SELECT u.email, count(p.id)
+FROM users AS u
+LEFT JOIN paid_orders AS p ON p.user_id = u.id
+GROUP BY u.id, u.email;
+```
+
+## 分页
+
+`LIMIT ... OFFSET ...` 在深分页时需要扫描和丢弃大量行。稳定排序要包含唯一的 tie-breaker。大数据量列表优先使用基于游标或键集的分页。
+
+```sql
+SELECT id, created_at
+FROM orders
+WHERE (created_at, id) < (:cursor_time, :cursor_id)
+ORDER BY created_at DESC, id DESC
+LIMIT 50;
+```
+
+## NULL 与集合
+
+`IN`、`NOT IN` 遇到 `NULL` 可能产生意外的 UNKNOWN。需要排除集合时优先使用 `NOT EXISTS`，并在边界测试中覆盖空集合和空值。
+
+[PostgreSQL 查询](https://www.postgresql.org/docs/current/queries.html)

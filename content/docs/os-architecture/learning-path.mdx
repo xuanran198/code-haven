@@ -1,0 +1,31 @@
+操作系统与计算机组成要从“程序如何在硬件上运行”开始。先学习数据表示、CPU、内存层次和指令，再进入进程、系统调用、虚拟内存、文件系统、调度、并发、I/O、网络和虚拟化，最后阅读 xv6 等教学内核源码。
+
+## 学完后应能独立完成
+
+| 阶段 | 可验收结果 | 先读文章 |
+| --- | --- | --- |
+| 组成原理 | 能解释二进制、补码、CPU、指令、缓存和内存层次 | [数据表示与二进制](/docs/os-architecture/data-representation) · [CPU、流水线与分支预测](/docs/os-architecture/cpu-pipeline) |
+| 执行模型 | 能说明程序、进程、线程、系统调用和上下文切换 | [进程、线程与地址空间](/docs/os-architecture/processes-threads) · [系统调用与用户态内核态](/docs/os-architecture/syscalls-and-kernel-boundary) |
+| 内存与存储 | 能解释虚拟内存、页表、缓存、文件系统和 I/O | [虚拟内存与页表](/docs/os-architecture/virtual-memory-paging) · [文件系统与持久化](/docs/os-architecture/filesystems-persistence) |
+| 并发与调度 | 能设计锁、条件变量、IPC 和调度策略 | [CPU 调度](/docs/os-architecture/cpu-scheduling) · [同步、死锁与并发内核](/docs/os-architecture/synchronization-deadlocks) |
+| 系统工程 | 能理解启动、链接、网络套接字、容器和权限隔离 | [启动、链接与加载](/docs/os-architecture/boot-link-load) · [虚拟化、容器与隔离](/docs/os-architecture/virtualization-containers) |
+| 源码与面试 | 能沿 xv6 源码追踪一次系统调用、缺页和调度 | [xv6 进程与系统调用源码](/docs/os-architecture/source-xv6-process) · [操作系统面试题](/docs/os-architecture/interview-os) |
+
+## 一条实验主线
+
+1. 用 C 写位运算、内存布局和简单汇编调用，观察编译、链接和栈帧。
+2. 用 xv6 或 Linux 工具观察进程、系统调用、页错误、文件描述符和调度。
+3. 实现生产者消费者、管道、简化 shell 和内存分配器，测试竞态与崩溃恢复。
+4. 追踪从磁盘文件到页缓存、虚拟地址、物理页和 CPU 缓存的一次读取。
+5. 在容器中比较 namespace、cgroup、能力和普通进程，验证资源隔离和信号传播。
+
+## 复习方法
+
+每个概念都回答三个问题。状态存在哪里，谁拥有它，发生故障时如何恢复。涉及性能时把 CPU、缓存、内存、磁盘、网络和调度延迟分开测量。
+
+## 官方资料入口
+
+- [MIT xv6 教学资料](https://pdos.csail.mit.edu/6.1810/)
+- [Linux 内核文档](https://docs.kernel.org/)
+- [Intel 软件开发者手册](https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html)
+- [OSTEP](https://pages.cs.wisc.edu/~remzi/OSTEP/)

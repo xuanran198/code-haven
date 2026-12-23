@@ -1,0 +1,27 @@
+AI 应用题先说明模型边界、数据流和失败处理，再讨论 prompt、RAG 或 Agent。
+
+<Question id="q-ai-hallucination" related="ai-engineering/llm-foundations" title="如何降低模型幻觉？" hot>
+不能只靠改 temperature。使用可信检索和工具、结构化输出、引用校验、拒答策略、规则验证和评测集，明确无答案和不确定性。关键事实由数据库或服务确认。
+</Question>
+
+<Question id="q-ai-rag" related="ai-engineering/rag" title="RAG 的主要瓶颈在哪里？" hot>
+可能在文档清洗、分块、权限过滤、召回、重排、上下文构建或生成。分别评测召回和回答，不要只调 prompt。没有相关证据时系统应拒答或请求澄清。
+</Question>
+
+<Question id="q-ai-agent" related="ai-engineering/agents-workflows" title="Agent 和工作流有什么区别？">
+工作流由代码或状态机固定步骤和权限，Agent 让模型在受限循环中选择下一步。生产系统优先固定可控部分，模型只负责需要判断的节点，并限制步数、工具和副作用。
+</Question>
+
+<Question id="q-ai-tool-security" related="ai-engineering/tool-calling" title="工具调用如何防止越权？">
+模型不能授予自己权限。应用验证主体、租户、资源、参数、额度和动作，写操作要求确认，工具在沙箱和白名单内执行，完整记录审计。
+</Question>
+
+<Question id="q-ai-eval" related="ai-engineering/evals-regression" title="为什么不能只用一个 LLM 作为评测器？">
+模型评测有偏差、随机和位置效应。格式、引用、数值和权限优先用程序判定，主观质量结合人工与校准后的模型评测，并保留黄金样本和回归阈值。
+</Question>
+
+## 复习清单
+
+- [ ] 能画出模型、检索、工具、权限和评测的数据流。
+- [ ] 能解释 token、上下文、流式、成本和延迟的关系。
+- [ ] 能为模型升级、提示词修改和安全策略变化建立回归门禁。

@@ -1,0 +1,27 @@
+SQL 面试题先说明结果集粒度和 NULL 规则，再写最小查询，最后补充索引、事务与数据规模边界。
+
+<Question id="q-db-left-join-where" related="database/sql-query-and-joins" title="为什么 LEFT JOIN 后在 WHERE 过滤右表会变成 INNER JOIN？" hot>
+右表没有匹配时字段为 NULL，`WHERE right.col = ...` 会把这些行过滤掉。若要保留左表行，把条件写进 `ON`，或显式处理 NULL。回答要说明连接发生在过滤之前的逻辑顺序。
+</Question>
+
+<Question id="q-db-not-in-null" related="database/sql-query-and-joins" title="NOT IN 遇到 NULL 为什么容易出错？">
+SQL 使用三值逻辑，集合中出现 NULL 时比较结果可能是 UNKNOWN，导致整行不满足 WHERE。排除子查询优先使用 `NOT EXISTS`，并为 NULL 和空集合写测试。
+</Question>
+
+<Question id="q-db-index-order" related="database/indexes-and-query-plans" title="联合索引的列顺序怎么选？" hot>
+先看高频过滤、连接和排序组合，再考虑选择性和范围列。B-tree 通常遵循左前缀，范围条件后面的列利用会受限。最终用真实参数和 EXPLAIN 验证，不能只按选择性排序。
+</Question>
+
+<Question id="q-db-window-group" related="database/aggregation-window-and-cte" title="聚合函数和窗口函数有什么区别？">
+聚合把多行压成一行，窗口函数保留明细行并在窗口内计算。报表汇总用聚合，排名、前后行和累计值用窗口。窗口排序要有稳定的唯一 tie-breaker。
+</Question>
+
+<Question id="q-db-pagination" related="database/sql-query-and-joins" title="深分页为什么慢，如何改进？">
+OFFSET 需要扫描并丢弃前面的行，页码越深成本越高。使用稳定排序和最后一条记录的键做 keyset pagination，并处理重复时间、删除和新增数据。
+</Question>
+
+## 复习清单
+
+- [ ] 能解释连接基数、NULL、聚合粒度和窗口顺序。
+- [ ] 能从执行计划说明索引是否被使用以及估算是否失真。
+- [ ] 能设计稳定的分页、去重和参数化查询。

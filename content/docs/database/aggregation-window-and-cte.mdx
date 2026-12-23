@@ -1,0 +1,54 @@
+聚合把多行压缩为分组结果，窗口函数在保留明细行的同时计算分组统计。两者都要明确分组粒度和排序稳定性。
+
+## 聚合
+
+```sql
+SELECT user_id, count(*) AS order_count, sum(total_amount) AS revenue
+FROM orders
+WHERE status = 'paid'
+GROUP BY user_id
+HAVING sum(total_amount) > 10000;
+```
+
+`WHERE` 在分组前过滤，`HAVING` 在分组后过滤。选择列表中的非聚合列必须属于 `GROUP BY` 或被数据库允许的函数依赖覆盖。金额和计数要确认是否会溢出或受 NULL 影响。
+
+## 窗口函数
+
+```sql
+SELECT
+    user_id,
+    created_at,
+    total_amount,
+    row_number() OVER (PARTITION BY user_id ORDER BY created_at DESC, id DESC) AS rank
+FROM orders;
+```
+
+`PARTITION BY` 定义窗口分组，`ORDER BY` 定义窗口内顺序。`row_number`、`rank`、`lag`、`lead`、累计 `sum` 适合排名、留存和时间序列。窗口排序要加唯一键，避免同值行结果不稳定。
+
+## Top-N per group
+
+```sql
+WITH ranked AS (
+    SELECT o.*, row_number() OVER (
+        PARTITION BY user_id ORDER BY created_at DESC, id DESC
+    ) AS rn
+    FROM orders AS o
+)
+SELECT * FROM ranked WHERE rn <= 3;
+```
+
+先在窗口层计算排名，再在外层过滤，不能在同一层 `WHERE` 直接使用窗口别名。
+
+## CTE 与递归
+
+CTE 适合拆分复杂查询、复用中间结果和递归树结构。递归查询必须设置终止条件，处理环和最大深度。CTE 是否物化由数据库和版本决定，需要执行计划验证。
+
+## 分组集合
+
+`ROLLUP`、`CUBE` 和 `GROUPING SETS` 可以一次生成多种汇总粒度。报表使用时明确总计行的标识，避免把总计当作普通业务分组。
+
+## 性能边界
+
+窗口排序和大聚合需要内存或磁盘临时空间。先减少输入行，利用覆盖索引或预聚合，再检查执行计划中的排序、哈希和临时文件。不要把复杂报表直接放进在线请求路径。
+
+[PostgreSQL 窗口函数](https://www.postgresql.org/docs/current/tutorial-window.html)

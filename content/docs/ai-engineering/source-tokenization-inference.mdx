@@ -1,0 +1,23 @@
+AI 源码阅读可以从 tokenization 到一次生成的状态变化开始。重点不是背某个框架，而是理解输入如何变成张量、缓存如何减少重复计算、输出如何流回应用。
+
+## Tokenizer
+
+文本经过规范化、分词和 token ID 映射，batch 需要 padding、attention mask 和长度处理。tokenizer 版本与模型权重匹配，改变预处理会改变成本和输出。
+
+## Embedding 与位置
+
+token ID 查表得到向量，再加入位置表示。Transformer 层通过注意力和前馈网络重复变换表示，具体架构和优化由模型决定。
+
+## Prefill 与 Decode
+
+prefill 一次处理输入上下文，decode 逐 token 生成。KV cache 保存历史注意力键值，减少重复计算，但会占用显存并受上下文长度影响。
+
+## Sampling 与流式
+
+logits 经过温度、top-k/top-p、屏蔽和停止条件得到下一个 token。服务端可以在每次 token 后流式发送，但客户端要处理取消、断线和最终原因。
+
+## 源码阅读方法
+
+先用最小输入追踪 token 数、张量形状、缓存长度和采样结果，再看 batch、并发、量化和调度。记录每个优化改变的质量、显存和延迟。
+
+[Hugging Face Transformers](https://huggingface.co/docs/transformers/index)

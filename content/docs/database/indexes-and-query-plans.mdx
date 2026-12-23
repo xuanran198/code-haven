@@ -1,0 +1,45 @@
+索引是有序或哈希组织的额外访问路径。它能减少扫描，却会增加写放大、存储和维护成本。索引设计应从真实查询和选择性出发。
+
+## B-tree 与联合索引
+
+B-tree 适合等值、范围和排序。联合索引通常遵循左前缀规则，列顺序要匹配过滤、连接和排序的常见组合。
+
+```sql
+CREATE INDEX orders_user_time_idx
+ON orders (user_id, created_at DESC, id DESC);
+```
+
+上例适合按用户和时间倒序读取。只为单个查询堆叠索引会降低写性能，定期检查未使用索引和重复索引。
+
+## 覆盖与部分索引
+
+覆盖索引让查询直接从索引返回需要的列，减少回表，但会增加索引宽度。部分索引只索引满足条件的行，适合状态固定、热点集中的表。
+
+```sql
+CREATE INDEX orders_pending_idx
+ON orders (created_at)
+WHERE status = 'pending';
+```
+
+## 读取执行计划
+
+```sql
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT * FROM orders WHERE user_id = 42 ORDER BY created_at DESC LIMIT 20;
+```
+
+重点观察估算行数与实际行数、扫描节点、连接顺序、排序、临时空间、缓存命中和总耗时。`ANALYZE` 会真实执行查询，修改语句要在事务或只读环境谨慎使用。
+
+## 常见计划问题
+
+- 统计信息过期导致基数估算错误。
+- 对列套函数或隐式转换使索引无法使用。
+- 选择性低，顺序扫描比索引扫描更便宜。
+- 深分页和大排序消耗大量行。
+- 参数值分布倾斜导致同一计划不适合所有请求。
+
+## 维护
+
+索引需要 vacuum、重建或压缩策略，具体取决于数据库。监控索引大小、膨胀、命中率、写放大和创建时间。线上添加索引使用并发或低锁方式，并提前评估磁盘和复制延迟。
+
+[PostgreSQL EXPLAIN](https://www.postgresql.org/docs/current/using-explain.html) · [MySQL EXPLAIN](https://dev.mysql.com/doc/refman/8.4/en/explain.html)

@@ -1,0 +1,27 @@
+系统设计题要先澄清流量、数据、延迟、可用性、合规和成本，再画边界和故障路径。
+
+<Question id="q-backend-design-feed" related="backend-engineering/distributed-systems" title="设计一个高并发信息流服务时先拆什么？" hot>
+先拆写入、风控、排序、物料存储、分发和读取模型，明确是推还是拉。对热点用户、缓存、分页、重复、删除和降级设上限，再根据 QPS、延迟和数据保留选择队列与分片。
+</Question>
+
+<Question id="q-backend-design-order" related="backend-engineering/idempotency-retries" title="订单创建如何保证不重复？">
+客户端生成幂等键，服务在同一事务中写入幂等记录和订单唯一约束。重复请求返回原订单，参数不一致返回冲突。支付、库存和发货通过状态机、事件和补偿推进。
+</Question>
+
+<Question id="q-backend-design-notify" related="backend-engineering/messaging-events" title="通知系统怎样处理失败和洪峰？">
+入口写入持久队列，按渠道和租户限流，消费者带幂等和重试，失败进入死信。模板、发送状态和供应商回执持久化，用户可以查询和取消，洪峰不能阻塞核心交易。
+</Question>
+
+<Question id="q-backend-design-upload" related="backend-engineering/file-object-storage" title="大文件上传为什么通常不经过应用服务器？">
+应用创建上传会话并授权预签名 URL，客户端直传对象存储。完成后服务端校验哈希、大小、类型和扫描结果，再更新元数据状态。这样应用实例不承担长连接和大带宽。
+</Question>
+
+<Question id="q-backend-design-capacity" related="backend-engineering/performance-and-capacity" title="容量规划需要哪些输入？">
+需要请求量和分布、延迟目标、数据大小、并发连接、依赖限额、资源消耗、故障余量和增长率。用压测校准模型，在缓存冷、重试放大和单实例故障下验证。
+</Question>
+
+## 复习清单
+
+- [ ] 能明确数据所有权、同步链路、异步链路和回滚边界。
+- [ ] 能列出热点、重复、乱序、超时、分区和容量故障。
+- [ ] 能用指标和验收条件证明设计满足目标。

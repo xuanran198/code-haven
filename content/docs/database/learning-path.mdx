@@ -1,0 +1,31 @@
+数据库学习要围绕一条数据生命周期展开。先建模和写正确的 SQL，再理解索引、事务、并发和恢复，最后学习复制、分片、缓存与生产排障。示例以关系数据库为主，Redis 作为键值与缓存系统补充。
+
+## 学完后应能独立完成
+
+| 阶段 | 可验收结果 | 先读文章 |
+| --- | --- | --- |
+| 数据建模 | 能把业务实体、约束、关系和生命周期转成表结构 | [关系模型与 SQL 基础](/docs/database/relational-model-and-sql) · [表设计与约束](/docs/database/schema-design-and-constraints) |
+| 查询能力 | 能写连接、聚合、窗口函数和 CTE，并解释结果集 | [查询、连接与子查询](/docs/database/sql-query-and-joins) · [聚合、窗口函数与 CTE](/docs/database/aggregation-window-and-cte) |
+| 性能 | 能用索引和执行计划解释慢查询，控制返回行数和扫描范围 | [索引与查询计划](/docs/database/indexes-and-query-plans) |
+| 一致性 | 能选择事务边界、隔离级别、锁策略和重试方式 | [事务与隔离级别](/docs/database/transactions-and-isolation) · [锁、MVCC 与并发](/docs/database/locks-mvcc-and-concurrency) |
+| 生产 | 能设计备份、恢复、迁移、复制、监控和权限 | [备份、恢复与迁移](/docs/database/backup-restore-and-migration) · [性能与可观测性](/docs/database/performance-and-observability) |
+| 架构 | 能判断单库、读写分离、分区、分片和缓存的边界 | [复制与高可用](/docs/database/replication-and-ha) · [分区与分片](/docs/database/partitioning-and-sharding) |
+
+## 一条项目主线
+
+1. 为订单系统建用户、商品、订单和订单项表，写出主键、外键、唯一和检查约束。
+2. 用参数化 SQL 完成查询、分页、聚合和报表，查看执行计划并补充必要索引。
+3. 为下单流程划分事务，模拟并发扣库存，验证隔离级别、锁等待和失败重试。
+4. 添加 Redis 缓存和幂等键，测试缓存失效、重复消息和数据库异常。
+5. 配置备份、恢复演练、慢查询监控和权限分级，再验证迁移可回滚或可前向修复。
+
+## 复习方法
+
+遇到数据库题先画出数据、约束和事务边界，再写 SQL。遇到慢查询先看扫描行数、连接顺序、排序和等待事件，不要直接加索引。遇到一致性问题先说明允许的并发异常，再选择隔离级别、锁或业务幂等。
+
+## 官方资料入口
+
+- [PostgreSQL 官方文档](https://www.postgresql.org/docs/current/)
+- [MySQL 参考手册](https://dev.mysql.com/doc/refman/8.4/en/)
+- [Redis 文档](https://redis.io/docs/latest/)
+- [SQL 标准概览](https://www.iso.org/standard/76583.html)

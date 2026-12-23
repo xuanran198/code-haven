@@ -1,0 +1,40 @@
+并发控制要回答三个问题。哪些操作会冲突，冲突时谁等待或失败，读操作看到哪个版本。数据库可能使用锁、MVCC 或混合模型。
+
+## 锁的范围
+
+行锁保护具体记录，表锁影响更大范围，意向锁协调层级。锁的强度、持有时间和获取顺序决定吞吐与死锁风险。只锁住完成不变量所需的行，不要先锁整张表。
+
+```sql
+SELECT quantity
+FROM inventory
+WHERE sku = :sku
+FOR UPDATE;
+```
+
+## MVCC
+
+MVCC 为更新创建新版本，让读者看到符合快照的版本。旧版本需要回收，长事务会阻止清理并导致表膨胀。不同数据库的可见性规则、事务 ID 和 vacuum 机制不同。
+
+## 死锁
+
+死锁是环形等待，不是“数据库卡住”。保持所有代码按相同顺序获取资源，缩小事务，避免在事务中等待外部服务。数据库检测到死锁后通常牺牲一个事务，应用按可重试错误处理。
+
+## 乐观与悲观并发
+
+悲观锁先阻止冲突，适合冲突昂贵或资源稀缺的场景。乐观并发用版本号或更新时间条件更新，冲突时返回失败或合并。两者都要有影响行数校验。
+
+```sql
+UPDATE documents
+SET body = :body, version = version + 1
+WHERE id = :id AND version = :expected_version;
+```
+
+## 库存与计数器
+
+`SELECT` 后再 `UPDATE` 容易产生竞争。使用条件更新、原子增减、唯一约束或序列化事务表达不变量。高并发计数器可分片累加，再异步汇总。
+
+## 排障指标
+
+监控锁等待、死锁数、事务年龄、活跃连接、回滚率和 MVCC 清理延迟。日志保留事务和请求标识，采样锁图和阻塞链，避免只看应用总延迟。
+
+[PostgreSQL 锁管理](https://www.postgresql.org/docs/current/explicit-locking.html) · [MVCC](https://www.postgresql.org/docs/current/mvcc.html)

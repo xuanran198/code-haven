@@ -1,0 +1,31 @@
+PostgreSQL 适合需要强 SQL 能力、复杂约束、扩展类型和事务语义的系统。学习时先掌握通用 SQL，再理解 PostgreSQL 的 MVCC、扩展、索引和运维工具。
+
+## 核心能力
+
+- `jsonb`、数组、范围和全文搜索等扩展类型。
+- B-tree、GIN、GiST、BRIN 等不同索引家族。
+- CTE、窗口函数、递归查询和丰富的执行计划。
+- 角色、schema、行级安全和扩展机制。
+- WAL、流复制、逻辑复制和 point-in-time recovery。
+
+## 连接与会话
+
+应用使用连接池，不要为每个请求创建连接。会话级参数、临时表、prepared statement 和 search path 会影响复用安全。连接池应设置最大连接、空闲回收、获取超时和故障重连。
+
+## JSONB 边界
+
+`jsonb` 支持索引和结构查询，但字段约束比普通列弱。稳定、需要连接和排序的字段建成列，原始事件或变化字段再放 JSONB。迁移时为 JSON 结构写版本和校验。
+
+## 运维工具
+
+`EXPLAIN (ANALYZE, BUFFERS)` 分析查询，`pg_stat_activity` 观察会话和等待，`pg_stat_statements` 汇总查询。`VACUUM`、`ANALYZE`、checkpoint 和 WAL 保留策略影响性能与恢复。
+
+## 高可用
+
+流复制提供只读副本和故障切换基础，不能自动解决写入冲突、应用重试和 DNS 缓存。故障转移要测试连接重建、未提交事务、复制延迟和回切。
+
+## 扩展边界
+
+扩展可以提供类型、函数、索引和后台任务。生产中固定扩展版本，升级前在副本和恢复环境验证，避免把不可移植的扩展绑定到应用协议。
+
+[PostgreSQL 官方文档](https://www.postgresql.org/docs/current/)
