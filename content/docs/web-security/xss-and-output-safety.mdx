@@ -1,0 +1,61 @@
+XSS 是不可信数据在浏览器中被解释为可执行内容，导致攻击者借助页面权限运行脚本。防护重点是正确区分文本、HTML、URL、JavaScript 和 CSS 上下文。
+
+## 输入来源与输出位置
+
+不可信数据可以来自 URL、用户评论、数据库、富文本、SVG、Markdown、第三方脚本和服务端渲染结果。数据存进数据库或通过接口返回，不会自动变得可信。
+
+| 输出位置 | 首要措施 |
+| --- | --- |
+| 普通文本 | 使用框架默认转义或 `textContent` |
+| HTML 片段 | 使用经过审查的 sanitizer |
+| URL | 解析并限制允许的协议和目标 |
+| JavaScript 字符串 | 避免拼接，使用结构化数据传递 |
+| CSS 值 | 采用严格类型或允许列表，避免原始字符串拼接 |
+| 事件属性 | 不把不可信数据放入内联脚本或事件处理器 |
+
+编码与转义依赖输出上下文。HTML 编码不能代替 JavaScript 字符串编码，简单删除尖括号也不能构成可靠净化。
+
+## DOM 注入点
+
+```js
+title.textContent = untrustedTitle
+
+const link = document.createElement("a")
+link.href = validateHttpUrl(untrustedUrl)
+link.textContent = untrustedLabel
+```
+
+高风险 DOM sink 包括 `innerHTML`、`outerHTML`、`insertAdjacentHTML`、`document.write` 和脚本执行 API。框架的默认转义有帮助，但显式 HTML 注入 API 会绕过默认保护。
+
+## 富文本与 sanitizer
+
+业务确实需要富文本时，使用维护中的 HTML sanitizer 并限制标签、属性、URL 协议和 SVG 能力。净化后若再拼接不可信内容，仍可能重新引入漏洞。
+
+Markdown 转 HTML 同样要经过安全处理。检查 `href`、`src`、样式属性、事件属性、SVG 外链和 data URL 等边界。
+
+## URL 验证
+
+使用 URL parser 解析目标，并根据业务允许列表限制协议、主机和路径。过滤危险字符串不是稳定方案，因为大小写、编码和浏览器解析差异可能绕过简单检查。
+
+内部跳转可以限制为本站路径。若允许外部跳转，应明确主机白名单，并正确处理返回地址参数，防止开放重定向成为钓鱼入口。
+
+## 深度防御
+
+- 输出时按上下文编码，尽量让数据一直以文本处理。
+- 使用 CSP 限制脚本来源和执行方式。
+- 对复杂富文本引入 sanitizer，并做回归测试。
+- 使用 Trusted Types 收紧 DOM 注入 API 的调用边界。
+- 降低第三方脚本权限，审查依赖和内容安全报告。
+
+CSP 和 Trusted Types 用于减少注入成功后的风险，不能取代正确输出处理和服务端授权。
+
+## 安全测试
+
+- 为文本、HTML、URL 和 Markdown 建立各自的输入案例。
+- 测试字符编码、协议变体、空值和超长输入。
+- 检查服务端渲染与客户端 hydration 后是否保持同一安全语义。
+- 对所有显式 HTML sink 建立代码搜索和审查清单。
+
+## 延伸阅读
+
+[OWASP XSS 防护备忘单](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html) · [MDN Trusted Types](https://developer.mozilla.org/en-US/docs/Web/API/Trusted_Types_API)

@@ -1,0 +1,66 @@
+异步测试要等待业务结果，而不是猜测网络或渲染耗时。网络 Mock 应放在 HTTP 边界，让组件仍然执行真实请求、错误处理和重试逻辑。
+
+## 等待可观察结果
+
+`findBy` 适合等待一个元素出现。`waitFor` 适合重复检查断言，回调需要抛出错误才会继续重试。
+
+```tsx
+expect(await screen.findByRole("heading", { name: "订单" })).toBeVisible()
+
+await waitFor(() => {
+  expect(saveButton).toBeEnabled()
+})
+```
+
+避免固定延迟的 `setTimeout`。固定 sleep 可能在本机通过、在慢 CI 失败，也会让每次测试平白变慢。
+
+## 用 MSW 模拟网络边界
+
+MSW 通过 request handler 拦截请求，可以复用同一套接口契约支持组件、集成和开发调试。
+
+```ts
+import { http, HttpResponse } from "msw"
+
+export const handlers = [
+  http.get("/api/orders", () =>
+    HttpResponse.json([{ id: "order-1", status: "ready" }]),
+  ),
+]
+```
+
+测试环境应让未处理请求显式失败，避免用例意外访问真实网络。每个测试单独设置成功、空列表、401、500、慢响应或断网 handler，并在测试后重置 handler。
+
+## 请求状态与竞态
+
+搜索、路由切换和快速重复提交都可能发生请求竞态。测试要验证旧响应不会覆盖新数据、卸载后的响应不会更新已离开页面的状态、取消请求不会留下 loading 永不结束的界面。
+
+```text
+输入 A → 请求 A
+输入 B → 取消或淘汰 A，发出请求 B
+请求 B 返回 → 展示 B
+请求 A 晚到 → 不覆盖 B
+```
+
+实现可以用 AbortController、请求序号或数据层缓存策略。测试应验证最终可观察结果，不锁定实现细节。
+
+## 防抖和定时器
+
+使用 fake timers 加速 debounce、重试和轮询用例。推进定时器后，还要等待相关 Promise 和 DOM 更新完成。定时器恢复逻辑放在统一 cleanup 中，避免测试之间互相污染。
+
+## 重试和错误恢复
+
+覆盖一次性网络错误、超时、HTTP 错误状态、取消和重试上限。验证退避时间不会无限增长，用户可以主动重试，重复提交不会创建重复业务记录。
+
+对写入请求，要用稳定幂等键验证重复尝试的结果语义。不要把“请求只调用一次”当成网络可靠性的唯一保证，因为真实网络中响应可能丢失而服务端已成功处理。
+
+## 测试清理
+
+- 清理 request handler、计时器、订阅和全局事件监听。
+- 让测试中的并发请求使用互不冲突的 fixture。
+- 不在组件测试里 stub 掉整个请求流程，只替换网络服务端边界。
+- 对无法由 DOM 表达的请求参数，只断言公开 API 契约要求的字段。
+- 对偶发失败先采集日志、trace 和请求序列，再判断是否是竞态。
+
+## 延伸阅读
+
+[MSW 文档](https://mswjs.io/docs/) · [Testing Library 异步方法](https://testing-library.com/docs/dom-testing-library/api-async/)

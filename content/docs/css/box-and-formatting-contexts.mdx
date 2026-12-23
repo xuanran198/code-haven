@@ -1,0 +1,72 @@
+CSS 布局从盒子开始。盒模型回答元素占多大，格式化上下文回答盒子如何参与周围布局。先分清内容区、边框、外边距和布局上下文，能快速定位尺寸溢出与间距异常。
+
+## 盒模型
+
+每个盒子由 content、padding、border 和 margin 构成。`width` 与 `height` 的计算方式由 `box-sizing` 决定。
+
+```css
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+.panel {
+  inline-size: min(100%, 48rem);
+  padding: 1rem;
+  border: 1px solid #cbd5e1;
+}
+```
+
+`content-box` 把声明尺寸用于内容区，padding 和 border 会加在外部。`border-box` 把 padding 与 border 包含在声明尺寸内，适合多数组件布局。
+
+`min-width`、`max-width`、`min-height` 和 `max-height` 会约束尺寸。百分比尺寸通常需要明确的包含块尺寸。使用逻辑属性 `inline-size`、`block-size`、`margin-inline` 可以减少对横排书写方向的假设。
+
+## display 与格式化上下文
+
+`display` 决定元素生成什么盒子、如何参与布局。块级布局、行内布局、Flex 和 Grid 都有各自规则。
+
+| 值 | 主要作用 |
+| --- | --- |
+| `block` | 参与块布局，通常从新行开始 |
+| `inline` | 参与行内排版，宽高受行内格式约束 |
+| `inline-block` | 外部按行内盒排列，内部按块布局 |
+| `flow-root` | 建立新的块格式化上下文 |
+| `flex` | 建立 Flex 格式化上下文 |
+| `grid` | 建立 Grid 格式化上下文 |
+| `none` | 不生成布局盒子 |
+| `contents` | 自身不生成盒子，后代仍参与布局 |
+
+格式化上下文是局部布局环境。创建新的块格式化上下文可以隔离浮动与外部内容、包含内部浮动，并阻止内部和外部之间的部分 margin 折叠。不要把它当作通用的高度修复手段。
+
+## 外边距折叠
+
+在普通块布局中，垂直相邻的某些 margin 会折叠成一个外边距，而不是相加。常见情况包括相邻块、父子块之间的垂直 margin。Flex 和 Grid 项目的 margin 不按普通块布局规则折叠。
+
+下面的容器建立新的格式化上下文，阻止其内部与外部的 margin 折叠：
+
+```css
+.section {
+  display: flow-root;
+}
+```
+
+组件间距优先使用父容器的 `gap` 或明确的单方向 margin。用 `overflow: hidden` 阻止折叠可能意外裁剪阴影、焦点环和弹出内容。
+
+## 正常流、浮动和溢出
+
+正常流由块布局和行内排版组成。绝对定位元素不占正常流空间，浮动元素会影响周围行盒，现代页面布局一般优先用 Flex 或 Grid 组织主要结构。
+
+`overflow` 描述内容超出盒子后的处理方式。`hidden` 会裁剪溢出内容，`auto` 可能建立滚动区域，`clip` 负责裁剪但不提供滚动机制。裁剪祖先可能切断 tooltip、下拉菜单和焦点轮廓。
+
+## 尺寸排查
+
+- 在 DevTools 的 Box Model 中比较 content、padding、border 和 margin。
+- 检查声明尺寸受到的最小值、最大值和父级约束。
+- 查找 flex 或 grid 子项默认的最小尺寸，以及未换行长内容。
+- 查看哪个祖先建立了滚动容器、格式化上下文或裁剪边界。
+- 优先修正约束和布局模型，再考虑显式设置宽高。
+
+## 延伸阅读
+
+[MDN CSS display](https://developer.mozilla.org/en-US/docs/Web/CSS/display) · [MDN 块格式化上下文](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Display/Block_formatting_context)

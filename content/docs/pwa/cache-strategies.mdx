@@ -1,0 +1,68 @@
+Cache Storage 保存由 Service Worker 管理的 Request/Response 对象。缓存策略要按资源类型和新鲜度需求设计，静态资源、导航、API 和个人数据不应被同一规则一概处理。
+
+## Cache Storage 与 HTTP Cache
+
+Cache Storage 是脚本可访问的命名缓存，适合实现离线资源策略。HTTP Cache 由浏览器根据响应缓存头管理。两者可以同时存在，调试时应辨认响应来自 Service Worker、Cache Storage 还是 HTTP Cache。
+
+```js
+const cache = await caches.open("app-shell-v3")
+await cache.put("/offline.html", await fetch("/offline.html"))
+const cached = await cache.match("/offline.html")
+```
+
+缓存对象要处理版本、过期、用户隔离和存储配额。浏览器可能清理站点存储，客户端缓存不能作为永久数据的唯一副本。
+
+## 常见策略
+
+| 策略 | 适合 | 关键边界 |
+| --- | --- | --- |
+| Cache First | 带版本指纹的图片、字体和静态文件 | 需要清理旧缓存 |
+| Network First | 可接受短暂旧内容的导航或列表 | 网络超时后回退缓存 |
+| Stale While Revalidate | 头像、静态配置和读多写少内容 | 用户要知道页面可能短暂陈旧 |
+| Network Only | 支付、实时状态和敏感操作 | 离线时提供明确失败体验 |
+| Cache Only | 预缓存的离线壳 | 缺少资源时应有失败回退 |
+
+对每类资源分别设定超时、过期、缓存上限和失败行为。
+
+## 选择请求和响应
+
+Service Worker 的 fetch handler 通常先限定请求方法、目标源和资源类别，再调用 `respondWith()`。谨慎处理 query string、Range 请求、重定向、跨源请求和不同 Accept 头，避免错误地返回不匹配缓存。
+
+```js
+self.addEventListener("fetch", (event) => {
+  const request = event.request
+  const url = new URL(request.url)
+
+  if (request.method !== "GET" || url.origin !== self.location.origin) {
+    return
+  }
+
+  if (request.mode === "navigate") {
+    event.respondWith(handleNavigation(request))
+  }
+})
+```
+
+写请求一般不能套用普通 GET 资源缓存策略。带认证信息的 API 响应需要按用户、权限和隐私边界评估，不要把敏感内容放进共享缓存。
+
+## 过期与清理
+
+缓存名称带应用版本，激活时清理不再使用的版本。对运行期间缓存的 API 结果设置条数或时间上限，避免占用不断增长。
+
+清理逻辑要保留当前页面仍需要的旧资源，尤其当 HTML 与 JS 采用不同部署节奏时。缓存删除失败不应破坏页面运行，可以记录诊断信息并在后续更新重试。
+
+## 离线导航回退
+
+导航请求失败时可以返回预缓存的离线页。离线页应独立于需要在线加载的 API，提供当前状态和重试方式。静态壳离线可用并不表示业务数据已经离线可用。
+
+## 测试矩阵
+
+- 首次在线安装和预缓存失败。
+- 第二次访问命中缓存并进行后台更新。
+- 离线导航、缓存缺失和超时回退。
+- 新版本激活后的旧缓存清理。
+- 用户退出、账号切换和存储配额不足。
+
+## 延伸阅读
+
+[MDN Cache API](https://developer.mozilla.org/en-US/docs/Web/API/Cache) · [MDN Service Worker 缓存策略](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Caching)

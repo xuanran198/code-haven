@@ -1,0 +1,63 @@
+媒体处理要区分容器、编码格式、解码器和原始帧。WebCodecs 暴露低层音视频编码解码能力，但不负责解析完整媒体文件或替应用设计播放列表。
+
+## 主要概念
+
+| 概念 | 作用 |
+| --- | --- |
+| 容器 | 封装轨道、时间戳和元数据 |
+| codec | 压缩与还原音频或视频 |
+| demux | 从容器提取各媒体轨道数据 |
+| decode | 把压缩帧还原为原始音视频样本 |
+| encode | 把原始样本压缩为编码帧 |
+| mux | 把编码轨道封装回容器 |
+
+WebCodecs 提供 VideoFrame、AudioData、EncodedVideoChunk、VideoDecoder、VideoEncoder 等接口。完整文件的 demux 与 mux 通常需要应用逻辑或专门库。
+
+## 能力检测
+
+不要只按浏览器名称或文件扩展名判断支持。使用 `VideoDecoder.isConfigSupported()`、`VideoEncoder.isConfigSupported()` 查询配置，并准备软件回退或功能降级。
+
+```js
+if (!("VideoDecoder" in window)) {
+  throw new Error("当前环境没有 WebCodecs")
+}
+
+const config = {
+  codec: "vp09.00.10.08",
+  codedWidth: 1280,
+  codedHeight: 720,
+}
+
+const support = await VideoDecoder.isConfigSupported(config)
+if (!support.supported) {
+  throw new Error("当前设备无法使用该解码配置")
+}
+```
+
+配置可用不代表性能足够。需要结合分辨率、帧率、功耗、设备解码器和实际样本测试。
+
+## 解码队列和背压
+
+持续解码前检查 `decodeQueueSize` 并处理 dequeue 事件，避免无限积压。帧和样本需要尽快 close，释放可能占用的图形或音频资源。
+
+```js
+decoder.decode(encodedChunk)
+
+decoder.addEventListener("dequeue", () => {
+  processNextChunk()
+})
+```
+
+WebCodecs 适合剪辑、转换、帧级分析和自定义低延迟处理。对于普通媒体播放，HTMLMediaElement 与 MSE 通常提供更高层的生命周期和同步能力。
+
+## 线程与兼容
+
+部分接口可在 Dedicated Worker 中使用，复杂编解码可避免阻塞 UI 线程。传递帧对象时设计明确的所有权和释放路径。WebCodecs 不保证所有 codec、profile、bit depth 或硬件路径都可用。
+
+## 安全与隐私
+
+处理上传文件前限制大小、持续时间、轨道数和解码复杂度。媒体元数据可能含有位置和设备信息，导出前按业务需求清理。
+
+## 延伸阅读
+
+[MDN WebCodecs API](https://developer.mozilla.org/en-US/docs/Web/API/WebCodecs_API) · [MDN WebCodecs 概念](https://developer.mozilla.org/en-US/docs/Web/API/WebCodecs_API/Concepts)

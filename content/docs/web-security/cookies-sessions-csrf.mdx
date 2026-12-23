@@ -1,0 +1,60 @@
+Cookie 常用于浏览器会话凭证，但浏览器会在符合条件的请求中自动附带 Cookie，因此状态修改接口需要考虑跨站请求伪造。安全设计要同时处理 Cookie 范围、会话轮换、CSRF 验证与登出失效。
+
+## Cookie 属性
+
+```http
+Set-Cookie: __Host-session=opaque; Path=/; Secure; HttpOnly; SameSite=Lax
+```
+
+| 属性 | 作用 |
+| --- | --- |
+| `Secure` | 只在安全传输中发送 |
+| `HttpOnly` | 禁止页面脚本读取该 Cookie |
+| `SameSite` | 限制跨站上下文中的 Cookie 发送 |
+| `Domain` | 扩大 Cookie 可发送到的主机范围 |
+| `Path` | 限制发送路径，不是强隔离边界 |
+| `Max-Age` / `Expires` | 设置持久化时长 |
+
+认证 Cookie 通常不需要设置 `Domain`，缩小可发送主机范围。`__Host-` 前缀要求 Secure、Path 为 `/` 且不带 Domain。部署 HTTPS 时验证 HTTP、本地开发和反向代理的真实 scheme 配置。
+
+## SameSite 与跨站行为
+
+`SameSite=Strict` 限制更严格，`Lax` 允许部分顶层安全导航，`None` 允许跨站发送且要求 Secure。浏览器的第三方 Cookie 策略也可能进一步限制请求。
+
+SameSite 是重要防线，但业务登录、嵌入式页面和跨站跳转流程需要验证实际上下文。Cookie 是否发送和脚本能否读取跨源响应是不同问题。
+
+## CSRF 防护
+
+CSRF 利用浏览器自动携带凭证的行为，诱使用户浏览器向目标站点提交状态修改请求。
+
+常见组合方式包括：
+
+- 对状态修改请求校验不可预测的 CSRF token。
+- 检查 Origin，必要时回退检查 Referer。
+- 对支持的浏览器检查 Fetch Metadata 请求头。
+- 使用合适的 SameSite 设置并避免 GET 修改业务状态。
+- 对敏感操作要求重新验证身份或二次确认。
+
+只依赖隐藏表单字段、CORS 或前端按钮状态不足以保护接口。服务端应验证请求的身份、权限、来源信号和业务状态。
+
+## 会话生命周期
+
+服务端 Session 可以使用随机不透明标识符。认证成功、权限提升和密码变更时轮换 session id，降低会话固定风险。退出时让服务端会话立即失效，并清理浏览器 Cookie。
+
+会话到期要区分空闲时长和绝对时长。延长会话时检查并发设备、刷新令牌轮换和撤销语义。
+
+## 令牌存储选择
+
+把可读取的 bearer token 存入 localStorage 会扩大 XSS 后的凭证暴露面。HttpOnly Cookie 可以限制脚本读取，但会带来 CSRF 设计要求。是否使用 BFF、Cookie 或客户端令牌，要基于应用架构和威胁模型选择，并配置短时有效、轮换和撤销。
+
+## 验证清单
+
+- 查看 Set-Cookie 属性、Domain、Path 和过期时间。
+- 在跨站表单、顶层导航、嵌入页面和 HTTPS 场景下测试。
+- 确认所有写接口都拒绝无效或缺失的 CSRF 防护值。
+- 确认会话登录后轮换，登出后服务端失效。
+- 检查日志、URL、错误上报中没有泄露会话凭证。
+
+## 延伸阅读
+
+[OWASP CSRF 防护备忘单](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html) · [MDN Set-Cookie](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie)

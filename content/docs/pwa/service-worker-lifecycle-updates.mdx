@@ -1,0 +1,58 @@
+Service Worker 生命周期用于协调脚本安装、更新和页面控制。理解 install、waiting、activate 与 controller 的关系，才能设计不会混用新旧资源的更新方案。
+
+## 注册与控制
+
+注册返回一个 ServiceWorkerRegistration，其中可能同时存在 installing、waiting 和 active worker。页面的 controller 表示当前控制该页面的 worker。
+
+```js
+const registration = await navigator.serviceWorker.register("/sw.js", {
+  scope: "/",
+})
+
+console.log(registration.active)
+console.log(navigator.serviceWorker.controller)
+```
+
+注册通常要求 HTTPS 安全上下文。开发环境的 localhost 被浏览器视为可信环境。脚本路径会影响默认 scope，扩大 scope 需要服务器响应头允许。
+
+## 生命周期阶段
+
+```text
+注册 → installing → installed/waiting → activating → activated
+                                      ↓
+                              控制匹配范围内页面
+```
+
+安装阶段可以预缓存新版本所需资源。`event.waitUntil()` 让浏览器等待异步工作完成，失败会使安装失败。激活阶段适合清理旧缓存和迁移 worker 自身资源。
+
+`skipWaiting()` 请求等待中的 worker 提前激活，`clients.claim()` 让激活的 worker 尽早控制已有页面。它们改变版本接管时机，需要验证旧页面是否能使用新缓存和 API。
+
+## 更新检查
+
+浏览器会检查已注册脚本的更新。新 worker 安装成功后通常等待受旧 worker 控制的客户端释放，避免同一时刻把多个页面切换到不兼容版本。
+
+页面可以监听 `updatefound`，再观察 installing worker 的 statechange。发现 waiting worker 后，可以展示更新提示，让用户选择刷新。自动跳过等待时要保证客户端和 worker 具有兼容策略。
+
+## 安全更新流程
+
+- 对 JS、CSS 等静态资源使用带内容指纹的文件名。
+- 缓存名称与应用版本关联，避免新旧资源混在同一缓存。
+- 预缓存失败时不要激活缺少关键资源的不完整版本。
+- API schema 和离线数据迁移保持向后兼容或设计可恢复过程。
+- 更新提示描述刷新影响，避免在用户输入中突然替换页面。
+
+## 页面与 worker 通信
+
+Service Worker 可以通过 `postMessage` 与页面交换消息。消息需定义版本化结构，并校验来源、数据类型和处理状态。页面也可以等待 controllerchange，在控制者变化后决定重新加载或刷新缓存数据。
+
+## 调试流程
+
+1. 检查注册 URL、scope、控制页面和 worker 状态。
+2. 在 Application 面板查看 installing、waiting、active 和缓存。
+3. 触发更新检查，确认新脚本是否成功下载和安装。
+4. 核实旧页面何时关闭或触发更新接管。
+5. 清理旧缓存后，验证离线启动与页面刷新。
+
+## 延伸阅读
+
+[MDN Service Worker 生命周期](https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API/Using_Service_Workers) · [Service Worker 规范](https://www.w3.org/TR/service-workers/)

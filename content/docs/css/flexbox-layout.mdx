@@ -1,0 +1,98 @@
+Flexbox 用于沿一条主轴排列项目。理解轴、基准尺寸、增长与收缩规则，就能解释大多数“为什么挤不下”或“为什么没有按比例分配空间”的问题。
+
+## 主轴与交叉轴
+
+`flex-direction` 决定主轴方向，交叉轴与它垂直。轴向受到书写模式影响，因此 `row` 表示 inline 轴方向，不应简单理解成永远从屏幕左侧到右侧。
+
+```css
+.toolbar {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+```
+
+`justify-content` 分配主轴剩余空间，`align-items` 对齐单行中的交叉轴项目，`align-content` 只在多行且交叉轴有剩余空间时分配行间距。`align-self` 可以覆盖单个项目的交叉轴对齐方式。
+
+## Flex 项目的尺寸
+
+`flex` 是 `flex-grow`、`flex-shrink` 和 `flex-basis` 的简写。
+
+| 属性 | 作用 |
+| --- | --- |
+| `flex-grow` | 主轴有剩余空间时的增长因子 |
+| `flex-shrink` | 主轴空间不足时的收缩因子 |
+| `flex-basis` | 分配空间前的初始主轴尺寸 |
+
+```css
+.sidebar {
+  flex: 0 0 16rem;
+}
+
+.main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+```
+
+增长空间按 grow 因子分配。收缩时还会根据项目基准尺寸加权，不能只把 shrink 数字理解成最后宽度比例。`flex: 1` 常见的展开效果是可增长、可收缩且基准尺寸为 0，实际结果仍受 min/max 尺寸约束。
+
+## 最小尺寸与溢出
+
+Flex 项目默认最小尺寸通常与内容最小尺寸有关，长单词、代码行或图片可能阻止项目收缩。允许主轴收缩时可以设置 `min-width: 0`，纵向主轴中则可能需要 `min-height: 0`。
+
+```css
+.result {
+  display: flex;
+}
+
+.result__content {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+```
+
+先确认是项目最小尺寸、不可换行内容还是父容器尺寸造成溢出。直接给所有 flex 子项增加 `overflow: hidden` 可能隐藏必要内容和焦点指示。
+
+## 换行与对齐
+
+`flex-wrap: wrap` 允许项目进入多条 flex line。每条线独立计算主轴空间，`align-content` 再分配多行整体在交叉轴上的位置。`gap` 表达项目间距，比对子项设置左右 margin 更容易维护。
+
+`margin-inline-start: auto` 可以吸收主轴可用空间，把一组项目推到另一侧。`order` 只改变视觉顺序，不改变 DOM、键盘焦点和辅助技术阅读顺序，不能用它修补语义顺序错误。
+
+## 常见布局模式
+
+```css
+.center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.toolbar__push-end {
+  margin-inline-start: auto;
+}
+```
+
+一维导航、工具栏、表单行和内容居中适合 Flex。需要同时控制行列、卡片轨道或二维区域时考虑 Grid。
+
+## 调试步骤
+
+- 用 DevTools 查看主轴、项目基准尺寸和 flex line。
+- 检查 `flex-basis`、grow/shrink、min/max 尺寸和父容器可用空间。
+- 检查长文本、图片 intrinsic size、`white-space` 和不可换行内容。
+- 用 `gap` 管理间距，避免用空白字符或不透明的 margin 组合。
+- 检查视觉顺序是否仍与 DOM 和键盘顺序一致。
+
+## 延伸阅读
+
+[MDN Flex 布局](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Flexible_box_layout/Basic_concepts)

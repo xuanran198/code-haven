@@ -1,0 +1,53 @@
+Trusted Types 可以把高风险 DOM 注入 API 的输入收紧为应用显式创建的可信对象。供应链安全则控制构建工具、依赖、发布产物和运行时第三方代码的信任边界。
+
+## Trusted Types
+
+在浏览器支持的环境中，启用 Trusted Types 后可以要求特定 DOM sink 接受 TrustedHTML、TrustedScript 或 TrustedScriptURL 对象。默认策略用于逐步迁移，不能把原始字符串无条件包装成可信值。
+
+```http
+Content-Security-Policy: require-trusted-types-for 'script'; trusted-types app-html
+```
+
+```js
+const appPolicy = trustedTypes.createPolicy("app-html", {
+  createHTML(input) {
+    return sanitizeHtml(input)
+  },
+})
+
+container.innerHTML = appPolicy.createHTML(untrustedMarkup)
+```
+
+策略应把可信转换集中到受审查的 sanitizer。只为消除控制台错误而创建 passthrough policy，会失去 Trusted Types 的保护意义。
+
+## 跨源隔离
+
+跨源隔离需要组合部署策略，主要包括 COOP、COEP 及相关跨源资源响应条件。它可以解锁某些依赖共享内存或高精度能力的场景，但也会限制未正确声明跨源策略的 iframe、图片、脚本和 worker。
+
+部署前盘点所有第三方资源、嵌入内容和认证回调。通过 `crossOriginIsolated` 检查页面当前状态，并逐个验证资源加载和功能退化。
+
+## 依赖和构建供应链
+
+- 提交锁文件，使用受控包源并审查依赖变更。
+- 评估安装脚本、维护状态、发布者权限和依赖树深度。
+- 通过 CI 执行依赖审计、静态检查、产物扫描和可复现构建。
+- 让生产构建使用最小权限凭证，限制发布令牌范围与生命周期。
+- 生成来源清单并保留构建记录，支持追踪产物如何产生。
+
+依赖扫描会有误报和漏报。高风险告警要结合可达性、实际使用路径、修复版本和部署范围判断。
+
+## 第三方脚本边界
+
+第三方脚本可以读取当前页面可访问的数据并以页面权限运行。加载前明确业务必要性、数据访问范围、域名和更新方式。优先隔离到 iframe 或服务端代理，减少直接注入主页面的脚本。
+
+## 验证清单
+
+- 搜索 `innerHTML` 等高风险 sink，确认输入由可信策略处理。
+- 在 Report-Only 模式观察跨源资源失败和 CSP 违规。
+- 检查部署环境、预览环境和错误页面的隔离响应头。
+- 核对依赖来源、锁文件、构建凭证和发布产物记录。
+- 记录资源例外与第三方脚本的数据访问目的。
+
+## 延伸阅读
+
+[MDN Trusted Types API](https://developer.mozilla.org/en-US/docs/Web/API/Trusted_Types_API) · [OWASP 软件供应链安全备忘单](https://cheatsheetseries.owasp.org/cheatsheets/Software_Supply_Chain_Security_Cheat_Sheet.html)

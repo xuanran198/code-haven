@@ -1,0 +1,80 @@
+CSS 动画的成本取决于属性变化触发的浏览器工作。先理解布局、绘制和合成，再选择动画属性并通过 Performance trace 验证，能避免把“硬件加速”当作无条件优化。
+
+## transition 与 animation
+
+`transition` 描述属性值变化时如何插值，适合 hover、展开和状态切换。`animation` 使用关键帧描述时间轴，适合循环或多阶段动作。
+
+```css
+.panel {
+  opacity: 0;
+  transform: translateY(0.5rem);
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease;
+}
+
+.panel[data-open="true"] {
+  opacity: 1;
+  transform: translateY(0);
+}
+```
+
+只对需要变化的属性声明 transition，避免 `transition: all` 掩盖意外动画。结束和取消状态要明确，交互不应依赖动画完成后才可操作。
+
+## 动画与用户偏好
+
+动画要提供 reduced-motion 版本。降低运动后，状态变化仍需清楚可见。
+
+```css
+@media (prefers-reduced-motion: reduce) {
+  .panel {
+    transition-duration: 0.01ms;
+  }
+}
+```
+
+闪烁、快速缩放和大范围视差可能造成不适。进度和操作结果不能只靠动画传达，还应有文本、图标或可访问状态。
+
+## 布局、绘制和合成
+
+样式变化可能触发不同的工作：
+
+```text
+样式失效 → Layout → Paint → Composite
+```
+
+改变尺寸或位置可能触发布局，改变颜色和阴影通常至少需要绘制，`transform` 和 `opacity` 在满足条件时可能只更新合成层。属性与具体场景、祖先效果和浏览器实现有关，不能只根据属性名称判断性能。
+
+## 避免强制同步布局
+
+在写入样式后立即读取布局尺寸，可能迫使浏览器同步完成布局。循环中交替读写容易产生布局抖动。
+
+```js
+const widths = elements.map((element) => element.getBoundingClientRect().width)
+
+requestAnimationFrame(() => {
+  elements.forEach((element, index) => {
+    element.style.setProperty("--measured-width", widths[index] + "px")
+  })
+})
+```
+
+批量读取后再批量写入。频繁更新的动画尽量使用 Web Animations API 或 class 切换，不要用高频定时器反复读写布局。
+
+## will-change 与 containment
+
+`will-change` 提示浏览器未来可能发生某种变化，可能让浏览器提前分配资源。长期或大量使用会增加内存、图层和合成成本，应在性能问题被测量后短期应用。
+
+`contain` 可以限制部分布局、样式或绘制影响范围，但会改变布局和绘制边界。它不是无副作用的“加速开关”，使用前要检查尺寸、定位、裁剪和可访问性。
+
+## 性能验证
+
+- 用 Performance 记录真实交互，观察 Style、Layout、Paint 和 Composite。
+- 使用 paint flashing、图层面板观察重绘范围与图层数量。
+- 检查动画帧耗时、主线程任务和 GPU 内存压力。
+- 在低性能设备、缩放和高 DPR 下复测。
+- 优化前后使用同一操作、数据和环境比较。
+
+## 延伸阅读
+
+[MDN CSS 动画性能](https://developer.mozilla.org/en-US/docs/Web/Performance/Guides/CSS_JavaScript_animation_performance)

@@ -1,0 +1,79 @@
+CSS Grid 适合同时控制行与列的二维布局。核心概念包括网格容器、轨道、网格线、网格区域、自动放置和轨道尺寸算法。
+
+## 定义网格轨道
+
+```css
+.dashboard {
+  display: grid;
+  grid-template-columns: 16rem minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  gap: 1rem;
+}
+```
+
+`grid-template-columns` 和 `grid-template-rows` 定义显式轨道。`fr` 分配扣除固定轨道和 gap 后的可用空间。用 `minmax(0, 1fr)` 允许轨道在长内容压力下收缩，避免内容的自动最小尺寸撑破网格。
+
+`min-content` 表示内容在软换行处压缩后的最小尺寸，`max-content` 表示不受软换行压缩时的最大尺寸。固定尺寸、百分比、内容尺寸和弹性轨道可以组合使用，但需要确认容器是否有可分配空间。
+
+## 重复轨道与自动放置
+
+卡片列表常用自动重复轨道：
+
+```css
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 1rem;
+}
+```
+
+`auto-fill` 会尽量保留可容纳的轨道，即使当前没有对应项目。`auto-fit` 会折叠空轨道，使现有项目可以扩展。选择哪个取决于空列是否需要保留空间。
+
+网格自动放置按源顺序填入空位。`grid-auto-columns`、`grid-auto-rows` 和 `grid-auto-flow` 控制隐式轨道与放置方向。`dense` 可能填补空洞，但视觉顺序可能与 DOM 顺序不同，需检查键盘和辅助技术顺序。
+
+## 命名区域和网格线
+
+页面骨架可以使用命名区域表达结构：
+
+```css
+.page {
+  display: grid;
+  grid-template:
+    "header header" auto
+    "nav    main"   1fr
+    "footer footer" auto
+    / 14rem minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.page__main {
+  grid-area: main;
+}
+```
+
+命名线适合多个项目对齐同一条轨道，命名区域适合布局结构稳定的页面。子网格 `subgrid` 允许嵌套网格沿父网格轨道对齐，使用前应检查目标浏览器支持并提供可理解的回退布局。
+
+## 对齐与空白
+
+`justify-items`、`align-items` 控制每个网格项目在单元格内的对齐。`justify-content`、`align-content` 分配整个网格在容器中的剩余空间。`place-items` 和 `place-content` 是对应属性的简写。
+
+Grid 项目默认会拉伸到网格区域。指定 `align-self: start` 或 `justify-self: start` 后，项目按自身尺寸显示。`gap` 是轨道之间的间距，不会在容器边缘产生空白。
+
+## Grid 与 Flex 如何配合
+
+- 页面整体骨架、表格状对齐和二维卡片区域使用 Grid。
+- 单个区域内部的行或列排列使用 Flex。
+- 组件布局要根据可用空间选择 `minmax()`、自动重复或容器查询。
+- 避免为了视觉重排而让 CSS 顺序脱离内容和交互顺序。
+
+## 排查网格问题
+
+- 打开 DevTools 的网格叠加层，查看显式与隐式轨道。
+- 确认轨道最小尺寸是否被内容撑大。
+- 查看自动放置方向和空轨道的 `auto-fit`/`auto-fill` 行为。
+- 检查容器实际尺寸、gap 和内容的固有尺寸。
+- 如果区域错位，先校验命名区域与 DOM 结构。
+
+## 延伸阅读
+
+[MDN CSS Grid 布局](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Grid_layout/Basic_concepts)

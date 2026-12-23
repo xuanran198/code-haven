@@ -1,0 +1,86 @@
+单元测试验证可独立输入、输出明确的逻辑，例如格式转换、校验规则和状态迁移。测试运行器负责发现与执行测试，断言库负责比较结果，mock 能力则用于隔离外部边界。
+
+## 测试边界
+
+优先测试可观察结果，不要求测试一定对应一个函数。纯逻辑适合单元测试，跨多个模块的行为可能更适合集成测试。
+
+| 适合单元测试 | 适合更高层测试 |
+| --- | --- |
+| 金额、日期和格式转换 | 浏览器导航与完整购买流程 |
+| 输入校验和错误映射 | 服务端与客户端权限协作 |
+| 状态机和排序规则 | 多组件布局和真实键盘交互 |
+| 缓存键和重试计划 | 浏览器存储与网络策略 |
+
+测试要覆盖正常输入、边界值、错误输入和重要分支。对输入空间很大的算法，选择有代表性的边界，不要只测试一组“开心路径”。
+
+## 组织测试
+
+```ts
+import { describe, expect, test } from "vitest"
+
+describe("formatPrice", () => {
+  test("按币种精度格式化金额", () => {
+    expect(formatPrice(1250, "USD")).toBe("$12.50")
+  })
+
+  test("拒绝无法表示的金额", () => {
+    expect(() => formatPrice(Number.NaN, "USD")).toThrow()
+  })
+})
+```
+
+测试名称描述输入条件和外部可见结果。多个断言可以围绕同一个行为，但不要把多个互不相关的行为塞入一个测试。
+
+## Mock 外部边界
+
+适合替换的对象包括网络、时钟、随机数、文件系统和第三方服务。纯函数通常不需要 mock，过多的 mock 会让测试只验证调用关系。
+
+```ts
+import { afterEach, expect, test, vi } from "vitest"
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+test("服务失败时保留可重试状态", async () => {
+  const save = vi.fn().mockRejectedValue(new Error("offline"))
+  const result = await submitDraft({ title: "note" }, save)
+
+  expect(result.status).toBe("retryable")
+  expect(save).toHaveBeenCalledTimes(1)
+})
+```
+
+如果需要替换模块，优先在模块边界做少量 mock。测试导入顺序、模块缓存和异步导入可能影响 mock 生效时机，按当前运行器的官方配置约定建立统一 setup。
+
+## 时间和异步任务
+
+用 fake timers 测试定时器和防抖时，要区分定时器队列与 Promise 微任务。每个测试结束后恢复真实时间，并避免并行测试共享全局时钟。
+
+```ts
+vi.useFakeTimers()
+
+const callback = vi.fn()
+scheduleRetry(callback, 500)
+await vi.advanceTimersByTimeAsync(500)
+
+expect(callback).toHaveBeenCalledOnce()
+vi.useRealTimers()
+```
+
+如果测试代码抛出后没有运行清理，fake timers 会污染后续用例。将 setup/cleanup 放入 `beforeEach` 和 `afterEach`，并确保清理也会在失败时执行。
+
+## 覆盖率怎么用
+
+语句、分支、函数和行覆盖率描述代码执行范围，不代表正确性。重要条件包括权限、空数据、失败恢复和边界转换。覆盖率阈值应与风险和代码类型匹配，避免只为提高总数编写重复断言。
+
+## 调试失败
+
+- 先阅读最早失败断言和堆栈，再看后续级联错误。
+- 让测试输入和预期值固定、可读，不依赖真实时间和随机数据。
+- 测试失败时先确认目标行为，再判断是代码回归还是测试隔离问题。
+- 运行单个文件确认修复，再运行完整测试集检查共享状态污染。
+
+## 延伸阅读
+
+[Vitest 指南](https://vitest.dev/guide/) · [Jest Mock Functions](https://jestjs.io/docs/mock-functions)

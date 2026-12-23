@@ -1,0 +1,54 @@
+同源策略限制一个源的脚本如何读取另一个源的资源。CORS 是服务器允许浏览器脚本读取跨源响应的一种机制，不能替代服务端身份认证和权限判断。
+
+## Origin 与同源
+
+源由 scheme、host 和 port 组成。协议、主机或端口不同即为不同源。路径不参与源的比较。
+
+同源策略按资源类型控制能力，可能限制脚本读取跨源响应，但不一定禁止跨源导航、嵌入图片或提交表单。CORS 主要放宽脚本读取响应的限制。
+
+```text
+https://app.example.com:443
+  协议  主机              端口
+```
+
+Cookie 的站点边界和同源策略的 origin 边界不是同一个概念。子域名、端口和 scheme 的行为要根据具体 API 及凭证类型判断。
+
+## CORS 请求流程
+
+简单请求满足特定方法、请求头和内容类型条件时，浏览器可以直接发出请求，然后检查响应的 CORS 头。非简单请求会先发送 OPTIONS 预检，询问目标服务是否允许来源、方法和请求头。
+
+```http
+Access-Control-Allow-Origin: https://app.example.com
+Access-Control-Allow-Methods: GET, POST, PUT
+Access-Control-Allow-Headers: Content-Type, Authorization
+Access-Control-Max-Age: 600
+Vary: Origin
+```
+
+浏览器会检查预检响应，再决定是否发送实际请求。服务端应为允许列表中不同 Origin 返回对应值，并通过 `Vary: Origin` 避免缓存把某个来源的策略错误复用于其他来源。
+
+## 凭证请求
+
+Fetch 的凭证模式决定请求是否携带凭证，以及响应中的凭证是否可用。允许凭证时，服务器必须返回明确的 Origin 和 `Access-Control-Allow-Credentials: true`，不能将 `Access-Control-Allow-Origin` 设为 `*`。
+
+Cookie 是否实际发送还受到 SameSite、Secure、第三方 Cookie 策略和请求上下文影响。CORS 响应允许读取，并不保证浏览器一定发送 Cookie。
+
+## 常见误区
+
+- CORS 是浏览器执行的读取策略，不是防止服务端收到请求的防火墙。
+- 收到 CORS 错误时，服务端可能已经执行请求，只是脚本无法读取响应。
+- 允许 `Origin: *` 不代表已授权用户执行敏感操作。
+- 非浏览器客户端不受浏览器 CORS 策略保护，接口仍需自行鉴权。
+- 预检缓存会影响重复请求表现，排查时要区分 OPTIONS 与实际请求。
+
+## 排障步骤
+
+1. 查看浏览器发出的 Origin、方法、请求头和 credentials 模式。
+2. 判断是否发生 OPTIONS 预检，检查预检响应允许的字段。
+3. 查看实际响应的允许来源、凭证头和 `Vary`。
+4. 确认服务器是否因错误配置把 OPTIONS 重定向或要求不必要认证。
+5. 分别验证浏览器发出请求与脚本读取响应的结果。
+
+## 延伸阅读
+
+[MDN CORS](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS) · [Fetch 标准](https://fetch.spec.whatwg.org/)

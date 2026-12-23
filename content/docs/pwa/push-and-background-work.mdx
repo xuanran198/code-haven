@@ -1,0 +1,58 @@
+Push API 和 Notifications API 可以让应用在页面不活跃时接收并展示通知。推送是需要用户控制的能力，必须考虑订阅权限、服务端发送、重复消息、点击行为和隐私。
+
+## 权限与订阅
+
+在解释用途并由用户主动触发的流程中请求通知权限。不要在页面加载时立刻弹出权限框。用户拒绝后应提供可理解的设置说明，不能循环请求。
+
+Service Worker 注册后可创建 PushSubscription，并将 endpoint 与加密密钥安全发送到服务端保存。订阅会过期或失效，服务端要处理推送服务返回的状态并清理失效订阅。
+
+## 接收与展示
+
+```js
+self.addEventListener("push", (event) => {
+  const payload = event.data?.json()
+
+  event.waitUntil(
+    self.registration.showNotification(payload.title, {
+      body: payload.body,
+      tag: payload.tag,
+      data: { url: payload.url },
+    }),
+  )
+})
+```
+
+Push payload 应最小化，不能把访问令牌、敏感个人信息或完整业务详情塞进通知。通知内容可能显示在锁屏和共享设备上。
+
+## 点击行为
+
+```js
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close()
+  const target = new URL(event.notification.data.url, self.location.origin)
+
+  if (target.origin !== self.location.origin) return
+
+  event.waitUntil(clients.openWindow(target.href))
+})
+```
+
+打开链接前验证目标来源和路径，避免通知数据触发开放重定向。已有页面可以 focus 并导航到目标，再按应用体验决定是否新开窗口。
+
+## 后台工作能力
+
+Background Sync 适合在浏览器有机会时继续处理有限队列任务。Periodic Background Sync 等调度受到浏览器支持、使用频率和资源策略限制，不能当作可靠时钟。
+
+关键同步必须由服务端队列或用户再次打开页面时的前台同步保证。后台事件任务设置超时、失败恢复和幂等处理。
+
+## 隐私与退订
+
+- 通知只包含用户能接受出现在锁屏上的信息。
+- 允许用户在应用中关闭某类通知和全部推送。
+- 账号退出时取消或解绑当前用户订阅。
+- 发送失败时删除失效 endpoint 并维护订阅更新时间。
+- 记录送达状态时限制日志保留和用户标识关联。
+
+## 延伸阅读
+
+[MDN Push API](https://developer.mozilla.org/en-US/docs/Web/API/Push_API) · [MDN Notifications API](https://developer.mozilla.org/en-US/docs/Web/API/Notifications_API)

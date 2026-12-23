@@ -1,0 +1,59 @@
+MediaDevices API 让用户选择摄像头和麦克风，Screen Capture API 让用户选择显示器、窗口或标签页。采集能力受安全上下文、权限、浏览器策略和用户选择约束。
+
+## 摄像头与麦克风
+
+```js
+const stream = await navigator.mediaDevices.getUserMedia({
+  audio: {
+    echoCancellation: true,
+    noiseSuppression: true,
+  },
+  video: {
+    width: { ideal: 1280 },
+    facingMode: "user",
+  },
+})
+
+preview.srcObject = stream
+await preview.play()
+```
+
+`ideal` 表达偏好，`exact` 或 `min`/`max` 会收紧条件，可能因设备不满足而失败。请求成功后用 `track.getSettings()` 查看实际尺寸、帧率和设备选项。
+
+## 屏幕共享
+
+`getDisplayMedia()` 会让用户选择共享对象，应用不能静默指定并持续复用先前的授权。它需要安全上下文和瞬时用户激活，具体能力和音频轨道随浏览器平台变化。
+
+```js
+const displayStream = await navigator.mediaDevices.getDisplayMedia({
+  video: true,
+  audio: false,
+})
+
+const [displayTrack] = displayStream.getVideoTracks()
+displayTrack.addEventListener("ended", stopSharing)
+```
+
+共享开始后监听轨道 ended 和 mute/unmute，更新界面与远端连接。共享停止时释放轨道，并让用户能明确看到屏幕不再被采集。
+
+## 设备发现与切换
+
+`enumerateDevices()` 返回设备列表，但标签和可用性会受到权限与浏览器策略影响。设备可能在授权前被隐藏。使用 deviceId 前先验证设备仍存在，并处理设备拔出和权限撤销。
+
+切换摄像头时先建立新轨道，再替换预览或 RTCRtpSender 轨道，避免短暂黑屏。旧轨道确认不再使用后调用 stop。
+
+## 失败状态
+
+处理 NotAllowedError、NotFoundError、NotReadableError、OverconstrainedError 和 AbortError。错误提示区分用户拒绝、无设备、设备占用和约束过严，并允许修改设置或重新尝试。
+
+## 隐私与权限边界
+
+- 在请求权限前说明采集用途、传输目标和停止方式。
+- 用户点击操作启动采集，避免页面加载就请求。
+- 关闭设备时调用每条 MediaStreamTrack 的 `stop()`。
+- 共享 iframe 或嵌入页面时检查 Permissions Policy。
+- 不把设备标签、媒体片段或采集内容写入普通日志。
+
+## 延伸阅读
+
+[MDN getUserMedia](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia) · [MDN getDisplayMedia](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getDisplayMedia)

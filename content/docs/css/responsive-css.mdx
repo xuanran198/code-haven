@@ -1,0 +1,94 @@
+响应式布局的目标是让内容在不同可用空间、输入方式和偏好设置下保持可读与可操作。断点应来自内容约束，不能只按设备型号复制固定尺寸。
+
+## 流式尺寸与断点
+
+让布局先适应连续变化，再在必要处切换结构。
+
+```css
+.content {
+  width: min(100% - 2rem, 72rem);
+  margin-inline: auto;
+}
+
+.heading {
+  font-size: clamp(1.5rem, 4vw, 3rem);
+}
+```
+
+`min()`、`max()` 和 `clamp()` 可在一个声明中表达尺寸上下限。百分比、视口单位和字体相对单位分别对应不同参照物，避免把所有尺寸都绑定到视口宽度。
+
+## 媒体查询
+
+媒体查询根据视口或设备环境应用样式，例如视口宽度、打印模式、指针精度和用户动画偏好。
+
+```css
+.layout {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 48rem) {
+  .layout {
+    grid-template-columns: 16rem minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto;
+    animation-duration: 0.01ms;
+    animation-iteration-count: 1;
+    transition-duration: 0.01ms;
+  }
+}
+```
+
+断点处切换内容结构时，检查窄屏下是否仍保留全部内容和操作。响应式不是简单地隐藏元素，还包括阅读顺序、触摸目标、缩放和键盘使用。
+
+## 容器查询
+
+组件往往只知道自己的容器尺寸。声明查询容器后，子元素可以按容器 inline-size 调整。
+
+```css
+.product-list {
+  container-type: inline-size;
+}
+
+.product-card {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+
+@container (min-width: 36rem) {
+  .product-card {
+    grid-template-columns: 9rem minmax(0, 1fr);
+  }
+}
+```
+
+容器查询适合可复用卡片、工具栏和侧栏组件。容器自身不能查询自己的尺寸来改变自己，通常由父元素提供查询边界。尺寸容器可能影响尺寸计算，声明 `container-type` 前要确认组件对固有尺寸的依赖。
+
+## 图片和媒体
+
+```html
+<picture>
+  <source media="(min-width: 48rem)" srcset="/images/hero-wide.webp" />
+  <img src="/images/hero-compact.webp" alt="产品界面预览" />
+</picture>
+```
+
+图片还应考虑固有宽高、`object-fit`、裁切焦点、格式回退和高密度屏幕。给图片声明宽高或 `aspect-ratio`，可以降低加载期间布局移动。
+
+## 可访问的响应式界面
+
+- 支持浏览器缩放和窄屏重排，不把文字嵌入不可缩放图像。
+- 使用可见焦点，避免固定定位元素遮挡焦点和内容。
+- 提供足够大的触摸目标，并且不能只依靠 hover 暴露操作。
+- 尊重 `prefers-reduced-motion` 和 `prefers-color-scheme` 等用户偏好。
+- 在窄屏、横屏、长文本和高对比度场景验证真实内容。
+
+## 延伸阅读
+
+[MDN 容器尺寸与样式查询](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Containment/Container_size_and_style_queries)

@@ -1,0 +1,50 @@
+HTMLMediaElement 负责把媒体资源接入浏览器播放控制。静态文件可以直接通过 URL 播放，分段流媒体通常由 Media Source Extensions 将数据片段交给播放器。
+
+## 原生播放
+
+```html
+<video controls playsinline preload="metadata" width="720">
+  <source src="/media/lesson.webm" type="video/webm" />
+  <source src="/media/lesson.mp4" type="video/mp4" />
+  <track kind="captions" src="/captions/lesson.vtt" srclang="zh" label="中文字幕" />
+</video>
+```
+
+`preload` 是提示而非下载保证。带声音的播放可能需要用户手势，`play()` 返回 Promise，应用应处理拒绝。移动设备要验证 inline、全屏和系统媒体控制行为。
+
+## 播放状态
+
+关注 `readyState`、`networkState`、`duration`、`buffered`、`seekable`、`paused` 和 `ended`。不要只用 `timeupdate` 作为高精度计时器，它用于通知播放进度，不保证每帧触发。
+
+监听 error、waiting、stalled、canplay 和 ended 更新界面。将用户操作与媒体元素状态对齐，避免网络缓冲时仍显示“正在播放”。
+
+## 容器、编码和字幕
+
+媒体容器负责封装音视频轨道、时间戳和元数据。编解码器负责压缩音频或视频。文件扩展名不能证明容器或 codec 兼容。
+
+使用 `canPlayType()` 询问浏览器对 MIME type 的大致支持。响应可能是空字符串、maybe 或 probably，实际仍需结合文件和目标设备测试。
+
+字幕和音轨选择要支持键盘与可访问名称。直播流也要清楚显示延迟、缓冲和断线状态。
+
+## Media Source Extensions
+
+MSE 通过 MediaSource 和 SourceBuffer 让应用追加分段媒体数据，适用于自适应码率播放和分段流。应用需要处理缓冲区边界、时间戳、编码切换、错误和内存回收。
+
+```text
+网络分段 → demux / 选码率 → SourceBuffer.appendBuffer
+  → HTMLMediaElement 解码 → 播放与同步
+```
+
+容器与 codec 组合需要通过 `MediaSource.isTypeSupported()` 等能力检查。不同设备的硬件解码能力和媒体格式支持可能不同。
+
+## 生命周期和释放
+
+- 路由离开时暂停媒体并移除监听器。
+- 对 MediaSource URL 调用 `URL.revokeObjectURL()`。
+- 设置合理的 preload，避免列表页预取大量视频。
+- 处理 CORS 与跨源媒体的 Canvas、Web Audio 使用限制。
+- 提供播放失败、缓冲等待和网络恢复的清晰状态。
+
+## 延伸阅读
+
+[MDN HTMLMediaElement](https://developer.mozilla.org/en-US/docs/Web/API/HTMLMediaElement) · [MDN Media Source Extensions](https://developer.mozilla.org/en-US/docs/Web/API/Media_Source_Extensions_API)

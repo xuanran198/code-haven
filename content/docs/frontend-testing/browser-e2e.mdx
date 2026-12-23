@@ -1,0 +1,49 @@
+端到端测试在真实浏览器里验证用户任务，从入口页面一直走到结果反馈。它覆盖的系统边界更多，执行成本也更高，因此应优先覆盖高风险的关键流程。
+
+## 选择关键场景
+
+适合 E2E 的流程包括注册和登录、权限路径、购买或提交、关键导航、文件上传、跨页面恢复。细小格式逻辑留给单元测试，复杂 UI 状态留给组件和集成测试。
+
+每个场景明确起始状态、用户动作、最终结果和清理方式。避免依赖生产环境账号或跨用例共享的可变数据。
+
+## 使用稳定定位器
+
+优先使用 role、label、placeholder 和明确文本定位。Playwright 的 locator 会在执行操作时进行自动等待和可操作性检查。
+
+```ts
+import { expect, test } from "@playwright/test"
+
+test("用户可以保存草稿", async ({ page }) => {
+  await page.goto("/editor")
+  await page.getByRole("textbox", { name: "标题" }).fill("学习笔记")
+  await page.getByRole("button", { name: "保存草稿" }).click()
+
+  await expect(page.getByRole("status")).toHaveText("已保存")
+})
+```
+
+避免用脆弱的 CSS 结构选择器、动态生成的 class 和固定坐标。只有语义定位确实无法表达场景时，才使用稳定的 test id。
+
+## Fixture 与隔离
+
+fixture 可以封装页面、认证状态、服务 stub 和测试数据。每个测试应能单独启动和清理，不依赖前一个测试的执行顺序。
+
+认证状态文件含有会话信息，只应存放在受控的临时位置。并行测试使用独立账号或唯一数据标识，避免共享状态写冲突。
+
+## 等待与网络
+
+等待页面可见结果、URL 变化或明确的响应条件，不等待任意固定时间。测试服务端可以通过 API 或数据库 fixture 创建已知状态，也可以针对前端契约 Mock API。
+
+不要只依赖 `networkidle` 判断页面准备完成。长连接、轮询或第三方资源可能让网络永远不空闲。为业务界面定义明确的 ready 状态更稳定。
+
+## 失败产物和重试
+
+失败时保留截图、trace、控制台错误和网络请求信息。重试适合暴露偶发基础设施波动，不应用重试掩盖不稳定测试。关注首次失败的 trace，避免只看最终通过结果。
+
+## 浏览器矩阵
+
+用代表性浏览器和视口覆盖兼容边界。全量矩阵放在必要的定时或发布任务中，快速 PR 检查聚焦关键路径。项目的浏览器支持策略决定测试版本，不要为了测试全覆盖而忽略用户实际使用环境。
+
+## 延伸阅读
+
+[Playwright 最佳实践](https://playwright.dev/docs/best-practices) · [Playwright 自动等待](https://playwright.dev/docs/actionability)

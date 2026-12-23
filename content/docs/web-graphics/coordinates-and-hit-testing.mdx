@@ -1,0 +1,54 @@
+图表需要把业务数据映射到像素坐标，也要把指针位置反向映射回数据。命中检测负责确定用户指向哪个图形，数据规模决定应使用线性扫描还是空间索引。
+
+## 坐标空间
+
+常见坐标空间包括数据值、SVG user space、Canvas CSS 像素、Canvas backing store 像素、页面坐标和视口坐标。先明确每段转换的输入和输出，避免把 DPR 或滚动偏移应用两次。
+
+```js
+function dataToPixel(value, domainStart, domainEnd, rangeStart, rangeEnd) {
+  const ratio = (value - domainStart) / (domainEnd - domainStart)
+  return rangeStart + ratio * (rangeEnd - rangeStart)
+}
+```
+
+线性映射要处理 domain 两端相同、反向轴、缺失值和超出范围的数据。分类数据使用序数映射，地理数据需要投影，时间轴要处理时区与刻度格式。
+
+## Canvas 指针坐标
+
+`clientX` 和 `clientY` 是视口坐标。Canvas 绘图逻辑若使用 CSS 像素坐标，应先转换到 Canvas 的逻辑坐标。
+
+```js
+function pointerInCanvas(event, canvas) {
+  const rect = canvas.getBoundingClientRect()
+  const x = (event.clientX - rect.left) * (canvas.clientWidth / rect.width)
+  const y = (event.clientY - rect.top) * (canvas.clientHeight / rect.height)
+  return { x, y }
+}
+```
+
+当 Canvas 的 CSS 尺寸和显示矩形不同，按比例换算回 CSS 坐标。若绘图额外应用了缩放、平移或旋转，还需要用当前变换的逆矩阵把指针坐标变回图形坐标。DPR backing store 的变换不应重复应用到逻辑坐标。通过一个统一坐标转换函数处理绘制和命中，可以减少偏差。
+
+## 简单几何命中
+
+矩形、圆形、线段和多边形可以使用对应几何公式。Path2D 与 `isPointInPath()` 适合复用路径命中。边界测试要考虑线宽、容差和抗锯齿。
+
+## 大量对象的空间索引
+
+逐个检测 N 个对象的成本随对象数量线性增长。数据量增加后使用网格、四叉树、R-tree 或空间哈希先过滤候选，再进行精确几何检测。
+
+```text
+指针位置
+  → 空间索引查附近对象
+  → 精确几何判断
+  → 返回最近或最高优先级对象
+```
+
+Hover 事件可能持续触发，使用 requestAnimationFrame 合并高频输入。若命中区很小，可扩大交互容差，但同时保留键盘导航和明确焦点状态。
+
+## Tooltip 锚点
+
+命中后把图形坐标转换成页面坐标定位 Tooltip。滚动容器、缩放、页面重排和容器 resize 都会使锚点变化，需要更新或关闭旧提示。
+
+## 延伸阅读
+
+[MDN CanvasRenderingContext2D](https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D) · [D3 Scale](https://d3js.org/d3-scale)

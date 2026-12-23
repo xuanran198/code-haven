@@ -1,0 +1,66 @@
+Web App Manifest 描述应用名称、图标、启动入口和显示模式。安装行为由浏览器和操作系统决定，Manifest 是安装体验的一部分，不是强制安装命令。
+
+## Manifest 字段
+
+```json
+{
+  "id": "/app",
+  "name": "学习工作台",
+  "short_name": "工作台",
+  "start_url": "/app/",
+  "scope": "/app/",
+  "display": "standalone",
+  "theme_color": "#111827",
+  "background_color": "#ffffff",
+  "icons": [
+    {
+      "src": "/icons/app-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/app-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
+```
+
+`id`、`start_url` 和 `scope` 需要在部署环境保持稳定并匹配应用路径。`scope` 限定哪些页面属于应用范围，范围外导航通常交由浏览器处理。
+
+## 链接与路径
+
+在 HTML 中声明 Manifest：
+
+```html
+<link rel="manifest" href="/app.webmanifest" />
+```
+
+部署在子目录、使用 CDN 或配置 base path 时，检查 Manifest、图标、Service Worker 脚本和页面的最终 URL。相对路径会按各自资源 URL 解析，不要只在本机根路径验证。
+
+## 安装入口
+
+浏览器可能根据 Manifest、Service Worker、HTTPS、用户互动和平台条件决定是否显示安装入口。不同浏览器的可安装判定和安装 UI 不完全一致。页面应提供自然的安装说明，并在浏览器提供安装事件时尊重用户选择。
+
+不要自动弹出安装提示或反复请求。应用可以检测安装状态和展示帮助，但检测方式需要按目标平台分别设计。
+
+## 显示模式
+
+`display` 描述启动后使用的展示模式，例如 browser、standalone、minimal-ui 或 fullscreen。浏览器可能回退到更合适的模式。启动后通过 `matchMedia("(display-mode: standalone)")` 等能力判断当前显示方式，而不是假设清单声明一定生效。
+
+## 图标和主题
+
+提供适配常见尺寸的图标并检查 maskable 图标安全区。名称、主题色和启动背景保持一致，避免启动时的闪烁。系统主题变化时，CSS `color-scheme` 与 Manifest 颜色配置可协同，但要验证浅色和深色界面。
+
+## 验证清单
+
+- 在生产 HTTPS 地址检查 Manifest 是否成功加载和解析。
+- 检查 `id`、`start_url`、`scope` 是否与实际部署路径一致。
+- 验证所有图标 URL、尺寸、类型和裁切安全区。
+- 在目标桌面和移动平台检查安装与启动模式。
+- 验证应用迁移域名或子目录后的身份与书签兼容策略。
+
+## 延伸阅读
+
+[MDN Web App Manifest](https://developer.mozilla.org/en-US/docs/Web/Manifest) · [Web 应用清单规范](https://www.w3.org/TR/appmanifest/)

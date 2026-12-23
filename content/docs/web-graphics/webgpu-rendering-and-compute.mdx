@@ -1,0 +1,64 @@
+WebGPU 为浏览器提供现代 GPU 渲染与计算接口。它使用显式 device、pipeline、bind group 和 command encoder，适合需要高性能图形或通用计算的应用。
+
+## Adapter 与 Device
+
+WebGPU 需要安全上下文，支持情况受浏览器、系统和 GPU 驱动影响。先检测 `navigator.gpu`，再请求 adapter 和 device。
+
+```js
+if (!navigator.gpu) {
+  throw new Error("当前环境没有 WebGPU")
+}
+
+const adapter = await navigator.gpu.requestAdapter()
+if (!adapter) {
+  throw new Error("无法获得 GPU adapter")
+}
+
+const device = await adapter.requestDevice()
+```
+
+`requestAdapter()` 可能返回 null。根据应用需求检查 features 和 limits，并请求最小需要能力。device lost 后需清理资源并尝试重建，或回退到其他渲染路径。
+
+## 渲染管线
+
+Render pipeline 描述顶点布局、shader、图元拓扑、混合和深度状态。资源由 Buffer、Texture 和 Sampler 提供，Bind Group 按布局把资源绑定给 shader。
+
+```text
+CPU 数据准备 → GPUBuffer
+Shader module + pipeline layout
+  → render pass encoder
+  → command buffer
+  → queue.submit()
+```
+
+同类资源布局固定后可复用 pipeline 和 bind group layout，减少重复创建。通过 validation error 和 shader compilation info 定位 pipeline 配置问题。
+
+## WGSL 与缓冲区
+
+WGSL shader 在 GPU 上运行。Buffer 创建时指定用途标志，例如 vertex、uniform、storage 或 copy。写入和映射遵循对齐、大小和同步规则。
+
+GPU 与 CPU 之间读取结果通常通过 copy 到可映射缓冲区完成。频繁同步读回会打断流水线，优先让后续计算留在 GPU。
+
+## Compute Shader
+
+Compute pass 通过 workgroup 执行通用并行计算。数据放入 storage buffer，输入输出布局需与 WGSL 绑定声明匹配。
+
+```js
+const encoder = device.createCommandEncoder()
+const pass = encoder.beginComputePass()
+pass.setPipeline(computePipeline)
+pass.setBindGroup(0, bindGroup)
+pass.dispatchWorkgroups(workgroupCount)
+pass.end()
+device.queue.submit([encoder.finish()])
+```
+
+workgroup 数量根据数据总量、每组线程数和设备限制计算。边界线程要在 shader 中检查索引，避免访问越界。
+
+## 降级与适配
+
+WebGPU 不是所有浏览器和设备都能使用。提供 WebGL、Canvas 2D 或静态内容回退。不要为了检测能力读取或依赖设备指纹信息。
+
+## 延伸阅读
+
+[MDN WebGPU API](https://developer.mozilla.org/en-US/docs/Web/API/WebGPU_API) · [WebGPU 规范](https://gpuweb.github.io/gpuweb/)

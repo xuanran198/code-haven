@@ -1,0 +1,61 @@
+WebRTC DataChannel 面向浏览器之间的实时数据，WebTransport 面向浏览器客户端与服务器之间的现代传输。两者都能提供数据流，但连接拓扑、可靠性和服务端协议不同。
+
+## WebRTC DataChannel
+
+DataChannel 运行在 WebRTC 连接上，可选择可靠有序、可靠无序或有限重传等语义。默认可靠且有序。创建通道后仍需要 WebRTC ICE 与信令连接。
+
+```js
+const channel = peer.createDataChannel("chat", {
+  ordered: true,
+})
+
+channel.addEventListener("open", () => {
+  channel.send(JSON.stringify({ type: "ready" }))
+})
+
+channel.addEventListener("message", (event) => {
+  handleMessage(event.data)
+})
+```
+
+监控 `bufferedAmount`，避免持续发送大数据导致内存积压。`bufferedAmountLowThreshold` 和 `bufferedamountlow` 可用于实现发送背压。
+
+## WebTransport
+
+WebTransport 使用到服务器的会话，支持可靠的 uni/bidirectional streams 和低延迟 datagrams。它通常依赖 HTTP/3 与 HTTPS，浏览器兼容性、服务端支持和网络中间设备仍需按目标环境验证。
+
+```js
+const transport = new WebTransport("https://transport.example.com/session")
+await transport.ready
+
+const stream = await transport.createBidirectionalStream()
+const writer = stream.writable.getWriter()
+await writer.write(new TextEncoder().encode("ping"))
+writer.releaseLock()
+```
+
+启动后处理 ready、closed 和连接错误。应用要定义握手、认证、会话恢复和流的业务协议。
+
+## 选择传输
+
+| 需求 | 优先评估 |
+| --- | --- |
+| 浏览器到浏览器实时消息 | WebRTC DataChannel |
+| 媒体轨道与实时数据一起传输 | WebRTC |
+| 浏览器到服务器的双向可靠流 | WebTransport stream |
+| 允许丢失的低延迟状态更新 | WebTransport datagram |
+| 旧环境或简单请求响应 | WebSocket / HTTP |
+
+WebTransport datagram 不保证到达和顺序。消息需要包含序号、过期策略或可重建状态。WebRTC DataChannel 的可靠性语义由创建参数控制。
+
+## 资源与安全
+
+- 校验每条消息的大小、格式、速率和授权范围。
+- 处理会话关闭、断网和浏览器页面后台化。
+- 限制队列和消息缓冲，设置应用级背压。
+- 使用 HTTPS/WSS 等安全通道并检查服务端证书配置。
+- 对实时流设置重连和状态重新同步，避免只重建连接而丢失业务状态。
+
+## 延伸阅读
+
+[MDN WebTransport API](https://developer.mozilla.org/en-US/docs/Web/API/WebTransport_API) · [MDN RTCDataChannel](https://developer.mozilla.org/en-US/docs/Web/API/RTCDataChannel)

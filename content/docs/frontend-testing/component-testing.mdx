@@ -1,0 +1,79 @@
+组件测试通过 DOM 和用户交互验证组件对外表现。测试应像用户一样查找控件和执行操作，这样既能覆盖行为，也能发现标签、角色和状态表达缺失。
+
+## 查询优先级
+
+Testing Library 查询优先使用页面语义。`getBy` 立即查找，`queryBy` 适合断言元素不存在，`findBy` 等待异步出现。
+
+| 查询 | 适用场景 |
+| --- | --- |
+| `getByRole` | 按按钮、链接、文本框等角色查找 |
+| `getByLabelText` | 表单控件由 label 命名 |
+| `getByPlaceholderText` | 缺少其他可访问名称时按 placeholder 查找 |
+| `getByText` | 查找非交互文本 |
+| `getByTestId` | 语义查询无法表达的稳定技术边界 |
+
+角色查询可以指定 accessible name，因此也会验证控件是否有用户可理解的名称。
+
+## 通过用户事件测试行为
+
+```tsx
+import { render, screen } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { expect, test } from "vitest"
+
+test("用户提交表单后看到成功反馈", async () => {
+  const user = userEvent.setup()
+  render(<SignupForm />)
+
+  await user.type(
+    screen.getByRole("textbox", { name: "邮箱" }),
+    "ada@example.com",
+  )
+  await user.click(screen.getByRole("button", { name: "提交" }))
+
+  expect((await screen.findByRole("status")).textContent).toContain("提交成功")
+})
+```
+
+`userEvent` 更接近完整用户操作，会触发相应的事件序列。对需要精确测试低层事件行为的场景，可以使用 DOM Testing Library 的 fireEvent。
+
+## 测试界面状态
+
+异步组件至少考虑 loading、success、empty 和 error 状态。测试各状态的用户可见内容与可操作性，不依赖组件内部 state 名称或私有 CSS 类。
+
+```tsx
+test("请求失败时显示错误并允许重试", async () => {
+  const user = userEvent.setup()
+  render(<ProfilePanel />)
+
+  expect((await screen.findByRole("alert")).textContent).toContain("暂时无法加载")
+  await user.click(screen.getByRole("button", { name: "重试" }))
+  expect(await screen.findByRole("heading", { name: "个人资料" })).toBeTruthy()
+})
+```
+
+重试测试应控制服务端响应，使第一次失败、下一次成功。不要通过改写组件状态或直接调用 handler 绕过真实交互路径。
+
+## 表单与焦点
+
+- 关联 label 和控件，错误提示通过可访问方式关联到输入项。
+- 验证键盘 Tab 顺序、Enter/Space 行为和焦点可见性。
+- 对话框打开后验证焦点进入，关闭后验证焦点回到触发位置。
+- 禁用状态和 pending 状态要避免重复提交，并提供明确提示。
+- 不能只靠颜色区分错误、成功或选中状态。
+
+## 查询失败通常指向什么
+
+角色或名称查询失败时，检查 DOM 语义、label 关系和可访问名称。不要为了让测试通过立刻添加 test id。测试本身也可能查询错了，比如重复名称需要加作用域或明确 name。
+
+## 测试维护
+
+- 每个测试使用独立 userEvent 实例。
+- 测试清理 DOM、网络 handler 和全局状态。
+- 避免快照覆盖整棵动态 DOM 树，优先断言关键行为。
+- 使用稳定文本和角色表达业务结果，避免依赖 class 名。
+- 只断言用户能观察或应用契约明确暴露的行为。
+
+## 延伸阅读
+
+[Testing Library 指南](https://testing-library.com/docs/) · [查询优先级](https://testing-library.com/docs/queries/about/)

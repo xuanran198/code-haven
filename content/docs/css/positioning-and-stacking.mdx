@@ -1,0 +1,78 @@
+定位决定元素相对哪个盒子放置，层叠上下文决定重叠元素如何绘制。`z-index` 数值很大却仍被遮挡时，通常要检查祖先的定位参考和层叠上下文边界。
+
+## 定位模式
+
+| position | 主要行为 |
+| --- | --- |
+| `static` | 正常流定位，偏移属性通常不生效 |
+| `relative` | 保留原位置，可作为绝对定位后代的包含块 |
+| `absolute` | 脱离正常流，相对包含块定位 |
+| `fixed` | 通常相对视口定位，特定祖先属性会建立新的包含块 |
+| `sticky` | 在滚动容器内达到偏移阈值后粘附 |
+
+偏移属性使用逻辑方向时更易适配不同书写方向。绝对定位元素优先用 `inset`、`inset-inline` 和 `inset-block` 表达边界。
+
+## 包含块
+
+绝对定位元素通常相对于最近建立定位包含块的祖先，而不是任意最近的 DOM 父元素。`transform`、部分 `contain` 或 `will-change` 等属性也可能为定位后代建立包含块。
+
+```css
+.menu-anchor {
+  position: relative;
+}
+
+.menu {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-end: 0;
+}
+```
+
+固定定位通常参照视口，但祖先的 transform 等属性可能改变它的参照边界。排查一个浮层时，要从元素向上检查包含块、滚动容器和裁剪祖先。
+
+## sticky 的边界
+
+sticky 元素先参与正常流，在指定阈值处粘附。至少一个对应轴的 inset 偏移通常需要非 `auto` 值。它受最近滚动容器、包含块边界和自身尺寸约束。
+
+```css
+.table-header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+}
+```
+
+粘附失效时检查祖先的 `overflow`、滚动轴、可用高度和父容器结束边界。祖先声明 `overflow: auto` 即使未明显滚动，也可能改变 sticky 的滚动参照。
+
+## 层叠上下文
+
+每个层叠上下文内部独立排序，然后作为一个整体参与父级上下文排序。因此子元素无法用更大的 `z-index` 越过祖先层叠上下文中的兄弟上下文。
+
+常见创建条件包括根元素、定位元素配合非 `auto` 的 z-index、`position: fixed`/`sticky`、透明度小于 1、transform、filter、隔离属性和部分容器属性。具体规则随属性而异，要根据实际 computed style 逐项确认。
+
+```css
+.dialog-root {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  isolation: isolate;
+}
+```
+
+先定义应用级的层级刻度，例如页面内容、下拉层、遮罩、对话框和提示。让组件遵循同一套层级，不要通过不断加大数字隐藏结构问题。
+
+## 浮层、裁剪和浏览器顶层
+
+祖先的 `overflow` 可能裁剪子元素。把菜单移动到 portal 可以改变 DOM 祖先和包含块，但应同步处理焦点管理、语义关系和事件边界。浏览器的 top layer 中的对话框和 popover 具有独立绘制规则，普通层叠上下文的 z-index 不能越过 top layer。
+
+## 调试清单
+
+- DevTools 检查定位元素的 computed position 和 inset。
+- 找出最近包含块和滚动容器，检查祖先的 transform/overflow。
+- 沿祖先树定位第一个层叠上下文边界。
+- 确认被覆盖内容是否在 top layer、是否被裁剪。
+- 检查 DOM 顺序、焦点顺序和弹出层关闭行为。
+
+## 延伸阅读
+
+[MDN 层叠上下文](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Positioned_layout/Stacking_context)

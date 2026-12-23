@@ -1,0 +1,48 @@
+Content Security Policy 通过响应头限制页面加载和执行资源的来源。安全响应头能收紧浏览器行为，但需要结合应用资源、代理链和浏览器兼容策略配置。
+
+## CSP 基础
+
+`default-src` 提供未单独指定资源类型时的默认策略。实际策略通常分别配置 script、style、image、font、connect、frame 和 worker 来源。下面的 nonce 是占位值，服务端需要为每个响应生成不可预测值，并在 HTML 脚本标签中使用同一个值。
+
+```http
+Content-Security-Policy: default-src 'self'; script-src 'self' 'nonce-随机值'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'
+```
+
+Nonce 应由服务端为每个响应生成不可预测值，并只交给该响应中可信脚本标签。固定 nonce、把 nonce 放在公开静态配置中或允许 `unsafe-inline` 都会削弱策略。
+
+## 收紧脚本策略
+
+优先使用 nonce 或 hash，避免依赖内联脚本和字符串执行。迁移大型应用时可从 Report-Only 模式收集违规报告，再逐步处理合法资源并切换强制策略。
+
+`strict-dynamic` 会改变可信脚本加载后续脚本的来源信任传播方式。配置前需要理解浏览器支持、nonce 使用和旧浏览器回退，并通过真实页面验证。
+
+## 其他响应头
+
+```http
+X-Content-Type-Options: nosniff
+Referrer-Policy: strict-origin-when-cross-origin
+Permissions-Policy: camera=(), microphone=()
+Strict-Transport-Security: max-age=31536000
+```
+
+HSTS 只应在 HTTPS 配置确定、子域策略明确后部署。预加载有更严格影响范围。`frame-ancestors` 控制页面嵌入关系，必须通过 HTTP 响应头提供，不能用 meta 标签代替。`X-Frame-Options` 可作为旧兼容策略。
+
+## SRI 与第三方资源
+
+Subresource Integrity 用预期哈希校验静态外部脚本和样式资源。跨源资源还需要资源服务器允许 CORS 才能完成完整性校验。第三方资源更新会改变哈希，需要有明确的版本与审核流程。
+
+## 报告与部署
+
+- 在测试和预发布环境先观察 CSP 报告，识别合法资源和真实违规。
+- 确认 CDN、反向代理和框架没有覆盖或重复添加安全头。
+- 避免在报告端点记录敏感查询参数或用户数据。
+- 检查 SSR、静态页面、错误页和重定向响应是否都携带策略。
+- 逐条记录例外原因，避免长期积累宽泛来源和 unsafe 指令。
+
+## 排障
+
+浏览器控制台会指出违规资源和生效指令。检查最终网络响应头，不只检查服务器配置文件。若脚本被阻止，确认 nonce/hash 是否匹配最终 HTML，是否有缓存或代理改写。
+
+## 延伸阅读
+
+[MDN CSP](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP) · [OWASP 安全响应头备忘单](https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html)

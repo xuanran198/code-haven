@@ -1,0 +1,55 @@
+WebRTC 提供浏览器到浏览器的实时媒体和数据连接。它不规定应用的信令服务器协议，应用需要交换 SDP、ICE candidate，并处理网络变化与连接状态。
+
+## 建立连接的阶段
+
+```text
+创建 RTCPeerConnection
+  → 加入媒体轨道或 transceiver
+  → offer / answer 协商 SDP
+  → 通过应用信令交换 SDP 与 ICE candidates
+  → ICE 检查候选路径
+  → 发送和接收媒体
+```
+
+SDP 描述媒体类型、编解码器、方向和传输参数。它是协商数据，不应直接拼接或用固定字符串覆盖浏览器生成结果。
+
+## ICE、STUN 与 TURN
+
+ICE 收集主机、反射和中继候选并检查可用连接路径。STUN 帮助客户端发现公网映射信息。TURN 在直连不可行时中继媒体流量。
+
+```js
+const peer = new RTCPeerConnection({
+  iceServers: [
+    { urls: "stun:stun.example.net:3478" },
+    {
+      urls: "turn:turn.example.net:3478",
+      username: temporaryUsername,
+      credential: temporaryCredential,
+    },
+  ],
+})
+```
+
+生产系统需要授权使用的 STUN/TURN 服务和限时凭证。TURN 是可用性路径，不是偶发性开发工具。
+
+## 信令与 trickle ICE
+
+信令服务器负责把 offer、answer 和候选信息转发给同一个会话的另一端。启用 trickle ICE 时可边收集边发送候选，减少连接建立等待。
+
+为消息附加会话、用户和序号信息，校验发送者权限并限制重复消息。连接关闭或会话取消后停止发送过期候选。
+
+## Track 与重协商
+
+用 `addTrack()` 或 transceiver 发送媒体。轨道 mute、enabled 和 stop 表达不同状态。网络断开与媒体源停止也不是同一件事。
+
+设备切换或启停媒体可能触发协商。监听 `negotiationneeded`，确保双方能处理并发重协商。断线后可尝试恢复 ICE 或重新创建连接，并向用户反馈状态。
+
+## 状态与排障
+
+监听 signalingState、iceConnectionState、iceGatheringState 和 connectionState。使用 `getStats()` 观察 RTT、丢包、抖动、码率、候选类型和解码帧率。
+
+排查顺序包括权限与轨道、offer/answer 交换、候选交换、防火墙与 TURN、编解码协商、发送码率和远端渲染。
+
+## 延伸阅读
+
+[MDN WebRTC 信令与视频通话](https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API/Signaling_and_video_calling) · [MDN RTCPeerConnection](https://developer.mozilla.org/en-US/docs/Web/API/RTCPeerConnection)

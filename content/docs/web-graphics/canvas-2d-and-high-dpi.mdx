@@ -1,0 +1,50 @@
+Canvas 2D 适合大量自定义像素绘制。它只保存绘制结果，不会为每个图形生成独立 DOM 节点，因此交互、语义和重绘都由应用负责。
+
+## CSS 尺寸与 backing store
+
+Canvas 的 CSS 大小和内部像素缓冲区大小是两个概念。高 DPR 设备上要按实际绘制尺寸设置 backing store，再缩放上下文坐标。
+
+```js
+function resizeCanvas(canvas, context, cssWidth, cssHeight) {
+  const dpr = window.devicePixelRatio || 1
+  canvas.style.width = cssWidth + "px"
+  canvas.style.height = cssHeight + "px"
+  canvas.width = Math.round(cssWidth * dpr)
+  canvas.height = Math.round(cssHeight * dpr)
+  context.setTransform(dpr, 0, 0, dpr, 0, 0)
+}
+```
+
+设置 `canvas.width` 或 `canvas.height` 会重置绘制状态并清空缓冲区。每次 resize 后都要重新设置 transform、样式、裁剪和绘制内容。
+
+## 绘制状态
+
+Canvas context 有当前变换、裁剪区域、线宽、颜色、透明度和合成方式等状态。用 `save()`/`restore()` 管理局部状态，防止一次绘制影响后续内容。
+
+```js
+context.save()
+context.translate(x, y)
+context.fillStyle = "#2563eb"
+context.fillRect(0, 0, width, height)
+context.restore()
+```
+
+高频绘制时减少对象创建、复杂路径重建和大面积像素读取。静态背景可绘制到离屏缓冲并复用。
+
+## ResizeObserver 与 DPR
+
+组件尺寸变化由 ResizeObserver 监听。窗口跨屏或系统缩放改变时，devicePixelRatio 也可能变化，需要重新计算 backing store。保持 CSS 坐标系与业务坐标系的转换一致。
+
+Canvas 过大时，像素缓冲区会占用显著内存。根据视口和实际绘图区域设置上限，并在隐藏或卸载时释放引用。
+
+## 导出图像
+
+`toDataURL()` 会产生字符串并可能增加内存开销。大图优先使用异步 `toBlob()`。跨源图片如果没有正确 CORS 配置，会使 Canvas 被污染并禁止读取或导出像素。
+
+## 无障碍呈现
+
+Canvas 内容不自动暴露成语义图形。提供可读摘要、替代数据表、键盘控制和可访问 Tooltip。绘制文本不是页面文本，用户无法直接选择或放大其中的标签。
+
+## 延伸阅读
+
+[MDN Canvas API](https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API) · [MDN Canvas 高 DPI 适配](https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API/Tutorial/Optimizing_canvas)

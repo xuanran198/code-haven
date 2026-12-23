@@ -1,0 +1,55 @@
+SVG 将图形表示为 DOM 中的矢量元素，适合需要缩放、CSS 样式、元素级交互和可访问语义的图表。D3 提供数据变换、比例尺和数据绑定能力，渲染目标可以是 SVG 或 Canvas。
+
+## SVG 视口与坐标
+
+`viewBox` 定义内部坐标系，SVG 的 CSS 尺寸决定显示大小。缩放由浏览器完成，不需要像 Canvas 那样手动提高 backing store 分辨率。
+
+```html
+<svg viewBox="0 0 640 360" role="img" aria-labelledby="chart-title">
+  <title id="chart-title">每月访问量</title>
+  <desc>访问量从一月到六月逐月上升。</desc>
+  <path d="M40 300 L150 250 L260 190 L370 130 L480 90 L600 40" />
+</svg>
+```
+
+复杂图表可用 `<g>` 分层，将坐标轴、网格线、数据和交互提示分开。用语义标题、说明和可替代数据表帮助不同用户获取同一信息。
+
+## D3 比例尺
+
+比例尺把数据 domain 映射到视觉 range。线性比例尺用于连续数值，时间比例尺用于日期，序数比例尺用于分类。
+
+```js
+const x = d3.scaleTime()
+  .domain([startDate, endDate])
+  .range([48, 600])
+
+const y = d3.scaleLinear()
+  .domain([0, maxValue])
+  .nice()
+  .range([300, 24])
+```
+
+注意 y 轴通常要把像素范围反向映射。数据变换、比例尺、坐标轴和交互各自独立，便于测试和复用。
+
+## 数据绑定与身份
+
+数据 key 应稳定并唯一。稳定 key 让 D3 在更新时正确匹配元素，减少不必要移除和重建。
+
+```js
+svg.selectAll("circle")
+  .data(points, (point) => point.id)
+  .join("circle")
+  .attr("cx", (point) => x(point.date))
+  .attr("cy", (point) => y(point.value))
+  .attr("r", 4)
+```
+
+数据量大或频繁刷新时，成千上万个 SVG 节点会增加 DOM、样式和事件管理成本。此时可以保留 SVG 坐标轴和语义层，把密集点云绘制到 Canvas。
+
+## Tooltip 和交互
+
+Tooltip 要有稳定定位、可读文本和键盘访问方式。只有 hover 才能查看的数据需要替代交互。图例可作为按钮控制系列显示，并通过可访问状态表达开关。
+
+## 延伸阅读
+
+[MDN SVG](https://developer.mozilla.org/en-US/docs/Web/SVG) · [D3 数据绑定](https://d3js.org/d3-selection/joining) · [D3 比例尺](https://d3js.org/d3-scale)

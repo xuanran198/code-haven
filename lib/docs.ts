@@ -1654,6 +1654,36 @@ export const techs: Tech[] = [
             title: "CSS 核心基础与布局",
             description: "选择器、层叠、盒模型、格式化上下文、Flex、Grid、定位、响应式和可访问性。",
           },
+          {
+            slug: "cascade-and-inheritance",
+            title: "层叠、特异性与继承",
+            description: "层叠顺序、层叠层、特异性、继承关键字和覆盖问题排查。",
+          },
+          {
+            slug: "box-and-formatting-contexts",
+            title: "盒模型与格式化上下文",
+            description: "尺寸计算、display、BFC、margin 折叠、正常流与溢出边界。",
+          },
+          {
+            slug: "flexbox-layout",
+            title: "Flexbox 一维布局",
+            description: "主轴与交叉轴、flex basis、增长收缩、换行和溢出排查。",
+          },
+          {
+            slug: "grid-layout",
+            title: "Grid 二维布局",
+            description: "轨道尺寸、自动放置、命名区域、对齐和 Grid/Flex 配合。",
+          },
+          {
+            slug: "responsive-css",
+            title: "响应式布局与容器查询",
+            description: "流式尺寸、媒体查询、容器查询、图片适配和用户偏好。",
+          },
+          {
+            slug: "positioning-and-stacking",
+            title: "定位、滚动与层叠上下文",
+            description: "包含块、sticky、z-index、浮层裁剪和浏览器 top layer。",
+          },
         ],
       },
       {
@@ -1664,6 +1694,11 @@ export const techs: Tech[] = [
             slug: "architecture-and-performance",
             title: "CSS 工程化、主题与性能",
             description: "层叠层、设计 Token、组件样式、构建流水线、动画性能和大型项目架构。",
+          },
+          {
+            slug: "motion-and-performance",
+            title: "CSS 动画与渲染性能",
+            description: "transition、动画偏好、布局绘制合成、布局抖动和性能验证。",
           },
         ],
       },
@@ -1708,6 +1743,21 @@ export const techs: Tech[] = [
             title: "前端测试体系基础",
             description: "测试分层、Vitest、Jest、Testing Library、MSW、异步测试、覆盖率和质量门禁。",
           },
+          {
+            slug: "unit-test-runner",
+            title: "单元测试与测试运行器",
+            description: "测试边界、Vitest/Jest、断言、Mock、定时器和覆盖率。",
+          },
+          {
+            slug: "component-testing",
+            title: "组件测试与可访问查询",
+            description: "Testing Library 查询、用户操作、界面状态、表单和焦点验证。",
+          },
+          {
+            slug: "async-network-mocking",
+            title: "异步测试与网络 Mock",
+            description: "MSW、等待策略、请求竞态、重试、定时器和请求清理。",
+          },
         ],
       },
       {
@@ -1718,6 +1768,16 @@ export const techs: Tech[] = [
             slug: "e2e-and-quality",
             title: "E2E 测试、视觉回归与 CI",
             description: "Playwright、Cypress、页面对象、fixture、认证、视觉测试、可访问性和稳定性治理。",
+          },
+          {
+            slug: "browser-e2e",
+            title: "浏览器端到端测试",
+            description: "Playwright 定位器、浏览器状态、fixture、等待、网络与失败产物。",
+          },
+          {
+            slug: "visual-accessibility-ci",
+            title: "视觉回归、可访问性与 CI",
+            description: "截图差异、自动检查边界、质量门禁、并行任务和稳定性治理。",
           },
         ],
       },
@@ -1762,6 +1822,26 @@ export const techs: Tech[] = [
             title: "Web 安全核心知识",
             description: "威胁模型、同源策略、CORS、XSS、CSRF、Cookie、CSP 和安全编码。",
           },
+          {
+            slug: "origin-and-cors",
+            title: "Origin、同源策略与 CORS",
+            description: "源的定义、预检、凭证请求、缓存头和跨域排障。",
+          },
+          {
+            slug: "xss-and-output-safety",
+            title: "XSS 与安全输出",
+            description: "输出上下文、DOM sink、富文本净化、URL 校验和注入防护。",
+          },
+          {
+            slug: "cookies-sessions-csrf",
+            title: "Cookie、Session 与 CSRF",
+            description: "Cookie 属性、SameSite、会话轮换、CSRF token 和凭证边界。",
+          },
+          {
+            slug: "csp-and-security-headers",
+            title: "CSP 与安全响应头",
+            description: "nonce/hash 策略、报告模式、HSTS、SRI 和部署验证。",
+          },
         ],
       },
       {
@@ -1772,6 +1852,16 @@ export const techs: Tech[] = [
             slug: "advanced-defense",
             title: "Web 安全进阶与纵深防御",
             description: "OAuth 2.0、OIDC、PKCE、Trusted Types、跨源隔离、文件安全和供应链治理。",
+          },
+          {
+            slug: "oauth-oidc-pkce",
+            title: "OAuth、OIDC 与 PKCE",
+            description: "授权码流程、公开客户端、state/nonce、令牌和 BFF 架构。",
+          },
+          {
+            slug: "trusted-types-and-supply-chain",
+            title: "Trusted Types 与供应链安全",
+            description: "DOM sink 保护、跨源隔离、依赖审计和第三方脚本边界。",
           },
         ],
       },
@@ -1816,6 +1906,21 @@ export const techs: Tech[] = [
             title: "PWA 与 Service Worker 基础",
             description: "Manifest、Service Worker 生命周期、缓存策略、离线回退、安装和 DevTools 调试。",
           },
+          {
+            slug: "manifest-and-installation",
+            title: "Web App Manifest 与安装",
+            description: "应用身份、启动路径、scope、图标和安装行为验证。",
+          },
+          {
+            slug: "service-worker-lifecycle-updates",
+            title: "Service Worker 生命周期与更新",
+            description: "安装、waiting、activate、页面控制和新旧版本兼容。",
+          },
+          {
+            slug: "cache-strategies",
+            title: "Cache Storage 与缓存策略",
+            description: "资源分类、缓存策略、过期清理、离线回退和测试矩阵。",
+          },
         ],
       },
       {
@@ -1826,6 +1931,21 @@ export const techs: Tech[] = [
             slug: "offline-sync",
             title: "离线优先、数据同步与冲突解决",
             description: "IndexedDB、Outbox、幂等、Background Sync、Push、版本迁移和离线安全。",
+          },
+          {
+            slug: "offline-data-model",
+            title: "IndexedDB 与离线数据模型",
+            description: "本地数据分层、事务、schema 迁移、存储配额和账号隔离。",
+          },
+          {
+            slug: "sync-conflicts-and-outbox",
+            title: "Outbox、重试与冲突解决",
+            description: "幂等请求、同步队列、版本冲突、恢复和后台同步边界。",
+          },
+          {
+            slug: "push-and-background-work",
+            title: "Push、通知与后台任务",
+            description: "推送订阅、通知点击、后台触发、用户授权和隐私。",
           },
         ],
       },
@@ -1870,6 +1990,26 @@ export const techs: Tech[] = [
             title: "Web 多媒体基础",
             description: "MediaStream、摄像头、麦克风、屏幕共享、MediaRecorder、Web Audio 和编码兼容性。",
           },
+          {
+            slug: "media-playback-and-streaming",
+            title: "媒体播放与流媒体",
+            description: "HTMLMediaElement、播放状态、字幕、MSE 和媒体资源释放。",
+          },
+          {
+            slug: "capture-and-permissions",
+            title: "媒体采集与设备权限",
+            description: "摄像头、麦克风、屏幕共享、约束、设备切换和权限错误。",
+          },
+          {
+            slug: "recording-and-web-audio",
+            title: "媒体录制与 Web Audio",
+            description: "MediaRecorder、音频节点图、实时分析、内存和资源清理。",
+          },
+          {
+            slug: "codecs-and-webcodecs",
+            title: "容器、编解码与 WebCodecs",
+            description: "媒体管线、能力检测、队列背压、帧生命周期和兼容回退。",
+          },
         ],
       },
       {
@@ -1880,6 +2020,16 @@ export const techs: Tech[] = [
             slug: "webrtc-webtransport",
             title: "WebRTC 与 WebTransport",
             description: "SDP、ICE、STUN、TURN、DataChannel、SFU、QUIC、可靠流和不可靠数据报。",
+          },
+          {
+            slug: "webrtc-signaling-and-ice",
+            title: "WebRTC 信令与 ICE",
+            description: "Offer/Answer、SDP、候选交换、STUN/TURN 和连接质量排查。",
+          },
+          {
+            slug: "datachannel-and-webtransport",
+            title: "DataChannel 与 WebTransport",
+            description: "可靠性语义、数据流、datagram、背压和传输选型。",
           },
         ],
       },
@@ -1924,6 +2074,21 @@ export const techs: Tech[] = [
             title: "Web 图形与可视化基础",
             description: "SVG、Canvas、D3、ECharts、坐标映射、命中检测、大数据量渲染和可访问性。",
           },
+          {
+            slug: "svg-and-charting",
+            title: "SVG、D3 与图表基础",
+            description: "SVG 坐标、比例尺、数据绑定、语义和图表交互。",
+          },
+          {
+            slug: "canvas-2d-and-high-dpi",
+            title: "Canvas 2D 与高 DPI",
+            description: "backing store、DPR、绘图状态、尺寸变化、导出和替代内容。",
+          },
+          {
+            slug: "coordinates-and-hit-testing",
+            title: "坐标映射与命中检测",
+            description: "坐标空间换算、几何命中、空间索引和 Tooltip 定位。",
+          },
         ],
       },
       {
@@ -1934,6 +2099,21 @@ export const techs: Tech[] = [
             slug: "webgl-webgpu",
             title: "WebGL、WebGPU 与 GPU 编程",
             description: "Shader、Buffer、Texture、Pipeline、Bind Group、Compute Shader、性能和降级。",
+          },
+          {
+            slug: "webgl-rendering",
+            title: "WebGL 渲染与资源管理",
+            description: "Shader、Program、Buffer、Texture、Context 丢失和性能排查。",
+          },
+          {
+            slug: "webgpu-rendering-and-compute",
+            title: "WebGPU 渲染与计算",
+            description: "Adapter、Device、Pipeline、Bind Group、WGSL 和 Compute Shader。",
+          },
+          {
+            slug: "visualization-performance-accessibility",
+            title: "可视化性能与无障碍",
+            description: "渲染模型、大数据量优化、交互命中、辅助信息和性能测量。",
           },
         ],
       },

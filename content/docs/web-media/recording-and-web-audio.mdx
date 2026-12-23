@@ -1,0 +1,61 @@
+MediaRecorder 以浏览器支持的格式录制 MediaStream。Web Audio 提供节点图用于分析、混音和效果处理。两者都要管理异步状态、内存和媒体资源生命周期。
+
+## MediaRecorder
+
+先检测 MIME type，再开始录制。`dataavailable` 事件会分批提供 Blob，停止时通常还会触发最后一批数据。
+
+```js
+const mimeType = "audio/webm;codecs=opus"
+
+if (!MediaRecorder.isTypeSupported(mimeType)) {
+  throw new Error("当前浏览器不支持该录制格式")
+}
+
+const chunks = []
+const recorder = new MediaRecorder(stream, { mimeType })
+
+recorder.addEventListener("dataavailable", (event) => {
+  if (event.data.size > 0) chunks.push(event.data)
+})
+
+recorder.addEventListener("stop", () => {
+  const recording = new Blob(chunks, { type: recorder.mimeType })
+  saveRecording(recording)
+})
+
+recorder.start(1000)
+```
+
+长录制按时间片上传时要管理网络错误、分片顺序和中断恢复。超大 Blob 可能造成内存压力，停止或取消后及时清空 chunk。
+
+## Web Audio 节点图
+
+AudioContext 连接 source、effect、analyser 和 destination 节点。浏览器可能因自动播放策略让 context 初始处于 suspended，通常要在用户操作中调用 `resume()`。
+
+```js
+const context = new AudioContext()
+const source = context.createMediaStreamSource(stream)
+const analyser = context.createAnalyser()
+
+source.connect(analyser)
+```
+
+AnalyserNode 可用于频谱和时域数据可视化。高频处理放在 AudioWorklet 更合适，避免把实时音频工作放在阻塞主线程的长任务中。
+
+## 音量与反馈路径
+
+麦克风流接入输出设备可能产生回声或啸叫。监听返听要提供明确的开关和音量控制。音频图应避免同一个信号意外形成循环连接。
+
+如果播放跨源媒体，需要关注 CORS 与媒体的 cross-origin 设置，否则 Web Audio 可能无法读取受限音频数据。
+
+## 清理资源
+
+- 停止录制后处理最终 dataavailable 并释放轨道。
+- 调用 AudioContext.close() 释放音频资源。
+- 撤销不再使用的 object URL。
+- 组件卸载或路由切换后移除事件监听器。
+- 记录录制失败、权限拒绝和设备移除的状态。
+
+## 延伸阅读
+
+[MDN MediaRecorder](https://developer.mozilla.org/en-US/docs/Web/API/MediaRecorder) · [MDN Web Audio API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API)

@@ -1,0 +1,55 @@
+WebGL 通过 GPU 执行顶点和片元着色器，适合大量图元、复杂材质和 3D 场景。它直接暴露 buffer、texture、program 和状态机，资源与状态都需要应用显式管理。
+
+## 初始化
+
+```js
+const gl = canvas.getContext("webgl2", {
+  alpha: false,
+  antialias: true,
+})
+
+if (!gl) {
+  throw new Error("WebGL 2 不可用")
+}
+```
+
+创建 context 前先设计 2D 回退和错误界面。上下文数量、纹理尺寸和 GPU 内存受设备能力影响，不应假设所有环境都有同一资源预算。
+
+## Shader 与 Program
+
+Vertex shader 把顶点变换到裁剪空间，fragment shader 为片元输出颜色。编译 shader 后链接 program，检查编译和链接日志，避免静默显示空白。
+
+```glsl
+// GLSL ES 3.00 vertex shader
+#version 300 es
+in vec2 position;
+void main() {
+  gl_Position = vec4(position, 0.0, 1.0);
+}
+```
+
+Shader 代码由 GPU 执行，JavaScript 不能直接读取中间变量。用 uniform、attribute 或 buffer 传入数据，避免每帧大量单独调用 API 设置状态。
+
+## Buffer、Texture 和绘制
+
+顶点数据放入 buffer，纹理保存图像或采样数据。一次 draw call 处理一批顶点或实例，减少状态切换和重复提交。纹理上传要考虑格式、尺寸和跨源限制。
+
+每个 GPU 对象都需要生命周期管理。删除不再使用的 buffer、texture、framebuffer 和 program，避免路由切换时不断累积资源。
+
+## Context 丢失
+
+设备休眠、驱动重置或 GPU 资源压力可能导致 WebGL context lost。监听 `webglcontextlost` 和 `webglcontextrestored`，保存可重建的 CPU 侧数据并重建 GPU 对象。
+
+不要只在内存中保存 GPU 资源句柄并假设永远有效。恢复后重新编译 program、上传数据和恢复状态。
+
+## 排查与优化
+
+- 检查 shader 编译日志和 WebGL 错误。
+- 减少 draw call、过度状态切换和不必要纹理上传。
+- 根据设备像素尺寸设定画布 backing store。
+- 检查 GPU 资源释放和 context loss 恢复。
+- 在真实低端设备观察帧时间和内存，不只看桌面开发机。
+
+## 延伸阅读
+
+[MDN WebGL API](https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API) · [MDN WebGL 最佳实践](https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API/WebGL_best_practices)
