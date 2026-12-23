@@ -1,0 +1,52 @@
+**Metro 源码阅读可以按 Resolver、Transformer、Graph、Serializer 和 Cache 分层。** 每层都有输入、输出和缓存键，排错时不要把所有问题都归结为“Metro 缓存”。
+
+## Resolver
+
+Resolver 接收模块名、来源文件和平台，输出真实文件或包入口。它处理相对路径、包 `exports`、平台扩展名、资产密度和 monorepo workspace。解析结果错误时，先比较平台、工作目录和实际依赖树。
+
+## Transformer
+
+Transformer 将 TypeScript、JSX、Flow 和现代 JavaScript 转为引擎可执行的 JavaScript，并生成 source map。开发和 release 的 transform 配置、插件、minify 和环境变量可能不同。
+
+## 依赖图
+
+```text
+entry
+  → resolve dependency
+  → transform module
+  → collect imports / assets
+  → recursively build graph
+  → graph cache
+```
+
+同一个文件的内容、平台、环境和 transformer 配置共同决定缓存。生成文件、符号链接、重复包和变更配置会导致缓存误命中或无效。
+
+## Serializer 和 bundle
+
+Serializer 根据依赖图生成 bundle、模块表、source map、资源清单和 Hermes 输入。代码分割、RAM bundle 或平台特殊格式会改变输出结构，release 应检查真实入口和资源路径。
+
+## Watch 和 HMR
+
+开发服务器监视文件变化并通知客户端更新。Monorepo 中 watchFolders、忽略规则、符号链接和生成目录决定变化是否能进入图。HMR 保留状态是开发便利，不代表完整的冷启动行为。
+
+## 源码实验
+
+1. 用相同入口切换 `ios` 和 `android`，比较 resolver 结果。
+2. 修改 transformer 配置，观察缓存键和输出。
+3. 在 monorepo 中移动共享包，验证 watchFolders 和 package exports。
+4. 比较 debug、release、Hermes 字节码和 source map 产物。
+
+<Callout title="缓存问题要能用干净构建验证">
+先记录入口、平台、配置和依赖版本，再清理 Metro cache。若干净构建仍失败，问题在 resolver、transformer 或原生加载链，而不是缓存。
+</Callout>
+
+## 速查
+
+| 层 | 关键问题 |
+| --- | --- |
+| Resolver | 找到哪个文件和包入口 |
+| Transformer | 代码如何变成可执行 JS |
+| Graph | 哪些模块和资源进入 bundle |
+| Serializer | 产物格式、入口和 source map |
+| Cache | key 是否包含平台和配置 |
+| Watch | 变更是否进入依赖图 |

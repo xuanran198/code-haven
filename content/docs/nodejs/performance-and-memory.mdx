@@ -1,0 +1,74 @@
+**性能排查要先找到瓶颈类型，再选择测量工具。** CPU、事件循环、内存、网络、磁盘和下游服务的瓶颈表现不同，不能只看一个吞吐数字。
+
+## 先建立指标
+
+| 维度 | 关键指标 |
+| --- | --- |
+| 延迟 | p50、p95、p99、超时率 |
+| 吞吐 | 每秒请求、任务和字节数 |
+| 事件循环 | delay、utilization、长任务 |
+| CPU | user、system、profile 热点 |
+| 内存 | rss、heapTotal、heapUsed、external |
+| I/O | 连接池排队、文件延迟、上游 RTT |
+
+平均值会掩盖尾延迟。性能目标要写成在指定输入、并发和资源配额下的分位数。
+
+## CPU profile
+
+```bash
+node --cpu-prof app.mjs
+# 退出后生成 CPU profile，可在 Chrome DevTools 的 Performance 中打开
+```
+
+也可以用 Inspector 在服务运行时采样。profile 中先看 self time，再看调用者和输入规模。不要把采样器本身造成的少量开销当作业务瓶颈。
+
+## 事件循环延迟
+
+`perf_hooks.monitorEventLoopDelay()` 可以观察主线程是否被同步计算、GC 或日志拖慢。延迟上升时优先检查大 JSON、正则、序列化、同步 API 和长数组操作，再考虑 Worker。
+
+## 内存指标和堆快照
+
+```js
+console.log(process.memoryUsage())
+```
+
+`rss` 是进程驻留内存，`heapUsed` 是 V8 堆中的已用空间，`external` 常包含 Buffer 等 V8 外部内存。持续增长要比较多次堆快照，查看 retaining path 和对象数量变化，而不是只看一次数值。
+
+可以用 `--inspect` 连接 DevTools，也可以用信号生成堆快照。生产生成快照会暂停或占用大量内存，必须限制频率并安排隔离节点。
+
+## 常见泄漏
+
+- 全局 Map 持有已完成任务和请求对象。
+- 事件监听器重复注册，闭包抓住大对象。
+- 未关闭的 Socket、定时器、文件句柄和 Worker。
+- 无界队列、缓存或重试集合。
+- Promise 永不结束，导致上下文一直保留。
+
+修复通常是定义生命周期、设置上限、使用 `WeakMap` 或在 `finally` 清理，而不是简单增加堆大小。
+
+## 基准测试
+
+基准要固定 Node 版本、输入、并发、预热和机器。单次 `console.time` 不能代表生产性能，至少要重复多轮并报告分布。改变一个因素后再比较，避免同时改变算法、日志和连接池。
+
+## 优化顺序
+
+1. 先确认性能目标和代表性负载。
+2. 用指标和 profile 定位最大成本。
+3. 优先减少工作量、数据复制和不必要的往返。
+4. 再调整缓存、批处理、并发和数据结构。
+5. 重新压测并观察错误率、内存和尾延迟。
+
+<Callout title="容量边界比单次最快更重要">
+一个单次 benchmark 很快，但无界队列、连接池排队和内存增长会在持续流量下失败。压测要包含持续时间、错误注入、慢下游和优雅关闭。
+</Callout>
+
+## 速查
+
+| 问题 | 工具或方向 |
+| --- | --- |
+| JavaScript 哪段最耗 CPU | `--cpu-prof` / Inspector |
+| 事件循环被谁阻塞 | `monitorEventLoopDelay` + profile |
+| 内存持续增长 | 多次 heap snapshot + retaining path |
+| Buffer 占用大 | `external`、流和复制次数 |
+| 延迟尾部变长 | p99、连接池、GC、下游和队列 |
+| 是否该用 Worker | 确认是长 CPU 任务且可拆分 |

@@ -1,0 +1,55 @@
+**Hermes 是面向 React Native 的 JavaScript 引擎，重点优化启动、内存和移动端执行。** 引擎选择会影响字节码、调试、内存、兼容性和第三方库行为。
+
+## Hermes 的执行路径
+
+```text
+JavaScript / TypeScript
+  → Metro transform
+  → Hermes parser / compiler
+  → Hermes bytecode
+  → Hermes runtime
+  → React Native host APIs
+```
+
+生产构建通常会生成适合目标引擎的产物。开发构建、调试器和 release 构建的代码形态可能不同，性能结论要使用正确的构建类型。
+
+## 启动和内存
+
+Hermes 通过预编译字节码减少部分解析工作，移动端更关注首屏、RSS、GC 和包体积。过大的 bundle、全局缓存和大 JSON 仍然会增加启动与内存。引擎不能替代代码分包、资源优化和状态边界。
+
+## 调试
+
+Hermes 支持与 React Native 调试工具对接。调试模式会改变执行速度、日志量和 source map，不能用开发调试数据直接代表 release。线上问题要保留引擎、版本、构建类型和设备信息。
+
+## JavaScriptCore 的边界
+
+部分项目仍需在特定平台或兼容场景使用 JavaScriptCore。比较引擎时检查：
+
+- 第三方库和原生模块是否支持。
+- Intl、时间、正则和错误堆栈行为。
+- 构建产物和调试工具。
+- 目标设备的启动、内存和长列表表现。
+
+## 常见排查
+
+```text
+只在 release 崩溃 → minify、source map、Hermes 字节码、原生配置
+只在 Android 崩溃 → ABI、ProGuard/R8、原生库和线程
+只在 iOS 崩溃 → Pod、架构、签名和系统版本
+启动慢 → bundle、初始化模块、同步任务、图片和存储
+内存高 → JS 对象、图片像素、缓存、原生对象和 GC
+```
+
+<Callout title="引擎问题要用同一构建比较">
+同一设备上比较 Hermes 与其他引擎时固定 bundle、数据、网络、构建优化和测量时间。不要拿 debug Hermes 与 release 另一引擎比较。
+</Callout>
+
+## 速查
+
+| 问题 | 检查 |
+| --- | --- |
+| 启动慢 | 字节码、bundle、同步初始化 |
+| 内存高 | JS heap、图片、原生对象、缓存 |
+| release 崩溃 | Hermes、minify、source map、原生配置 |
+| 调试误差 | debug/release 差异 |
+| 引擎切换 | 第三方库、Intl、构建和设备指标 |

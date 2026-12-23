@@ -1,0 +1,87 @@
+**Node.js 测试应验证行为和边界，而不是验证实现细节。** 先用内置 `node:test` 覆盖纯函数和状态转换，再用真实临时目录、HTTP 服务器和测试数据库做集成测试。
+
+## 最小测试
+
+```js filename="sum.test.mjs"
+import test from "node:test"
+import assert from "node:assert/strict"
+
+function sum(a, b) {
+  return a + b
+}
+
+test("sum adds two numbers", () => {
+  assert.equal(sum(2, 3), 5)
+})
+
+test("async failure is asserted", async () => {
+  await assert.rejects(() => Promise.reject(new Error("boom")), /boom/)
+})
+```
+
+运行：
+
+```bash
+node --test
+node --test "test/**/*.test.mjs"
+```
+
+测试文件应有稳定命名和独立资源。异步测试必须 `await` 返回的 Promise，否则测试可能在断言执行前结束。
+
+## 测试分层
+
+| 层级 | 验证内容 | 特点 |
+| --- | --- | --- |
+| 单元 | 纯函数、解析、状态机 | 快、隔离、数量多 |
+| 集成 | 文件、HTTP、数据库适配器 | 验证真实边界 |
+| 端到端 | 进程和外部依赖完整链路 | 慢，适合关键路径 |
+
+不要把所有依赖都 mock 掉。网络、时间、随机数、文件系统和外部服务可以替换，但核心业务逻辑要尽量使用真实实现。
+
+## 临时资源
+
+```js
+import { mkdtemp, rm } from "node:fs/promises"
+import os from "node:os"
+import path from "node:path"
+import test from "node:test"
+
+test("writes a report", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "report-test-"))
+  try {
+    await writeReport(dir)
+    assert.equal(await readReport(dir), "ok")
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+```
+
+每个测试创建自己的目录、端口、账号和数据库记录。清理写在 `finally` 或测试钩子中，即使断言失败也要执行。
+
+## HTTP 集成测试
+
+可以让服务器监听 `0` 端口，读取 `server.address().port`，再用 `fetch` 请求真实 HTTP 边界。测试结束时调用 `server.close()`，同时等待连接和定时器完成。这样能覆盖状态码、头部、请求体、错误和超时，比直接调用处理器更接近生产。
+
+## 并行和隔离
+
+测试运行器可能并行执行文件。共享端口、全局配置、单例连接池和固定数据库记录会造成竞态。需要共享昂贵资源时按 worker 隔离，并在每个用例中使用唯一 ID。
+
+## 时间、随机数和网络
+
+固定时钟和随机数时要在测试后恢复。网络测试优先使用本地 HTTP 服务器或明确的 mock，避免依赖互联网和第三方服务的偶然状态。重试测试要注入时钟或退避函数，不要真的等待数秒。
+
+<Callout title="覆盖率不是正确性的证明">
+覆盖率只能说明代码执行过。关键测试仍需覆盖错误路径、权限、取消、超时、重复请求、边界大小和资源清理。
+</Callout>
+
+## 速查
+
+| 需求 | 做法 |
+| --- | --- |
+| 单元测试 | `node:test` + `node:assert/strict` |
+| 异步失败 | `assert.rejects` |
+| 临时目录 | `mkdtemp` + `finally` 清理 |
+| HTTP 集成 | 真实 server + `fetch` |
+| 并行安全 | 独立端口、数据和配置 |
+| 覆盖率 | 结合分支和关键场景解释，不追求单一百分比 |

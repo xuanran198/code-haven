@@ -1,0 +1,94 @@
+**配置属于进程边界。** Node.js 进程启动时读取环境变量和命令行参数，业务代码把它们转换成经过校验的配置对象，再传给 HTTP、数据库和任务模块。
+
+## process 的常用能力
+
+```js
+const config = {
+  port: Number(process.env.PORT ?? 3000),
+  nodeEnv: process.env.NODE_ENV ?? "development",
+  debug: process.env.DEBUG === "1",
+}
+
+console.log({ pid: process.pid, ppid: process.ppid, cwd: process.cwd() })
+```
+
+`process.env` 的值都是字符串。`PORT="0"`、`DEBUG="false"` 和空字符串都要按业务规则明确处理，不能直接把字符串当布尔值。
+
+## 配置校验
+
+```js filename="config.mjs"
+function required(name) {
+  const value = process.env[name]
+  if (value == null || value === "") throw new Error(`缺少环境变量：${name}`)
+  return value
+}
+
+function integer(name, fallback, { min, max }) {
+  const raw = process.env[name] ?? String(fallback)
+  const value = Number(raw)
+  if (!Number.isInteger(value) || value < min || value > max) {
+    throw new Error(`${name} 必须是 ${min} 到 ${max} 之间的整数`)
+  }
+  return value
+}
+
+export const config = Object.freeze({
+  port: integer("PORT", 3000, { min: 0, max: 65535 }),
+  databaseUrl: required("DATABASE_URL"),
+})
+```
+
+在进程启动时校验配置，失败就快速退出。不要等到第一条请求才发现密钥或数据库地址缺失。
+
+## 信号和退出码
+
+```js
+process.on("SIGTERM", () => {
+  console.log("收到停止信号")
+  process.exitCode = 0
+})
+
+process.on("SIGINT", () => {
+  console.log("用户中断")
+  process.exitCode = 130
+})
+```
+
+信号处理器里不要立刻杀进程。生产服务应停止接收新任务、等待有限时间内的请求结束、关闭连接池，再让事件循环自然退出。完整流程见 [日志、指标、链路与优雅退出](/docs/nodejs/observability-and-shutdown)。
+
+## 未捕获错误
+
+`uncaughtException` 表示进程状态可能已经不可靠，只适合同步记录最后一条日志并退出。`unhandledRejection` 应当在测试和生产中被监控，业务 Promise 仍要在产生的位置处理或传播。
+
+```js
+process.on("uncaughtException", (error) => {
+  console.error("uncaught exception", error)
+  process.exitCode = 1
+})
+
+process.on("unhandledRejection", (reason) => {
+  console.error("unhandled rejection", reason)
+  process.exitCode = 1
+})
+```
+
+## 环境的边界
+
+- 本地开发可以用 `.env` 加载工具，生产优先使用平台密钥管理。
+- 日志禁止输出完整数据库 URL、令牌、Cookie 和私钥。
+- 配置对象在启动后尽量只读，避免请求处理过程中被全局修改。
+- 测试用显式 fixture 注入配置，不要让测试依赖开发机环境。
+
+<Callout title="环境变量不是类型系统">
+环境变量只能传递字符串。把解析、默认值、枚举、范围和敏感字段的处理集中到一个配置模块，其他模块只接收已经验证过的值。
+</Callout>
+
+## 速查
+
+| 需求 | 做法 |
+| --- | --- |
+| 读取环境变量 | `process.env.NAME` |
+| 设置退出码 | `process.exitCode = 1` |
+| 监听停止信号 | `process.on("SIGTERM", handler)` |
+| 查看进程信息 | `process.pid`、`process.cwd()`、`process.version` |
+| 避免敏感日志 | 过滤 URL、令牌、Cookie 和密钥 |

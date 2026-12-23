@@ -1,0 +1,73 @@
+**Node.js 的事件循环源码连接了 V8 的 JavaScript 回调、libuv 的句柄和操作系统的 poller。** 阅读时要抓住“谁拥有回调、谁把请求放入队列、谁在什么时机调用 JavaScript”。
+
+## 关键对象
+
+| 对象 | 职责 |
+| --- | --- |
+| `uv_loop_t` | libuv 事件循环状态和队列 |
+| watcher / handle | Socket、timer、signal 等活跃资源 |
+| `uv_poll_t` | 监听文件描述符或套接字事件 |
+| `uv_work_t` | 把工作提交到线程池 |
+| Environment | 保存 Node 与 loop、Isolate 的关联 |
+| MakeCallback 边界 | 进入 JavaScript 回调并处理微任务 |
+
+网络事件通常由 epoll、kqueue 或 IOCP 监听。文件、DNS 和部分加密压缩通过 `uv_queue_work` 进入线程池，完成后把回调投递回 loop。
+
+## 一轮调度
+
+```text
+uv_run
+  → timers / pending 处理
+  → poll 等待系统事件
+  → 将完成的 watcher 回调排队
+  → Node 进入 JavaScript callback
+  → nextTick / microtask checkpoint
+  → check、close 等后续工作
+```
+
+Node 的高层阶段描述是对多个底层队列和宿主调用的抽象。不要把每一个 API 简化为“宏任务”，应追踪它注册的 libuv handle 或 internal queue。
+
+## 从 I/O 到 Promise
+
+```text
+fs.readFile
+  → internal fs binding 创建请求
+  → uv_fs_* 提交线程池
+  → 工作线程完成
+  → completion callback 回到 uv loop
+  → MakeCallback 调用 JavaScript
+  → Promise resolve
+  → 微任务继续执行
+```
+
+I/O 完成并不直接执行 Promise handler。先要回到事件循环，再通过 Node 的回调边界进入 V8，最后由微任务队列运行 reaction。
+
+## 线程池和排队
+
+线程池是有限资源。每个 `uv_work_t` 都可能在队列中等待。应用同时提交大量 `readFile`、`pbkdf2` 或 `zlib` 任务时，后续请求会增加排队时间。调整 `UV_THREADPOOL_SIZE` 只改变容量，不改变 CPU 总量和下游限制。
+
+## 引用和退出
+
+定时器、Socket、Server、Worker 等 handle 可以是 ref'ed 或 unref'ed。ref'ed handle 会让 loop 保持运行，unref'ed handle 在没有其他工作时不会阻止进程退出。源码排查“为什么进程不退出”时，先找仍然活跃的 handle 和 pending request。
+
+## 源码实验
+
+1. 在 I/O 回调中安排 `setImmediate` 和 `setTimeout`，观察 poll 到 check 的顺序。
+2. 并行发起大量 `pbkdf2`，测量前四个与后续任务的排队差异。
+3. 用 `monitorEventLoopDelay` 对比同步 JSON 解析和异步文件读取。
+4. 让一个定时器 `unref()`，观察它是否仍阻止进程退出。
+5. 在 Worker 和主线程分别创建定时器，确认它们拥有不同 loop。
+
+<Callout title="源码中的回调边界决定微任务时机">
+查找一个 API 时，不只看“它最后调用了哪个函数”，还要看进入 JavaScript 的方式、是否执行了 nextTick checkpoint，以及异常如何从 C++ 传播到 Promise。
+</Callout>
+
+## 速查
+
+| 问题 | 追踪对象 |
+| --- | --- |
+| 网络事件何时触发 | `uv_poll_t` / socket watcher |
+| 文件任务为何排队 | `uv_work_t` / threadpool |
+| Promise 何时继续 | MakeCallback 后的 microtask checkpoint |
+| 进程为何不退出 | ref'ed handle / pending request |
+| 回调为何延迟 | poll 等待、线程池队列或主线程阻塞 |

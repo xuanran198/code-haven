@@ -1,0 +1,98 @@
+**模块加载器是 Node.js 把“模块名”变成“可执行模块实例”的核心。** CJS 和 ESM 有不同的解析、异步边界和缓存模型，包的 `exports` 是两者与发布产物之间的契约。
+
+## CommonJS 加载链
+
+```text
+require("x")
+  → Module._load
+  → Module._resolveFilename
+  → 文件 / 目录 / 包入口解析
+  → Module 实例与缓存检查
+  → 读取源码
+  → wrapper 包装
+  → vm 编译执行
+  → module.exports 放入缓存
+```
+
+CommonJS 源码会被包装成近似下面的函数：
+
+```js
+(function (exports, require, module, __filename, __dirname) {
+  // 用户模块源码
+})
+```
+
+`require.cache` 以解析后的文件名为键。模块第一次加载时执行顶层代码，之后复用 `module.exports`。循环依赖会看到尚未完成初始化的部分导出，因此导出顺序和副作用很重要。
+
+## ESM 加载链
+
+```text
+import specifier
+  → URL 化和 package exports 条件解析
+  → ModuleJob / ModuleMap 查找
+  → 解析依赖图
+  → link 建立绑定
+  → evaluate 执行模块
+  → Promise 完成顶层 await
+```
+
+ESM 先解析整个依赖图，再按依赖关系执行。静态导入让工具可以分析依赖，动态 `import()` 建立异步边界。ESM 的缓存键是模块 URL，不只是磁盘路径，查询参数或不同 URL 可能产生不同实例。
+
+## package exports
+
+解析器会按包的 `exports` 条件选择入口，例如 `import`、`require`、`node` 和 `default`。条件顺序会影响结果，包作者要保证每个入口的导出形状和语义兼容。
+
+```json
+{
+  "exports": {
+    ".": {
+      "node": "./dist/node.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  }
+}
+```
+
+声明 `exports` 后，未列出的深层路径会被解析器拒绝。它既是封装边界，也是升级时保护内部目录结构的工具。
+
+## CJS/ESM 边界
+
+ESM 导入 CJS 时，Node 要执行 CJS 包装并把 `module.exports` 映射为默认导出。CJS 动态导入 ESM 要等待异步 ModuleJob，顶层 await 让 `require` 无法同步返回。两个入口若指向不同文件，会形成双份单例。
+
+## 源码阅读方法
+
+1. 先用 `require.resolve` 或 `import.meta.resolve` 观察解析结果。
+2. 对照 `lib/internal/modules/cjs` 和 `lib/internal/modules/esm` 的职责。
+3. 追踪 package exports、条件和路径规范化，而不是只看最终文件。
+4. 观察失败时抛出的 `ERR_MODULE_NOT_FOUND`、`ERR_PACKAGE_PATH_NOT_EXPORTED` 等错误码。
+5. 用最小包测试循环依赖、双入口和缓存命中。
+
+## 模块缓存实验
+
+```js
+// counter.cjs
+let count = 0
+module.exports = () => ++count
+
+// main.cjs
+const a = require("./counter.cjs")
+const b = require("./counter.cjs")
+console.log(a(), b()) // 1 2，同一缓存实例
+```
+
+删除 `require.cache[require.resolve("./counter.cjs")]` 可以在测试中强制重新加载，但这会破坏单例、资源和依赖图，不能作为生产热更新方案。
+
+<Callout title="模块解析是安全边界">
+不要让用户输入直接成为 `import()` 或 `require()` 的模块名。动态模块加载要使用固定映射和允许列表，避免任意文件执行或把私有路径暴露给外部。
+</Callout>
+
+## 速查
+
+| 概念 | CJS | ESM |
+| --- | --- | --- |
+| 入口 | `Module._load` | `ModuleJob` |
+| 执行 | wrapper + `vm` | link + evaluate |
+| 缓存 | 文件名键 | 模块 URL |
+| 循环依赖 | 可能暴露部分 exports | 绑定初始化有时序约束 |
+| 动态加载 | `require` 同步 | `import()` Promise |

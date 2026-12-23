@@ -1,0 +1,72 @@
+**TypeScript 只在构建或开发阶段提供类型检查，Node.js 运行的仍是 JavaScript。** 生产链路要明确类型检查、转译、模块格式、source map 和声明文件如何生成。
+
+## 两种运行方式
+
+| 方式 | 优点 | 边界 |
+| --- | --- | --- |
+| 先编译到 `dist` | 产物清晰、启动快、适合生产 | 需要构建和 source map |
+| 运行时转译 | 开发反馈快 | 启动开销、配置和生产一致性 |
+
+生产通常使用 `tsc`、构建器或组织统一工具生成 `dist`，运行 `node dist/server.js`。不要把开发用的 loader、路径别名和未编译 `.ts` 文件直接假设为 Node 的运行时能力。
+
+## tsconfig 的关键边界
+
+```json
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "outDir": "dist",
+    "rootDir": "src",
+    "declaration": true,
+    "sourceMap": true,
+    "strict": true
+  }
+}
+```
+
+`module` 和 `moduleResolution` 要与 `package.json` 的 `type`、`.mts` / `.cts` 扩展名和 Node 的实际解析规则一致。类型检查通过不代表运行时一定能找到文件，构建产物和导入扩展名要一起验证。
+
+## 类型声明
+
+应用代码可以使用 `@types/node` 获得 `process`、`Buffer`、`fs` 和 HTTP 类型。库发布时用 `declaration` 生成 `.d.ts`，并在 `package.json` 的 `types` 或 `exports` 中暴露：
+
+```json
+{
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  }
+}
+```
+
+类型入口和运行时入口必须对应，不能只发布声明而缺少实现，也不能让声明描述不存在的导出。
+
+## ESM、CJS 和路径别名
+
+TypeScript 的路径别名主要帮助编译器和编辑器，不会自动让 Node 在运行时解析。要么生成真实相对路径，要么通过包 `exports`、构建器或运行时 loader 明确实现。CJS/ESM 混用时分别验证开发、测试和生产命令。
+
+## source map 和错误堆栈
+
+编译到 `dist` 后开启 source map，并用 `node --enable-source-maps` 运行，让错误堆栈回到源码位置。发布 source map 前要确认不会泄漏私有源码、环境变量或内部路径。
+
+## 类型不是运行时校验
+
+HTTP 请求、JSON、环境变量、数据库结果和消息队列内容都是运行时输入。TypeScript 的接口在编译后消失，仍要用 schema 或显式校验保证数据形状。`as` 只改变编译器信任，不会转换或验证值。
+
+<Callout title="让构建产物成为唯一运行入口">
+CI 先做类型检查和构建，再在干净运行环境执行 `node dist/...`。这样可以同时验证模块解析、声明入口、source map、依赖安装和真正的启动命令。
+</Callout>
+
+## 速查
+
+| 问题 | 检查 |
+| --- | --- |
+| 类型通过但运行失败 | 构建产物、扩展名和 Node 解析 |
+| 别名找不到 | 生成真实路径或配置运行时解析 |
+| 堆栈指向 dist | source map + `--enable-source-maps` |
+| JSON 类型不可信 | 运行时 schema 校验 |
+| 库没有类型 | `declaration` + `types` / `exports` |

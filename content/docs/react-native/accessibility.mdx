@@ -1,0 +1,53 @@
+**React Native 可访问性要让屏幕阅读器、键盘、放大字体和辅助开关都能完成同样的任务。** `accessibilityLabel` 只是起点，交互顺序、状态和反馈同样重要。
+
+## 基本属性
+
+```tsx
+<Pressable
+  accessible
+  accessibilityRole="button"
+  accessibilityLabel="删除任务"
+  accessibilityHint="双击后删除当前任务"
+  accessibilityState={{ disabled: deleting, busy: deleting }}
+  onPress={remove}
+>
+  <Text>删除</Text>
+</Pressable>
+```
+
+标签要描述用户能做什么，不要重复无意义的图标名称。状态变化要同步给辅助技术，加载中、选中、展开、禁用和错误都应有可读表达。
+
+## 语义和焦点
+
+一个交互控件应有一个清晰的可访问元素。装饰性图标不要抢焦点，复合卡片要决定是整体可点击还是内部按钮分别可操作。页面打开、弹窗出现和错误发生时，焦点要移动到用户下一步需要的位置。
+
+## 字体缩放和布局
+
+系统字体放大后，文本可能换行、按钮变高、列表行变多。不要固定高度裁剪文字，使用可伸缩布局、足够的点击区域和明确的截断。颜色对比不能是唯一信息来源。
+
+## 动态公告
+
+保存成功、错误、网络恢复和计数变化要以适当方式通知用户。不要对每个字符变化都公告，避免屏幕阅读器被打断。加载指示器应说明当前状态和预计动作。
+
+## 测试
+
+- iOS VoiceOver 和 Android TalkBack 各至少走一遍关键流程。
+- 用大字号、粗体、系统对比度和屏幕方向测试。
+- 检查焦点顺序、返回路径、弹窗关闭和错误恢复。
+- 自动化测试查询 role、label 和 state，而不是查询内部实现。
+
+<Callout title="无障碍是交互契约">
+把 role、label、state、hint 和焦点写进组件 API。这样业务页面无法只换一套视觉而忘记更新辅助信息。
+</Callout>
+
+## 速查
+
+| 需求 | 做法 |
+| --- | --- |
+| 控件名称 | `accessibilityLabel` |
+| 控件类型 | `accessibilityRole` |
+| 当前状态 | `accessibilityState` |
+| 操作说明 | `accessibilityHint` |
+| 焦点管理 | 弹窗、页面和错误后移动焦点 |
+| 大字号 | 不固定高度，验证换行和滚动 |
+| 验证 | VoiceOver、TalkBack、自动化 role 查询 |

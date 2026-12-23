@@ -1,0 +1,54 @@
+**Fabric 源码可以沿着 Surface、Shadow Tree、Commit 和 Mount 四个边界阅读。** React 的更新不会直接修改原生视图，而是先形成可提交的树状态和 mutation。
+
+## Surface 和树
+
+Surface 表示一个可独立挂载的 React Native UI 根。每个 surface 有 root tag、Props、布局约束和生命周期。导航容器、窗口和嵌入式 RN 页面可能拥有不同 surface。
+
+## ShadowNode
+
+ShadowNode 保存组件类型、Props、子节点、布局和事件配置。节点更新通常生成新的不可变树版本，便于比较、并发和回滚。不要把 ShadowNode 当作可从 JavaScript 直接操作的普通对象。
+
+## Commit 流程
+
+```text
+state update
+  → reconcile Fiber
+  → clone / update ShadowNode
+  → calculate layout
+  → commit new tree
+  → generate mutations
+  → MountingCoordinator consume
+  → platform view update
+```
+
+提交顺序要保持父子关系和可见性。删除节点时要释放监听器和平台资源，移动和重用时要保留正确的身份与状态。
+
+## Mounting 和线程
+
+Mount 阶段需要在平台 UI 线程安全地创建、更新和删除视图。JavaScript、C++ 和平台线程之间通过调度器传递工作，耗时原生操作不能塞进 mount 关键路径。
+
+## 事件和命令
+
+事件从视图回到 React，命令式操作从 JS 发往原生。事件要描述目标、类型和 payload，命令要有合法状态、错误和取消。高频事件应该合并或在 UI 线程消化。
+
+## 源码实验
+
+1. 追踪一个 `View` 从组件声明到平台 view 创建的类型映射。
+2. 对比 Props 更新和命令调用生成的不同路径。
+3. 在 commit 前后记录 layout 数据和 mutation 数量。
+4. 删除带定时器和事件监听的组件，确认资源释放。
+
+<Callout title="Fabric 的性能收益仍取决于输入规模">
+更高效的渲染边界不能抵消几十万节点、无界事件和大图片。源码分析要把 mutation 数量、布局成本和线程调度与用户体验指标联系起来。
+</Callout>
+
+## 速查
+
+| 阶段 | 主要对象 |
+| --- | --- |
+| 根 | Surface |
+| 中间树 | ShadowNode |
+| 布局 | Yoga |
+| 提交 | Commit / mutation |
+| 执行 | MountingCoordinator / UI thread |
+| 反向输入 | Event / Command |

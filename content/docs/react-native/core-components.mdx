@@ -1,0 +1,71 @@
+**React Native 的核心组件是跨平台的 UI 语义，再映射到原生视图。** 组件选择要看交互和平台行为，不要把 Web DOM 标签直接迁移过来。
+
+## 常用组件
+
+| 组件 | 用途 | 注意 |
+| --- | --- | --- |
+| `View` | 布局容器 | 默认不是可滚动容器 |
+| `Text` | 文本和可嵌套文本 | 文本必须放进 `Text` |
+| `Image` | 本地或远程图片 | 远程图片通常需要明确尺寸 |
+| `Pressable` | 点击、长按和按下状态 | 提供可访问反馈 |
+| `TextInput` | 文本输入 | 处理受控值、焦点和键盘 |
+| `ScrollView` | 小内容滚动 | 会一次性渲染所有子项 |
+| `FlatList` | 虚拟化列表 | 需要稳定 key 和数据边界 |
+| `Modal` | 原生模态层 | 处理关闭、返回和可访问性 |
+| `ActivityIndicator` | 加载指示 | 结合真实状态而非固定延时 |
+
+## 组合一个页面
+
+```tsx
+import { Pressable, Text, View } from "react-native"
+
+export function EmptyState({ onCreate }: { onCreate: () => void }) {
+  return (
+    <View accessible accessibilityRole="summary">
+      <Text>还没有任务</Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="创建任务"
+        onPress={onCreate}
+      >
+        <Text>创建任务</Text>
+      </Pressable>
+    </View>
+  )
+}
+```
+
+组件本身只描述 UI 和用户操作，数据加载、导航和持久化从外层注入。这样可以在组件测试中使用假的回调，也能在不同页面复用。
+
+## 原生行为边界
+
+同一个组件在 Android 和 iOS 上可能有不同默认字体、阴影、点击反馈、滚动行为和系统手势。需要一致视觉时显式设置样式，需要保留平台体验时使用平台默认行为并写清楚差异。
+
+## children 和文本
+
+`Text` 可以嵌套 `Text`，但普通 `View` 不能直接渲染字符串。条件渲染时避免把 `0` 误渲染成文本：
+
+```tsx
+{count > 0 ? <Text>{count}</Text> : null}
+```
+
+## 组件状态
+
+加载、空数据、错误、成功、禁用和刷新都应是明确状态。不要用“数组是否为空”同时表示加载中和没有数据，界面会在请求开始时闪出错误的空状态。
+
+<Callout title="核心组件只解决界面边界">
+导航、请求、缓存、权限和原生服务应通过 hooks 或业务层提供给组件。页面组件可以组合这些能力，但不要让每个按钮都直接操作平台 API。
+</Callout>
+
+## 速查
+
+| 需求 | 组件 |
+| --- | --- |
+| 布局 | `View` |
+| 文本 | `Text` |
+| 点击 | `Pressable` |
+| 输入 | `TextInput` |
+| 小内容滚动 | `ScrollView` |
+| 大列表 | `FlatList` / `SectionList` |
+| 原生浮层 | `Modal` |
+| 图片 | `Image` |

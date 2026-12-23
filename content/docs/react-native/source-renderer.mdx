@@ -1,0 +1,53 @@
+**React Native 渲染器把 React Fiber 树转换成 Shadow Tree 和原生视图树。** 它的核心是计算差异、生成 mutation、提交布局和让宿主平台执行 mount。
+
+## 从 Fiber 到原生
+
+```text
+React update
+  → Fiber render / reconciliation
+  → ShadowNode tree
+  → Yoga layout
+  → commit mutations
+  → MountingCoordinator
+  → Android View / iOS UIView
+```
+
+JavaScript 中的 `<View>` 不是原生对象本身，而是跨平台组件类型。Fabric 根据 Props、子树、布局和事件生成对应的原生节点。
+
+## Shadow Tree 和 Yoga
+
+Shadow Tree 保存布局、Props、事件和子节点关系。Yoga 计算 Flexbox 尺寸和位置，结果交给平台视图。测量依赖原生内容时，需要在布局完成后得到尺寸，不能假设 React render 阶段已有最终宽高。
+
+## Commit 和 Mount
+
+Commit 确定本次更新的树变化，可能包含创建、插入、删除、移动和属性更新。Mount 在平台线程把这些 mutation 应用到真实视图。错误和资源释放要在删除节点、页面卸载和应用退出时处理。
+
+## 事件反向流动
+
+原生视图接收触摸、文本、滚动和系统事件，事件数据经过 Fabric 事件管线回到 React。事件 payload 太大或频率太高会增加序列化、调度和 render 成本。
+
+## 传统架构对比
+
+传统 UIManager 更依赖 Bridge 消息和批量操作，Fabric 把渲染器与新的类型化边界结合得更紧。源码阅读时要区分 React reconciler、Fabric renderer 和平台 host component。
+
+<Callout title="宿主配置是平台边界">
+React 的 reconciliation 不知道 Android View 或 iOS UIView 的细节。Fabric host config 负责实例、属性、事件、文本、布局和删除，定位问题时先确认错误发生在 reconciler 还是 host config。
+</Callout>
+
+## 源码实验
+
+1. 修改一个 View 的 style，记录 Fiber、ShadowNode 和 native view 的变化。
+2. 插入、删除和移动列表行，观察 key 如何影响 mutation。
+3. 在布局中加入原生测量内容，比较 render、layout 和 mount 时机。
+4. 高频触发滚动事件，观察事件批量和 JS 线程负载。
+
+## 速查
+
+| 结构 | 作用 |
+| --- | --- |
+| Fiber | React 更新和组件身份 |
+| ShadowNode | 原生布局和 Props 的中间树 |
+| Yoga | Flexbox 布局计算 |
+| Commit | 产生树变化 |
+| Mount | 应用到 Android/iOS 视图 |
+| Host config | 定义宿主平台操作 |

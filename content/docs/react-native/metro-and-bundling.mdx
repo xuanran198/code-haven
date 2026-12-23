@@ -1,0 +1,60 @@
+**Metro 是 React Native 的模块解析、转换和打包系统。** 它把入口文件、依赖图、平台扩展名、资源和缓存组合成设备可以加载的 bundle。
+
+## 一次打包
+
+```text
+entry
+  → resolver 找文件和包入口
+  → transformer 转换 JS/TS/JSX
+  → 依赖图递归展开
+  → 平台条件和资源解析
+  → bundle / source map
+  → Hermes bytecode 或开发服务器响应
+```
+
+Metro 的 resolver、transformer、serializer 和 cache 各有职责。模块找不到、语法报错、bundle 内容异常和缓存污染要分开排查。
+
+## 平台扩展名
+
+```text
+button.tsx
+button.ios.tsx
+button.android.tsx
+button.native.tsx
+```
+
+解析顺序受平台和配置影响。平台文件要有共享 fallback，避免 Android 入口在 iOS 构建中被意外引用。第三方包的 `exports`、`react-native` 字段和文件扩展名也可能影响入口。
+
+## 资源解析
+
+```tsx
+<Image source={require("./assets/logo.png")} />
+```
+
+静态资源通过 `require` 让 Metro 获得文件路径和密度变体。动态拼接资源路径通常无法被打包器分析，应该使用固定映射表。远程 URL 不会进入本地 bundle，需要单独处理缓存、权限和离线。
+
+## 缓存和排查
+
+```bash
+npx react-native start --reset-cache
+```
+
+清缓存可以验证缓存污染，但不能作为长期修复。持续出现时检查 resolver、重复依赖、monorepo watchFolders、符号链接、transformer 和生成文件。
+
+## 包体积和 bundle
+
+包体积由 JavaScript、Hermes 字节码、原生库、图片、字体和重复依赖共同决定。分析 bundle 入口和依赖图，移除未使用依赖、减小资源、拆分功能并在 CI 设置预算。
+
+<Callout title="构建成功不代表运行时入口正确">
+Metro 选择的入口、原生工程加载的 bundle、Hermes 产物和 release 资源路径必须一致。只在开发服务器上验证无法覆盖离线启动和商店包。
+</Callout>
+
+## 速查
+
+| 问题 | 先看 |
+| --- | --- |
+| 找不到模块 | resolver、扩展名、包入口、缓存 |
+| 资源找不到 | 静态 `require`、密度资源、路径 |
+| monorepo 异常 | workspace、watchFolders、重复依赖 |
+| bundle 变大 | 依赖图、资源、重复包 |
+| release 白屏 | bundle 路径、Hermes、source map、资源复制 |

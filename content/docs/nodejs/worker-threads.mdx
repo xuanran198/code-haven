@@ -1,0 +1,72 @@
+**`worker_threads` 适合把 CPU 密集型 JavaScript 从主事件循环移到独立线程。** Worker 有自己的 V8 Isolate、事件循环和模块缓存，不能直接共享普通 JavaScript 对象。
+
+## 最小 Worker
+
+```js filename="worker.mjs"
+import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads"
+
+if (isMainThread) {
+  const worker = new Worker(new URL(import.meta.url), { workerData: 40 })
+  worker.on("message", (value) => console.log("result", value))
+  worker.on("error", (error) => console.error("worker failed", error))
+  worker.on("exit", (code) => console.log("exit", code))
+} else {
+  let result = 0
+  for (let i = 0; i < workerData; i += 1) result += i
+  parentPort.postMessage(result)
+}
+```
+
+`workerData` 在启动时复制给 Worker，`postMessage` 使用结构化克隆传递值。消息是异步的，调用方要处理 `message`、`error`、`exit` 和取消。
+
+## transferList 和共享内存
+
+大 ArrayBuffer 可以转移所有权，避免复制：
+
+```js
+const buffer = new ArrayBuffer(1024 * 1024)
+worker.postMessage(buffer, [buffer])
+// 转移后主线程不能再使用原 buffer
+```
+
+`SharedArrayBuffer` 允许线程共享同一段内存，但需要 `Atomics` 协调读写。共享内存的 bug 难以排查，只有在复制成本确实成为瓶颈时采用。
+
+## Worker 池
+
+每个任务创建一个 Worker 会有启动和内存成本。生产系统使用固定大小的池：
+
+```text
+任务队列 → 池中的空闲 Worker → 结果或错误 → 归还 Worker
+```
+
+池要限制队列长度，任务超时后终止 Worker，并在 Worker 崩溃后重建。不要让 HTTP 请求无限等待一个无界队列。
+
+## 何时使用
+
+适合：图像处理、压缩、加密、复杂解析、机器学习推理和大规模数据变换。 不适合：等待数据库、HTTP 或文件的任务，这些通常应使用异步 I/O。Worker 仍然会消耗 CPU，池大小要结合容器 CPU 配额。
+
+## 与子进程的差异
+
+| 对比 | Worker | 子进程 |
+| --- | --- | --- |
+| 隔离 | 独立 Isolate，共享同一进程地址空间机制 | 独立进程地址空间 |
+| 通信 | 消息、转移、共享内存 | IPC、stdio、Socket |
+| 启动成本 | 通常较低 | 通常较高 |
+| 崩溃影响 | 通常只影响 Worker | 通常不影响父进程 |
+| 适合 | JavaScript CPU 任务 | 外部命令、强隔离和不同运行时 |
+
+<Callout title="Worker 不能修复无界并发">
+主线程把 10 万个任务全部发给 Worker，只是把排队从事件循环搬到了消息队列。必须同时限制任务数量、输入大小、执行时长和结果缓存。
+</Callout>
+
+## 速查
+
+| 需求 | API |
+| --- | --- |
+| 创建 Worker | `new Worker(url, options)` |
+| 判断线程 | `isMainThread` |
+| 传入初始数据 | `workerData` |
+| 消息通信 | `parentPort`、`worker.postMessage` |
+| 避免复制 | `transferList` |
+| 共享内存 | `SharedArrayBuffer` + `Atomics` |
+| 结束任务 | `worker.terminate()` |

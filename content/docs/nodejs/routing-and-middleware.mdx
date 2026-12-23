@@ -1,0 +1,108 @@
+**路由负责把请求映射到处理器，中间件负责在处理器前后组合横切逻辑。** 认证、日志、限流、校验和错误处理应有清晰顺序，避免每个路由各写一套。
+
+## 一个最小路由器
+
+```js
+const routes = new Map()
+
+function add(method, path, handler) {
+  routes.set(`${method} ${path}`, handler)
+}
+
+add("GET", "/health", async (_request, response) => {
+  response.end(JSON.stringify({ ok: true }))
+})
+
+async function dispatch(request, response) {
+  const url = new URL(request.url, "http://localhost")
+  const handler = routes.get(`${request.method} ${url.pathname}`)
+  if (!handler) {
+    response.statusCode = 404
+    response.end("Not Found")
+    return
+  }
+  await handler(request, response, url)
+}
+```
+
+真实路由器还要处理参数路径、重复斜杠、URL 解码、方法不允许、尾斜杠策略和路由冲突。路由匹配后应尽早拒绝不支持的方法和过大的输入。
+
+## 中间件组合
+
+```js
+function compose(middlewares) {
+  return function run(request, response) {
+    let index = -1
+    function next() {
+      index += 1
+      const middleware = middlewares[index]
+      if (!middleware) return Promise.resolve()
+      return Promise.resolve(middleware(request, response, next))
+    }
+    return next()
+  }
+}
+
+const app = compose([
+  requestId,
+  accessLog,
+  authenticate,
+  parseBody,
+  dispatch,
+  errorBoundary,
+])
+```
+
+中间件要约定是否调用 `next`、是否写响应、是否可以在 `await next()` 后执行收尾逻辑。错误边界必须包在可能抛错的中间件外层，不能放在链尾后才期待捕获前面的异常。
+
+## 建议的顺序
+
+```text
+请求 ID
+  → 可信代理和基础安全头
+  → 访问日志开始计时
+  → CORS / CSRF 等协议边界
+  → 认证和授权
+  → 路由与参数校验
+  → 业务处理
+  → 统一错误映射
+  → 访问日志记录状态和耗时
+```
+
+认证回答“是谁”，授权回答“是否可以做”。不要把用户登录成功当作拥有所有资源的权限。
+
+## 输入校验
+
+校验至少覆盖：
+
+- 路径、查询和请求体的类型与范围。
+- 内容类型和最大字节数。
+- 枚举值、字符串长度和数组数量。
+- 日期、金额和 ID 的格式。
+- 业务不变量和资源归属。
+
+校验失败要返回稳定的错误码和字段路径。不要把 JSON schema 或数据库错误堆栈原样返回。
+
+## 错误和响应边界
+
+处理器只负责业务结果，中间件统一把领域错误转换成 HTTP 状态码。写响应后不要继续调用下一个处理器，必要时检查 `response.writableEnded`，避免重复发送。
+
+## 幂等和请求 ID
+
+写接口使用客户端提供的幂等键或服务端生成的操作 ID，重复请求返回同一个结果或明确冲突。请求 ID 要贯穿日志、上游请求、队列消息和数据库审计字段。
+
+<Callout title="中间件越少越容易验证">
+每个中间件只做一个边界职责，并给它定义输入、输出、错误和是否结束响应。把业务逻辑塞进“万能中间件”会让顺序、测试和故障定位变得困难。
+</Callout>
+
+## 速查
+
+| 需求 | 设计 |
+| --- | --- |
+| 路由 | 方法 + 路径 + 参数匹配 |
+| 横切逻辑 | 可组合中间件 |
+| 认证 | 解析身份，不等于授权 |
+| 授权 | 在资源和动作层判断 |
+| 输入 | 类型、范围、大小和业务不变量 |
+| 重复写请求 | 幂等键或操作 ID |
+| 统一失败 | 外层错误边界和稳定错误码 |

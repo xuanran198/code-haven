@@ -1,0 +1,107 @@
+**Node.js 同时支持 CommonJS（CJS）和 ECMAScript Modules（ESM）。** 两种模块都有独立的解析、加载和缓存规则，项目要尽早选定边界，避免同一包在两套语义之间来回转换。
+
+## CJS 和 ESM 的最小对比
+
+| 能力 | CommonJS | ESM |
+| --- | --- | --- |
+| 导入 | `require()` | 静态 `import` 或动态 `import()` |
+| 导出 | `module.exports` / `exports.x` | `export` / `export default` |
+| 当前文件 | `__filename`、`__dirname` | `import.meta.url` |
+| 加载时机 | 可以在运行时调用 `require` | 静态导入先解析，动态导入返回 Promise |
+| 顶层异步 | 不支持 | 支持 top-level `await` |
+| 缓存键 | 解析后的文件名 | 模块 URL |
+
+## 选择模块类型
+
+`package.json` 中的 `type` 会影响 `.js` 文件：
+
+```json filename="package.json"
+{
+  "type": "module"
+}
+```
+
+在 `type: module` 中，`.js` 按 ESM 处理，`.cjs` 强制 CJS，`.mjs` 强制 ESM。没有 `type` 或 `type: commonjs` 时，`.js` 按 CJS 处理，`.mjs` 仍然强制 ESM，`.cjs` 仍然强制 CJS。
+
+ESM 的相对导入通常需要写扩展名：
+
+```js filename="math.mjs"
+export function add(a, b) {
+  return a + b
+}
+```
+
+```js filename="main.mjs"
+import { add } from "./math.mjs"
+
+console.log(add(1, 2))
+```
+
+## CJS 导出细节
+
+```js filename="counter.cjs"
+let value = 0
+
+function increment() {
+  value += 1
+  return value
+}
+
+module.exports = { increment }
+```
+
+`exports` 只是初始化时指向 `module.exports` 的局部变量。重新赋值 `exports = ...` 不会改变真正导出对象。多个模块 `require` 同一个文件时会复用缓存对象，因此导出可变状态会形成进程级单例。
+
+## CJS 和 ESM 互操作
+
+ESM 可以动态导入 CJS：
+
+```js filename="use-cjs.mjs"
+const module = await import("./counter.cjs")
+console.log(module.default.increment())
+```
+
+CJS 不能直接 `require` 含顶层 `await` 的 ESM。CJS 需要使用动态 `import()`，而 ESM 导入 CJS 时默认导出通常对应 `module.exports`。
+
+## package exports
+
+`exports` 可以限制包的公共入口，并为不同环境提供条件导出：
+
+```json filename="package.json"
+{
+  "name": "acme-tool",
+  "type": "module",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./cli": "./dist/cli.js"
+  }
+}
+```
+
+一旦声明 `exports`，未列出的子路径通常不能再被外部深度导入。这样可以保护内部文件结构，也让构建产物有明确的公共 API。
+
+## 模块解析排查
+
+1. 先确认调用方是 CJS 还是 ESM。
+2. 看最近的 `package.json` 是否改变了 `type`。
+3. 检查相对导入是否有正确扩展名。
+4. 对包入口执行 `node --input-type=module` 或在最小目录复现。
+5. 使用 `import.meta.resolve()` 或 `require.resolve()` 查看实际路径。
+6. 检查 `exports`、`imports` 和条件顺序，避免把开发入口暴露到生产。
+
+<Callout title="不要混用两套缓存假设">
+同一份代码通过 CJS 和 ESM 两种路径加载时，可能得到两个模块实例。单例、注册表和连接池不要依赖“模块只会初始化一次”的假设，统一入口或显式传入实例。
+</Callout>
+
+## 速查
+
+| 问题 | 优先检查 |
+| --- | --- |
+| `require` 失败 | 文件类型、`type`、是否是 ESM |
+| `import` 找不到文件 | 扩展名、相对路径、`exports` |
+| 修改导出后没有生效 | 模块缓存和进程是否重启 |
+| 包的内部路径不能访问 | `exports` 是否只暴露了公共入口 |
+| 两个单例不相等 | CJS/ESM 双重加载或不同解析路径 |

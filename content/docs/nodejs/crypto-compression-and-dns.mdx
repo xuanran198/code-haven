@@ -1,0 +1,58 @@
+**加密、压缩和 DNS 都会消耗 CPU、线程池或网络资源。** 选择 API 时同时考虑密钥材料、输入大小、取消、超时和失败后的重试语义。
+
+## 随机数、摘要和 HMAC
+
+```js
+import { randomBytes, createHash, createHmac } from "node:crypto"
+
+const token = randomBytes(32).toString("base64url")
+const digest = createHash("sha256").update("payload").digest("hex")
+const signature = createHmac("sha256", secret).update("payload").digest("hex")
+```
+
+随机令牌使用密码学安全随机源。摘要适合完整性和去重，HMAC 适合共享密钥的完整性认证，二者都不能单独替代密码哈希。比较签名或令牌时使用固定时间比较，并先检查长度。
+
+## 密码和密钥
+
+密码存储使用专用密码哈希算法和合适成本参数，不能直接存 SHA-256。私钥、对称密钥和盐要有权限、轮换、版本和撤销策略。密钥材料不放进日志、源码、镜像或错误响应。
+
+## 加密 API 的边界
+
+加密和派生可能进入 libuv 线程池。大量 `pbkdf2`、`scrypt` 或证书操作会与文件 I/O 竞争线程池。应用需要限制并发、设置总超时并监控排队，不要因为单次耗时下降就无限提高并发。
+
+## 压缩
+
+`zlib` 的 gzip、deflate 和 brotli 既有 Buffer API，也有 Transform 流。大文件和 HTTP 响应优先使用流式 API：
+
+```js
+import { createGzip } from "node:zlib"
+import { pipeline } from "node:stream/promises"
+
+await pipeline(input, createGzip({ level: 6 }), output)
+```
+
+压缩要限制输入总字节、输出比率、并发和 CPU 时间。解压不可信数据时尤其要防止压缩炸弹，不能只检查压缩包本身的大小。
+
+## DNS
+
+`dns.lookup` 通常使用操作系统解析，可能占用 libuv 线程池。`dns.resolve4` 等方法直接发 DNS 查询。解析结果会受 TTL、缓存、IPv4/IPv6、代理和容器 DNS 影响。连接用户提供的地址时，要对最终 IP 和重定向再次校验。
+
+## TLS 证书
+
+TLS 失败可能来自证书链、主机名、时间、私钥权限、协议版本或代理。开发环境临时跳过校验会掩盖生产问题，不能把 `rejectUnauthorized: false` 带到生产。
+
+<Callout title="资源限制和安全策略要一起设计">
+密码哈希、压缩和 DNS 的输入都可能来自用户。限制长度、并发、超时和重试，记录分类指标，避免用一个共享线程池把所有工作互相拖慢。
+</Callout>
+
+## 速查
+
+| 需求 | API / 策略 |
+| --- | --- |
+| 安全随机数 | `randomBytes` |
+| 摘要 | `createHash` |
+| 消息认证 | `createHmac` |
+| 密码哈希 | 经过审查的专用算法和参数 |
+| 压缩 | `zlib` + `pipeline` |
+| DNS | `dns.lookup` / `dns.resolve*` |
+| 证书校验 | 保持默认校验，记录失败原因 |

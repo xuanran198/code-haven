@@ -1,0 +1,63 @@
+**动画要先选择执行边界，再决定 API。** 只改变透明度和位移的简单动画可以由 Animated 完成，复杂手势和逐帧状态通常需要在 UI 线程执行的动画方案。
+
+## Animated 和 LayoutAnimation
+
+`Animated` 用值驱动样式或属性，适合明确的过渡和插值。`LayoutAnimation` 适合布局变化的简单过渡，但可控性、平台行为和调试边界要按项目版本验证。
+
+```tsx
+const opacity = useRef(new Animated.Value(0)).current
+
+useEffect(() => {
+  Animated.timing(opacity, {
+    toValue: 1,
+    duration: 180,
+    useNativeDriver: true,
+  }).start()
+}, [opacity])
+
+return <Animated.View style={{ opacity }} />
+```
+
+`useNativeDriver` 只支持可由原生驱动的属性。布局尺寸、文本内容和复杂状态变化不能因为加上这个选项就自动脱离 JavaScript。
+
+## UI 线程动画
+
+Reanimated 等方案可以把工作函数和共享值放到更接近 UI 的执行边界，减少 JS 线程抖动。代价是需要理解 worklet、线程边界、可捕获值、调试和新架构兼容。
+
+```text
+手势输入
+  → shared value
+  → UI 线程计算样式
+  → 原生视图更新
+  → 必要时 runOnJS 回到业务线程
+```
+
+不要在每一帧调用 `runOnJS`，也不要把大对象捕获进 worklet。动画与业务状态要分开，完成后再一次性同步必要结果。
+
+## 动画状态机
+
+```text
+idle → entering → active → leaving → idle
+             ↘ cancelled
+```
+
+页面卸载、导航切换、手势取消和应用后台都要停止或完成动画。重复启动同一动画时明确覆盖、排队还是忽略。
+
+## 性能边界
+
+动画掉帧可能来自图片、阴影、布局、过多层级、JS 回调或 UI 线程绘制。使用真实设备和 profile 观察帧时间，不要只看模拟器。
+
+<Callout title="动画不是数据同步机制">
+动画值可以驱动视觉，但不能替代业务状态。把“是否打开”“是否选中”“是否保存成功”存进业务状态，动画只是这些状态的过渡表现。
+</Callout>
+
+## 速查
+
+| 场景 | 选择 |
+| --- | --- |
+| 简单过渡 | `Animated` |
+| 布局变化 | `LayoutAnimation` 或专用库 |
+| 复杂手势 | UI 线程动画方案 |
+| 每帧回业务 | 尽量避免 `runOnJS` |
+| 页面离开 | 取消、完成或清理动画 |
+| 掉帧 | 分析 JS/UI 线程、图片和绘制 |

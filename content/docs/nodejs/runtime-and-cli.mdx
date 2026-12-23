@@ -1,0 +1,106 @@
+**Node.js 是把 V8 JavaScript 引擎嵌入到一个提供系统能力的运行时。** V8 负责执行 JavaScript，Node.js 提供文件、网络、进程、加密和定时器等 API，libuv 负责跨平台的事件循环和异步 I/O。
+
+## 第一个脚本
+
+```js filename="hello.mjs"
+console.log("argv:", process.argv)
+console.log("cwd:", process.cwd())
+console.log("platform:", process.platform)
+console.log("version:", process.version)
+```
+
+```bash
+node hello.mjs one two
+# process.argv 前两项通常是 node 可执行文件和脚本路径
+```
+
+`process.cwd()` 是启动命令所在目录，`import.meta.url` 或 `__dirname` 才能表示当前文件的位置。脚本被其他目录启动时，不能把 cwd 当作资源目录。
+
+## 进程和全局对象
+
+| 对象 | 用途 |
+| --- | --- |
+| `globalThis` | 运行时共享的全局对象 |
+| `process` | 进程信息、环境变量、信号和退出 |
+| `console` | 标准输出和标准错误输出 |
+| `Buffer` | 处理字节序列 |
+| `setTimeout` / `setImmediate` | 定时和事件循环调度 |
+| `fetch` | 现代 Node.js 提供的 HTTP 客户端 |
+
+全局对象适合少量运行时能力。业务代码更适合显式传入依赖，让测试可以替换时钟、文件系统和网络客户端。
+
+## 命令行参数
+
+简单脚本可以直接读取 `process.argv`。参数较多时先做解析和校验，不要把任意字符串直接拼到路径或命令里。
+
+```js filename="args.mjs"
+const [, , ...args] = process.argv
+const options = new Map()
+
+for (let i = 0; i < args.length; i += 1) {
+  const item = args[i]
+  if (!item.startsWith("--")) throw new Error(`未知参数：${item}`)
+  const [name, inlineValue] = item.slice(2).split("=", 2)
+  const value = inlineValue ?? args[++i]
+  if (!value || value.startsWith("--")) throw new Error(`参数缺少值：${name}`)
+  options.set(name, value)
+}
+
+console.log({ input: options.get("input") })
+```
+
+Node 自带 `--help`、`--version`、`--eval`、`--check`、`--watch`、`--inspect` 等参数。把应用参数和 Node 运行时参数分开，必要时用 `--` 作为边界。
+
+## 标准输入输出
+
+```js filename="stdin.mjs"
+let source = ""
+process.stdin.setEncoding("utf8")
+process.stdin.on("data", (chunk) => {
+  source += chunk
+})
+process.stdin.on("end", () => {
+  process.stdout.write(source.toUpperCase())
+})
+process.stdin.on("error", (error) => {
+  console.error(error)
+  process.exitCode = 1
+})
+```
+
+`stdout` 和 `stderr` 都是流。日志写 `stderr`，机器要消费的数据写 `stdout`，这样命令行管道可以稳定组合。
+
+## 退出方式
+
+```js
+process.exitCode = 1 // 让当前事件循环继续完成，再以失败退出
+```
+
+`process.exit()` 会立即终止进程，可能丢失尚未刷新的日志和响应。除非进程已经处于不可恢复状态，优先设置 `exitCode`，清理资源后自然退出。
+
+## 常用诊断参数
+
+| 参数 | 作用 |
+| --- | --- |
+| `--inspect` | 开启 Inspector，连接 DevTools 调试 |
+| `--inspect-brk` | 启动后在第一行暂停 |
+| `--trace-warnings` | 输出 warning 的堆栈 |
+| `--trace-uncaught` | 输出未捕获异常的堆栈 |
+| `--enable-source-maps` | 让堆栈使用 source map |
+| `--cpu-prof` | 退出时生成 CPU profile |
+| `--heapsnapshot-signal=SIGUSR2` | 收到信号时生成堆快照 |
+
+<Callout title="先记录命令再排查">
+把 Node 版本、启动参数、环境变量名称、工作目录和复现命令写进问题记录。相同代码在不同 Node 版本或不同 cwd 下可能有不同结果。
+</Callout>
+
+## 速查
+
+| 需求 | 做法 |
+| --- | --- |
+| 当前工作目录 | `process.cwd()` |
+| 当前文件目录 | ESM 用 `dirname(fileURLToPath(import.meta.url))` |
+| 读取参数 | `process.argv`，先解析再校验 |
+| 返回失败 | `process.exitCode = 1` |
+| 调试脚本 | `node --inspect-brk script.mjs` |
+| 接收管道输入 | 监听 `process.stdin` 的 `data`、`end`、`error` |

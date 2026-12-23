@@ -1,0 +1,29 @@
+原生集成题要说清接口、线程、权限、生命周期和平台差异。只说“写一个 Native Module”不算完整设计。
+
+<Question id="q-native-module" related="react-native/native-modules" title="如何设计一个跨平台 Native Module？" hot>
+先定义 TypeScript 领域接口和错误 code，再分别实现 Android/iOS。一次性任务用 Promise，持续变化用可取消订阅，明确调用线程、权限、超时、重复调用、页面卸载和资源释放。业务层只依赖 service，不直接依赖平台类。
+</Question>
+
+<Question id="q-native-event" related="react-native/native-modules" title="原生事件和 Promise 什么时候用？">
+一次性结果、明确完成时刻的操作用 Promise，例如选择文件。持续状态、传感器、下载进度和连接状态用事件或异步迭代，并提供 unsubscribe。高频事件要批量、节流或在 UI 边界处理，页面卸载必须移除监听器。
+</Question>
+
+<Question id="q-permission-flow" related="react-native/permissions-and-device-apis" title="定位或相机权限流程如何回答？">
+进入能力前解释用途，读取当前权限，再按状态决定请求、替代 UI 或打开设置。把 denied、blocked、unavailable、cancelled 和 timeout 分开，前后台切换时重新读取。关键能力不能假设设备一定有，也不能无限重试被拒绝的权限。
+</Question>
+
+<Question id="q-push-token" related="react-native/push-background-lifecycle" title="推送 token 为什么会变化？">
+重装、系统恢复、权限变化和平台策略都可能让 token 更新。客户端每次启动和 token 变化时上报，服务端处理失效 token、多设备、去重和权限撤销。通知点击要兼容冷启动、后台和前台，payload 只做 intent，事实数据仍从服务端拉取。
+</Question>
+
+<Question id="q-deep-link" related="react-native/deep-links-and-system" title="深链冷启动时如何避免导航报错？">
+先把 URL 解析成 pending intent，等待 React root、导航容器、认证和必要数据准备好，再校验权限并消费一次。处理未登录跳转、过期 token、重复链接、错误参数和用户已经在目标页的情况。
+</Question>
+
+<Question id="q-native-thread" related="react-native/native-modules" title="原生模块为什么会卡住 UI？">
+模块可能在 UI/Main 线程执行同步计算、I/O、序列化或阻塞锁。把长任务放到后台线程或系统异步 API，只在主线程做必须的视图操作，结果通过 Promise/事件回传。还要限制输入大小、并发和回调频率。
+</Question>
+
+<Question id="q-background-task" related="react-native/push-background-lifecycle" title="后台任务能保证准时执行吗？">
+不能。Android/iOS 会按电量、网络、使用频率和系统策略调度，任务可能延迟、合并、取消或在冷启动执行。关键任务放服务端队列，客户端后台任务设计成短小、幂等、可恢复，并在回到前台重新同步。
+</Question>

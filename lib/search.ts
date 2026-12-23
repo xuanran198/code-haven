@@ -35,6 +35,8 @@ const aliases = new Map([
   ["ts", "typescript"],
   ["nodejs", "node.js"],
   ["node", "node.js"],
+  ["rn", "reactnative"],
+  ["reactnative", "reactnative"],
   ["dp", "动态规划"],
   ["eventloop", "事件循环"],
   ["webapi", "浏览器"],

@@ -740,6 +740,258 @@ export const techs: Tech[] = [
     ],
   },
   {
+    slug: "react-native",
+    title: "React Native",
+    description: "用 React 构建原生移动应用，从组件、布局和平台 API 到新架构、性能、原生扩展与发布。",
+    category: "frontend",
+    badge: "RN",
+    color: "bg-cyan-600 text-white",
+    sections: [
+      {
+        title: "学习路线",
+        level: "basic",
+        items: [
+          {
+            slug: "learning-path",
+            title: "React Native 学习路线",
+            description: "从组件和布局开始，经过导航、数据、平台 API、性能和原生扩展，给出每阶段的完成标准。",
+          },
+        ],
+      },
+      {
+        title: "开发环境与基础",
+        level: "basic",
+        items: [
+          {
+            slug: "environment-and-project",
+            title: "环境、项目与开发工作流",
+            description: "Expo、React Native CLI、Android、iOS、模拟器、真机、Metro 和日常开发命令。",
+          },
+          {
+            slug: "core-components",
+            title: "核心组件与原生视图",
+            description: "View、Text、Image、Pressable、TextInput、Modal、SafeAreaView 和平台组件的职责。",
+          },
+          {
+            slug: "styling-and-layout",
+            title: "样式、Flexbox 与布局",
+            description: "StyleSheet、Flexbox、尺寸、间距、绝对定位、Safe Area 和移动端布局边界。",
+          },
+          {
+            slug: "platform-and-responsive",
+            title: "平台差异与响应式设计",
+            description: "Platform、平台文件、屏幕尺寸、方向、系统栏和 iOS/Android 差异的组织方法。",
+          },
+          {
+            slug: "touch-and-gestures",
+            title: "触摸、手势与交互反馈",
+            description: "Pressable、触摸事件、手势状态、键盘焦点、长按、滑动和可访问反馈。",
+          },
+          {
+            slug: "lists-and-scroll",
+            title: "列表、滚动与虚拟化",
+            description: "ScrollView、FlatList、SectionList、窗口化、分页、刷新、键和列表性能。",
+          },
+          {
+            slug: "forms-and-keyboard",
+            title: "表单、输入与键盘",
+            description: "TextInput、受控输入、校验、键盘避让、焦点管理、提交和输入法差异。",
+          },
+          {
+            slug: "images-assets",
+            title: "图片、字体与静态资源",
+            description: "本地和远程图片、尺寸、缓存、字体、图标、密度资源和加载失败处理。",
+          },
+          {
+            slug: "navigation-and-routing",
+            title: "导航与路由",
+            description: "Stack、Tab、Drawer、参数、返回栈、深链、认证流程和导航状态建模。",
+          },
+          {
+            slug: "state-network-data",
+            title: "状态、网络与数据请求",
+            description: "局部状态、全局状态、请求缓存、错误重试、分页、取消和离线数据边界。",
+          },
+          {
+            slug: "permissions-and-device-apis",
+            title: "权限、传感器与设备 API",
+            description: "权限状态、定位、相机、通知、存储、设备信息和平台能力的统一封装。",
+          },
+          {
+            slug: "accessibility",
+            title: "可访问性",
+            description: "accessibilityLabel、Role、State、焦点、动态公告、字体缩放和屏幕阅读器测试。",
+          },
+        ],
+      },
+      {
+        title: "工程与性能",
+        level: "advanced",
+        items: [
+          {
+            slug: "rendering-and-threading",
+            title: "渲染模型与线程",
+            description: "React render、commit、Yoga、UI 线程、JavaScript 线程、原生事件和帧预算。",
+          },
+          {
+            slug: "new-architecture",
+            title: "New Architecture 总览",
+            description: "Fabric、TurboModules、JSI、Codegen、Concurrent React 和迁移边界。",
+          },
+          {
+            slug: "hermes-and-js-engine",
+            title: "Hermes 与 JavaScript 引擎",
+            description: "Hermes 字节码、启动、内存、调试、采样和 JavaScriptCore 的选择边界。",
+          },
+          {
+            slug: "metro-and-bundling",
+            title: "Metro、资源与构建产物",
+            description: "Metro resolver、transformer、缓存、平台扩展名、bundle、Hermes 编译和构建排查。",
+          },
+          {
+            slug: "native-modules",
+            title: "Native Modules 与平台扩展",
+            description: "原生模块的接口设计、Android/iOS 实现、异步调用、事件、线程和错误边界。",
+          },
+          {
+            slug: "fabric-components",
+            title: "Fabric Native Components",
+            description: "原生视图组件、Props、Events、Codegen、布局测量和新架构组件封装。",
+          },
+          {
+            slug: "animations",
+            title: "动画与 Reanimated",
+            description: "Animated、LayoutAnimation、手势动画、UI 线程、共享值和动画性能边界。",
+          },
+          {
+            slug: "performance",
+            title: "性能优化与性能分析",
+            description: "首屏、帧率、JS 卡顿、列表、内存、包体积、profiling 和性能预算。",
+          },
+          {
+            slug: "offline-and-sync",
+            title: "离线、缓存与数据同步",
+            description: "离线优先、持久化、队列、冲突、重试、网络状态和数据一致性。",
+          },
+          {
+            slug: "storage-and-security",
+            title: "存储、安全与隐私",
+            description: "AsyncStorage、SQLite、Secure Storage、令牌、证书、日志、权限和敏感数据保护。",
+          },
+          {
+            slug: "push-background-lifecycle",
+            title: "推送、后台任务与应用生命周期",
+            description: "前后台、冷启动、推送通知、后台刷新、任务幂等和系统限制。",
+          },
+          {
+            slug: "deep-links-and-system",
+            title: "深链、分享与系统集成",
+            description: "URL、Universal Links、App Links、分享、文件、相机、系统设置和回调恢复。",
+          },
+          {
+            slug: "testing",
+            title: "测试：组件、原生与 E2E",
+            description: "Jest、React Native Testing Library、Mock、原生集成测试、Detox 和测试隔离。",
+          },
+          {
+            slug: "debugging-and-devtools",
+            title: "调试、日志与开发工具",
+            description: "Metro 日志、Dev Menu、Flipper、Hermes Inspector、原生日志和线上诊断。",
+          },
+          {
+            slug: "internationalization",
+            title: "国际化、字体与多窗口",
+            description: "语言切换、RTL、日期数字格式、字体缩放、屏幕方向、平板和多窗口布局。",
+          },
+          {
+            slug: "release-and-signing",
+            title: "发布、签名与商店",
+            description: "Android/iOS 构建、签名、环境配置、版本号、崩溃、OTA 边界和商店发布。",
+          },
+          {
+            slug: "monorepo-and-ci",
+            title: "Monorepo、依赖与 CI",
+            description: "工作区、原生依赖、缓存、构建矩阵、供应链和可重复发布。",
+          },
+        ],
+      },
+      {
+        title: "源码解析",
+        kind: "source",
+        level: "advanced",
+        items: [
+          {
+            slug: "source-startup",
+            title: "React Native 启动流程",
+            description: "从原生入口、Bundle 加载、ReactInstance 到 RootView 挂载，串起应用启动的关键边界。",
+          },
+          {
+            slug: "source-renderer",
+            title: "渲染器源码：Fiber 到原生视图",
+            description: "React 更新如何经过 Fabric、Shadow Tree、布局计算和 Mount 变成 Android/iOS 视图。",
+          },
+          {
+            slug: "source-fabric",
+            title: "Fabric 源码：Commit、Mount 与事件",
+            description: "Surface、ShadowNode、Mutation、MountingCoordinator 和原生事件的执行路径。",
+          },
+          {
+            slug: "source-jsi-turbomodules",
+            title: "JSI、TurboModules 与 Codegen",
+            description: "JavaScript 与 C++/Java/Kotlin/ObjC/Swift 之间的类型接口、同步调用和模块注册。",
+          },
+          {
+            slug: "source-metro",
+            title: "Metro 源码：解析、转换与依赖图",
+            description: "Resolver、Transformer、Haste、缓存、bundle 图和平台扩展名如何协同。",
+          },
+          {
+            slug: "source-hermes",
+            title: "Hermes 源码：字节码与运行时",
+            description: "Hermes 编译器、字节码、垃圾回收、调试协议和 React Native 启动优化。",
+          },
+        ],
+      },
+      {
+        title: "面试速查",
+        kind: "interview",
+        level: "advanced",
+        items: [
+          {
+            slug: "interview-foundation",
+            title: "基础组件、布局与平台",
+            description: "核心组件、Flexbox、Platform、导航、输入和 iOS/Android 差异的高频问题。",
+          },
+          {
+            slug: "interview-layout-performance",
+            title: "列表、动画与性能",
+            description: "FlatList、帧率、JS/UI 线程、动画、内存和性能定位的高频问题。",
+          },
+          {
+            slug: "interview-architecture",
+            title: "新架构、Fabric 与 Hermes",
+            description: "Bridge、JSI、TurboModules、Fabric、Codegen、Hermes 和渲染流水线的高频问题。",
+          },
+          {
+            slug: "interview-native",
+            title: "原生模块、权限与系统能力",
+            description: "Native Module、原生事件、权限、推送、深链和平台集成的高频问题。",
+          },
+          {
+            slug: "interview-testing-release",
+            title: "测试、调试与发布",
+            description: "Jest、E2E、崩溃、签名、构建、OTA、CI 和线上排查的高频问题。",
+          },
+          {
+            slug: "interview-coding-design",
+            title: "手写与移动端系统设计",
+            description: "虚拟列表、缓存、离线同步、导航、任务队列和跨平台组件设计题。",
+          },
+        ],
+      },
+    ],
+  },
+  {
     slug: "vue",
     title: "Vue",
     description: "从 Vue 3 组件与响应式入门，继续学习 Composition API、Router、Pinia、编译器、渲染器源码和完整面试题。",
@@ -2895,11 +3147,222 @@ export const techs: Tech[] = [
   {
     slug: "nodejs",
     title: "Node.js",
-    description: "运行时、模块、文件和网络。",
+    description: "从运行时、模块和异步 I/O 到 HTTP 服务、流、线程、性能与生产部署。",
     category: "backend",
     badge: "Node",
     color: "bg-green-600 text-white",
-    sections: [],
+    sections: [
+      {
+        title: "基础",
+        level: "basic",
+        items: [
+          {
+            slug: "learning-path",
+            title: "Node.js 学习路线",
+            description: "用一个可运行的服务串起运行时、模块、文件、异步、HTTP、测试和部署，明确每一步的完成标准。",
+          },
+          {
+            slug: "runtime-and-cli",
+            title: "运行时与命令行",
+            description: "Node.js 进程、全局对象、脚本执行、命令行参数、标准输入输出和常用诊断参数。",
+          },
+          {
+            slug: "modules",
+            title: "CommonJS、ESM 与模块解析",
+            description: "require、import、导出、模块缓存、package.json 的 type、条件导出和 CJS/ESM 互操作。",
+          },
+          {
+            slug: "package-json-and-npm",
+            title: "package.json、npm 与依赖管理",
+            description: "依赖字段、锁文件、scripts、版本范围、npm exec、发布包和供应链边界。",
+          },
+          {
+            slug: "process-and-environment",
+            title: "进程、环境变量与配置",
+            description: "process、环境变量、信号、退出码、配置校验和本地与生产环境的差异。",
+          },
+          {
+            slug: "fs-path-and-os",
+            title: "文件系统、路径与操作系统",
+            description: "path、fs/promises、目录遍历、文件句柄、权限、临时文件和跨平台路径。",
+          },
+          {
+            slug: "buffers-and-encoding",
+            title: "Buffer、编码与二进制数据",
+            description: "字节、字符串编码、Buffer 视图、TypedArray、Base64、文件和网络数据的转换。",
+          },
+          {
+            slug: "core-apis",
+            title: "核心内置模块速查",
+            description: "events、timers、url、util、readline、net、dns、crypto、zlib 和诊断 API 的职责与选型。",
+          },
+          {
+            slug: "async-programming",
+            title: "回调、Promise 与 async/await",
+            description: "异步控制流、并发限制、取消、超时、组合 Promise 和资源清理。",
+          },
+          {
+            slug: "errors-and-debugging",
+            title: "错误处理与调试",
+            description: "同步异常、Promise rejection、错误类型、错误边界、日志和 Inspector 调试流程。",
+          },
+        ],
+      },
+      {
+        title: "进阶",
+        level: "advanced",
+        items: [
+          {
+            slug: "event-loop-and-libuv",
+            title: "事件循环、libuv 与线程池",
+            description: "六个阶段、微任务、I/O 多路复用、线程池、事件循环阻塞和调度选择。",
+          },
+          {
+            slug: "streams-and-backpressure",
+            title: "Stream 与背压",
+            description: "Readable、Writable、Duplex、Transform、pipeline、highWaterMark、异步迭代和背压传播。",
+          },
+          {
+            slug: "http-server",
+            title: "HTTP 服务器",
+            description: "http.createServer、请求体、响应头、超时、Keep-Alive、静态文件和优雅关闭。",
+          },
+          {
+            slug: "fetch-and-http-client",
+            title: "fetch、Undici 与 HTTP 客户端",
+            description: "请求生命周期、响应流、AbortController、超时、重试、连接复用和客户端封装。",
+          },
+          {
+            slug: "http2-tls-and-websocket",
+            title: "HTTP/2、TLS 与实时连接",
+            description: "HTTPS、HTTP/2 stream、证书、ALPN、WebSocket 边界和连接排空。",
+          },
+          {
+            slug: "crypto-compression-and-dns",
+            title: "加密、压缩与 DNS",
+            description: "crypto、TLS、zlib、DNS 解析、随机数、密钥材料和资源限制。",
+          },
+          {
+            slug: "routing-and-middleware",
+            title: "路由、中间件与服务分层",
+            description: "从原生 http 设计路由、认证、校验、错误边界和可组合的中间件链。",
+          },
+          {
+            slug: "worker-threads",
+            title: "worker_threads 与并行计算",
+            description: "Worker、消息、transferList、SharedArrayBuffer、任务池和 CPU 密集型任务隔离。",
+          },
+          {
+            slug: "child-processes",
+            title: "子进程、exec、spawn 与 IPC",
+            description: "运行外部命令、stdio、信号、退出状态、fork、IPC 和命令注入防护。",
+          },
+          {
+            slug: "cluster-and-process-model",
+            title: "多进程、cluster 与扩展模型",
+            description: "进程隔离、cluster、端口共享、状态外置、负载均衡和多实例故障边界。",
+          },
+          {
+            slug: "typescript-and-node",
+            title: "TypeScript、类型声明与 Node.js",
+            description: "Node 类型、模块解析、构建产物、运行时边界、source map 和发布类型。",
+          },
+          {
+            slug: "testing",
+            title: "测试：node:test、Mock 与集成测试",
+            description: "单元、集成和端到端测试，测试隔离、异步断言、临时资源和覆盖率策略。",
+          },
+          {
+            slug: "performance-and-memory",
+            title: "性能、内存与诊断",
+            description: "事件循环延迟、CPU profile、堆快照、内存泄漏、GC、基准测试和性能预算。",
+          },
+          {
+            slug: "security",
+            title: "Node.js 安全",
+            description: "路径穿越、命令注入、原型污染、SSRF、认证授权、密钥和依赖供应链。",
+          },
+          {
+            slug: "observability-and-shutdown",
+            title: "日志、指标、链路与优雅退出",
+            description: "结构化日志、AsyncLocalStorage、健康检查、信号处理、超时和故障诊断。",
+          },
+          {
+            slug: "deployment-and-architecture",
+            title: "生产部署与服务架构",
+            description: "进程模型、容器、反向代理、无状态服务、滚动发布、扩缩容和回滚。",
+          },
+          {
+            slug: "database-and-cache",
+            title: "数据库、连接池与缓存",
+            description: "连接池、事务、超时、重试、缓存一致性、幂等和消息边界。",
+          },
+        ],
+      },
+      {
+        title: "源码解析",
+        kind: "source",
+        level: "advanced",
+        items: [
+          {
+            slug: "source-startup",
+            title: "Node.js 启动流程",
+            description: "从命令行入口到 Environment、Isolate、Bootstrap 和用户脚本执行，建立源码阅读地图。",
+          },
+          {
+            slug: "source-module-loader",
+            title: "模块加载器源码",
+            description: "CommonJS 加载、ESM 解析、ModuleWrap、模块缓存和 package exports 的执行路径。",
+          },
+          {
+            slug: "source-event-loop",
+            title: "事件循环与 libuv 源码",
+            description: "uv_loop_t、poller、watcher、线程池和 MakeCallback 如何把系统事件交给 JavaScript。",
+          },
+          {
+            slug: "source-streams",
+            title: "Stream 状态机与背压源码",
+            description: "ReadableState、WritableState、缓冲队列、写入返回值和 pipeline 的错误传播。",
+          },
+          {
+            slug: "source-http",
+            title: "HTTP 栈与 Undici 源码",
+            description: "llhttp、IncomingMessage、ServerResponse、Agent 连接池和 fetch 的客户端管线。",
+          },
+        ],
+      },
+      {
+        title: "面试题",
+        kind: "interview",
+        items: [
+          {
+            slug: "interview-runtime",
+            title: "运行时、事件循环与并发",
+            description: "事件循环、线程池、微任务、阻塞、Worker 和高并发服务的高频问题。",
+          },
+          {
+            slug: "interview-modules",
+            title: "模块、npm 与工程化",
+            description: "CJS/ESM、解析、缓存、package exports、依赖版本和发布包的高频问题。",
+          },
+          {
+            slug: "interview-http-streams",
+            title: "HTTP、Stream 与服务端设计",
+            description: "请求处理、背压、超时、连接复用、上传下载和中间件设计题。",
+          },
+          {
+            slug: "interview-performance-security",
+            title: "性能、内存、测试与安全",
+            description: "CPU、堆、泄漏、测试隔离、命令注入、SSRF 和生产排查题。",
+          },
+          {
+            slug: "interview-design-and-coding",
+            title: "Node.js 手写与系统设计",
+            description: "限流器、并发池、缓存、任务队列、优雅关闭和可观测服务的综合题。",
+          },
+        ],
+      },
+    ],
   },
   {
     slug: "database",

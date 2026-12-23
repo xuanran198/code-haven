@@ -1,0 +1,57 @@
+**React Native 用 React 描述界面，再把组件映射到 Android 和 iOS 的原生视图。** 学习时先掌握移动端交互和布局，再理解线程、打包、原生扩展与发布边界。
+
+## 先读哪几篇
+
+| 目标 | 阅读顺序 | 完成标志 |
+| --- | --- | --- |
+| 快速入门 | [环境与项目](/docs/react-native/environment-and-project) → [核心组件](/docs/react-native/core-components) → [样式与布局](/docs/react-native/styling-and-layout) | 能在模拟器或真机显示一个可交互页面 |
+| 做业务页面 | [导航与路由](/docs/react-native/navigation-and-routing) → [列表与滚动](/docs/react-native/lists-and-scroll) → [表单与键盘](/docs/react-native/forms-and-keyboard) | 能完成列表、详情、表单和返回栈 |
+| 连接设备和服务 | [状态、网络与数据](/docs/react-native/state-network-data) → [权限与设备 API](/docs/react-native/permissions-and-device-apis) → [可访问性](/docs/react-native/accessibility) | 能处理加载、错误、权限拒绝和屏幕阅读器 |
+| 解决性能问题 | [渲染模型与线程](/docs/react-native/rendering-and-threading) → [性能优化](/docs/react-native/performance) → [动画与 Reanimated](/docs/react-native/animations) | 能解释掉帧来自 JS、UI、布局、图片还是网络 |
+| 做成产品 | [测试](/docs/react-native/testing) → [发布与签名](/docs/react-native/release-and-signing) → [Monorepo 与 CI](/docs/react-native/monorepo-and-ci) | 能构建、签名、测试、发布和回滚 |
+| 深入原理 | [New Architecture](/docs/react-native/new-architecture) → [Fabric 源码](/docs/react-native/source-fabric) → [JSI 与 TurboModules](/docs/react-native/source-jsi-turbomodules) | 能从一次状态更新追到原生视图变化 |
+
+## 一次练习项目
+
+做一个离线优先的任务清单：
+
+```text
+首页       → 今日任务、完成状态、下拉刷新
+详情页     → 编辑标题、日期、提醒和附件
+设置页     → 权限、语言、主题和同步状态
+后台同步   → 离线队列、重试、冲突提示
+```
+
+按这个顺序实现：
+
+1. 用 `View`、`Text`、`Pressable` 和 `TextInput` 完成静态页面。
+2. 用 Flexbox、Safe Area 和平台文件解决不同屏幕的布局。
+3. 用 `FlatList` 渲染任务，加入稳定 key、分页和空状态。
+4. 用导航栈组织首页、详情页和设置页，处理返回和深链。
+5. 把网络请求、缓存、取消和错误状态放进数据层。
+6. 用平台权限 API、通知和后台任务完成同步边界。
+7. 用组件测试和 E2E 验证关键流程，再分析首屏、列表和内存。
+8. 生成 Android 和 iOS 发布产物，记录版本、签名和回滚路径。
+
+## React Native 的心智模型
+
+```text
+React state / props
+  → React render
+  → Shadow Tree / layout
+  → Fabric commit
+  → Android / iOS native views
+  → 原生事件回到 JavaScript
+```
+
+JavaScript 线程不等于 UI 线程。动画、布局、触摸、原生绘制和系统回调可能在不同线程或不同执行边界完成。排查问题时先问“哪条线程被阻塞”。
+
+## 完成清单
+
+- [ ] 能说清 Expo、React Native CLI、Metro、Hermes 和原生工程各自负责什么。
+- [ ] 能用 `FlatList`、分页、刷新和空状态完成一个可用列表。
+- [ ] 能处理权限拒绝、离线、超时、取消、重复点击和深链冷启动。
+- [ ] 能区分 JS 卡顿、UI 卡顿、布局耗时、图片解码和网络延迟。
+- [ ] 能说明 Bridge、JSI、TurboModules、Fabric 和 Codegen 的关系。
+- [ ] 能让 Android 和 iOS 共享业务逻辑，同时保留必要的平台实现。
+- [ ] 能从开发构建、签名、崩溃、商店发布和回滚走完整流程。

@@ -1,0 +1,69 @@
+**Node.js HTTP 栈把字节解析、请求响应流和连接复用分成多层。** 服务端常见链路是 Socket → llhttp → IncomingMessage / ServerResponse，客户端 `fetch` 则由 Undici 管理连接池、调度和响应体。
+
+## HTTP/1.1 服务端链路
+
+```text
+TCP Socket
+  → HTTP parser（llhttp）
+  → 请求头和请求体事件
+  → IncomingMessage（Readable）
+  → 用户 handler
+  → ServerResponse（Writable）
+  → serializer
+  → Socket 写出
+```
+
+解析器只负责协议语法，不负责路由、认证和 JSON。请求体到达时可能分成多个 chunk，响应也可能因为背压分段写出。
+
+## IncomingMessage 和 ServerResponse
+
+`IncomingMessage` 记录方法、URL、头部和 Socket，并以流的形式提供请求体。`ServerResponse` 保存状态码、头部和写入状态。第一次写入会提交头部，之后不能再改变状态码或普通头部。
+
+排查响应问题时先看 `headersSent`、`writableEnded`、Socket 是否被销毁，再判断是应用重复写入、客户端提前断开，还是上游超时。
+
+## Keep-Alive 和连接池
+
+HTTP/1.1 Keep-Alive 允许一个 TCP 连接承载多个顺序请求。服务端和客户端都要设置空闲超时，避免闲置连接占用文件描述符。客户端连接池要限制每个上游的并发连接和排队长度，不能把连接复用理解为无限并行。
+
+## Agent 和 Undici
+
+传统 `http.request` 常通过 `Agent` 管理连接复用。现代 `fetch` 基于 Undici，内部使用 Dispatcher、连接池和请求调度。阅读客户端源码时追踪：
+
+```text
+fetch
+  → Request / URL 标准化
+  → Dispatcher 选择连接池
+  → socket 建立或复用
+  → parser 接收响应头
+  → ReadableStream 暴露响应体
+```
+
+响应体仍需消费或取消，否则连接可能不能及时回收到池中。大响应应流式处理，错误响应要限制读取大小。
+
+## 超时与取消
+
+HTTP 栈包含连接、头部、请求体、响应体和空闲连接等多个时间点。一个总超时通常无法解释具体卡在哪里。取消请求时要中止底层 Socket 或请求对象，释放连接池槽位和应用队列。
+
+## 源码实验
+
+1. 用 `curl --http1.1` 发送分块请求，观察 `IncomingMessage` 的 chunk 边界。
+2. 用慢速客户端发送请求头，验证 headers timeout 是否生效。
+3. 复用同一 Agent 发多个请求，观察连接数和空闲连接。
+4. 让客户端提前断开下载，检查服务端的 `aborted`、`close` 和文件流清理。
+5. 用大响应比较 `response.text()` 和流式消费的 RSS。
+
+<Callout title="协议层和业务层要分开">
+llhttp 能确认报文语法正确，不代表请求有权限、字段符合 schema 或业务可以成功。服务端要在协议解析后继续执行输入、资源和授权边界。
+</Callout>
+
+## 速查
+
+| 层 | 主要对象 |
+| --- | --- |
+| 传输 | TCP Socket |
+| 解析 | llhttp |
+| 请求 | `IncomingMessage` |
+| 响应 | `ServerResponse` |
+| 客户端连接 | `Agent` / Undici Dispatcher |
+| 大数据 | Readable / Web Streams |
+| 资源控制 | timeout、AbortSignal、连接池 |

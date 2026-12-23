@@ -1,0 +1,45 @@
+综合题要先写清楚边界、状态和失败路径，再写代码。下面的题目适合在纸上或编辑器中完成后，再对照答案检查资源清理和并发控制。
+
+<Question id="q-limit-concurrency" related="nodejs/async-programming" title="手写一个带并发上限的 map" hot>
+维护下一个任务索引，启动不超过 `limit` 个 worker，每个 worker 取一个索引并把结果写回原位置。任务失败时要让整体 Promise 失败，同时防止其他 worker 继续无界领取任务。真实实现还应支持 AbortSignal、队列上限和单个任务超时。
+
+```js
+async function mapLimit(items, limit, worker) {
+  const results = new Array(items.length)
+  let next = 0
+  async function run() {
+    while (true) {
+      const index = next++
+      if (index >= items.length) return
+      results[index] = await worker(items[index], index)
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, run))
+  return results
+}
+```
+</Question>
+
+<Question id="q-rate-limiter" related="nodejs/observability-and-shutdown" title="如何设计一个进程内限流器？">
+先明确是固定窗口、滑动窗口还是令牌桶。令牌桶保存 token 数和单调时间，按时间补充令牌，获取不到令牌就拒绝或排队。必须限制等待队列、设置过期时间，并在多实例部署时把状态移到共享存储或在入口层限流。限流器本身也要有指标。
+</Question>
+
+<Question id="q-cache-aside" related="nodejs/database-and-cache" title="手写 cache-aside 时要考虑哪些竞态？">
+读缓存未命中后多个请求可能同时查库并回填，形成击穿。可以用按键的单飞 Promise、短锁或随机 TTL。写操作要先决定数据库和缓存的顺序、失败补偿和失效事件，缓存键必须包含租户和版本。所有缓存都需要 TTL 和容量上限，不能把缓存当作事实来源。
+</Question>
+
+<Question id="q-job-queue" related="nodejs/worker-threads" title="如何设计一个可靠的后台任务队列？">
+任务至少包含唯一 ID、状态、尝试次数、截止时间和幂等键。生产者把任务写入持久化存储，消费者领取时设置租约，完成后确认，超时则重新投递，超过次数进入死信。队列要有长度上限、并发上限、优雅停止和可观测指标，不能只用进程内数组承载关键任务。
+</Question>
+
+<Question id="q-file-service" related="nodejs/streams-and-backpressure" title="设计大文件上传服务时最重要的边界是什么？">
+流式读取请求并限制总字节、请求体超时、并发上传、临时磁盘和下游处理队列。先写随机临时文件并计算摘要，校验类型和大小后再原子移动到最终位置。客户端断开、进程退出和任务取消都要删除临时文件，下载使用 `pipeline` 并支持 Range 或明确不支持。
+</Question>
+
+<Question id="q-graceful-worker" related="nodejs/observability-and-shutdown" title="如何让 HTTP 服务和 Worker 一起优雅关闭？">
+收到信号后停止接收新请求和新任务，向 Worker 发送停止消息，让它完成可控范围内的当前任务，等待结果或截止时间。关闭 HTTP server、消息消费者、数据库池和日志输出，超时后终止 Worker 并标记未完成任务可重试。所有步骤要幂等，重复信号不能重复 close 或 resolve。
+</Question>
+
+<Question id="q-node-architecture" related="nodejs/deployment-and-architecture" title="如何设计一个可扩展的 Node.js 服务？" hot>
+入口层负责超时、request ID、认证和限流，业务层保持无状态，数据层管理有限连接池和事务，异步任务进入持久化队列，CPU 任务进入 Worker 或独立服务。每层都有指标、错误分类和资源上限，实例通过健康检查接流量，发布支持滚动、排空和回滚。先按故障边界拆分，再按代码目录拆分。
+</Question>

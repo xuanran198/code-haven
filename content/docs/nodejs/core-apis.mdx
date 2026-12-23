@@ -1,0 +1,72 @@
+**Node.js 的内置模块按能力分组。** 先判断自己需要的是事件通知、字节处理、网络连接、系统调用还是诊断，再选择模块，避免把所有逻辑都塞进一个巨大的工具文件。
+
+## 事件、定时器和 URL
+
+| 模块 | 负责什么 | 常见边界 |
+| --- | --- | --- |
+| `node:events` | `EventEmitter`、一次性监听器和事件协议 | 监听器泄漏、错误事件、同步触发 |
+| `node:timers` | `setTimeout`、`setInterval`、`setImmediate` | 不保证精确时间，需清理句柄 |
+| `node:url` | URL 解析、编码和 URLSearchParams | 不要手拼查询字符串 |
+| `node:util` | `promisify`、`callbackify`、inspect、类型辅助 | 保留 `this` 和错误语义 |
+
+```js
+import { EventEmitter } from "node:events"
+
+const bus = new EventEmitter()
+bus.once("ready", (value) => console.log(value))
+bus.emit("ready", { version: 1 })
+```
+
+`EventEmitter` 的事件监听通常同步执行。高频事件要限制监听器数量，`error` 事件必须有处理器，异步监听器的 rejection 需要显式捕获。
+
+## 网络和 DNS
+
+`node:net` 提供 TCP Server 和 Socket，适合实现自定义协议、连接池和长连接。`node:dns` 区分操作系统解析和 DNS 报文解析，`dns.lookup` 可能使用 libuv 线程池，`dns.resolve*` 走 DNS 服务器协议。连接到用户提供的地址时要限制协议、端口和解析后的 IP。
+
+```js
+import dns from "node:dns/promises"
+
+const records = await dns.resolve4("example.com")
+console.log(records)
+```
+
+HTTP、HTTPS、TLS 和 WebSocket 在更高层封装了 TCP。需要协议升级、证书校验或连接排空时再下沉到 `net` / `tls`。
+
+## 加密和压缩
+
+`node:crypto` 提供随机数、摘要、HMAC、签名、密钥交换和密码哈希适配。随机令牌使用 `randomBytes`，密码存储使用经过审查的密码哈希方案，不能把普通 SHA-256 当作密码哈希。
+
+`node:zlib` 提供 gzip、deflate、brotli 和 Transform 流。压缩要限制输入总量、压缩级别和并发，防止 CPU 与内存资源被耗尽。
+
+## readline、TTY 和进程交互
+
+`node:readline` 适合命令行输入和逐行消费大文本。处理管道输入时监听 `close`，交互式命令要处理 `SIGINT`、终端尺寸和非 TTY 环境。不要假设 CI 的 stdin 一定可以交互。
+
+## 诊断模块
+
+| 模块 | 适合 |
+| --- | --- |
+| `node:perf_hooks` | 时间、事件循环延迟、性能观测 |
+| `node:async_hooks` | 异步资源生命周期，`AsyncLocalStorage` |
+| `node:inspector` | 连接 V8 Inspector 或启动诊断 |
+| `node:diagnostics_channel` | 在库与观测系统之间发布低成本事件 |
+| `node:trace_events` | 生成可供分析的运行时 trace |
+
+这些模块会影响运行时开销或暴露内部细节，诊断开关应可配置、可关闭，并避免把敏感数据写入观测事件。
+
+<Callout title="先选最小抽象层">
+能用 `fs/promises` 就不要手写文件描述符，能用 `fetch` 就不要自己拼 HTTP 报文。只有需要自定义协议、连接池、证书或性能边界时，才下沉到 `net`、`tls`、`http` 或底层 Buffer。
+</Callout>
+
+## 速查
+
+| 任务 | 模块 |
+| --- | --- |
+| 事件协议 | `events` |
+| URL 和查询 | `url` |
+| TCP | `net` |
+| DNS | `dns` |
+| 随机数和签名 | `crypto` |
+| 压缩 | `zlib` |
+| 逐行输入 | `readline` |
+| 性能和异步上下文 | `perf_hooks`、`async_hooks` |

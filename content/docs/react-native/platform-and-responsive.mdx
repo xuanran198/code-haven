@@ -1,0 +1,74 @@
+**跨平台不是把所有代码写成一份，而是让共享逻辑与平台差异有清晰边界。** 先共享业务和状态，再对外观、权限、系统能力和原生 API 做最小分支。
+
+## Platform API
+
+```tsx
+import { Platform, Text } from "react-native"
+
+const paddingTop = Platform.select({
+  ios: 12,
+  android: 8,
+  default: 10,
+})
+
+export function PlatformNote() {
+  return <Text style={{ paddingTop }}>运行在 {Platform.OS}</Text>
+}
+```
+
+`Platform.OS` 适合少量局部分支。分支越来越多时，把平台差异封装成同名接口，让页面只依赖 `deviceService` 或 `navigationAdapter`。
+
+## 平台文件
+
+```text
+button.tsx
+button.ios.tsx
+button.android.tsx
+```
+
+Metro 会按平台选择扩展名。平台文件适合实现真正不同的行为，例如系统分享、权限和原生控件。不要为了颜色差异复制整棵组件树，可以用主题 token 或 `Platform.select`。
+
+## 屏幕和方向
+
+使用窗口尺寸订阅，而不是启动时读取一次：
+
+```tsx
+import { useWindowDimensions } from "react-native"
+
+export function Grid() {
+  const { width } = useWindowDimensions()
+  const columns = width >= 700 ? 3 : width >= 420 ? 2 : 1
+  return null
+}
+```
+
+平板、横屏、分屏和桌面窗口会改变可用尺寸。布局要根据内容约束和断点调整，不能只按设备型号写条件。
+
+## 系统栏和安全区
+
+状态栏、导航栏、底部手势区域和刘海会影响内容可用空间。把系统栏颜色、图标明暗和 Safe Area 放到页面壳层处理，页面内容只接收一个可靠的可用区域。
+
+## 共享与分支策略
+
+| 差异 | 推荐做法 |
+| --- | --- |
+| 文案、颜色、布局 | 共享组件和主题 |
+| 少量属性差异 | `Platform.select` |
+| 完整交互差异 | `.ios` / `.android` 文件 |
+| 原生能力 | 统一 service 接口 + 平台实现 |
+| 业务规则 | 共享 TypeScript |
+
+<Callout title="分支要有删除条件">
+每个 `Platform.OS` 分支都要说明为什么存在、覆盖哪些版本、如何测试。平台分支长期没有负责人时，会变成两套互相漂移的产品。
+</Callout>
+
+## 速查
+
+| 需求 | 工具 |
+| --- | --- |
+| 当前平台 | `Platform.OS` |
+| 平台配置 | `Platform.select` |
+| 平台实现 | `.ios.tsx` / `.android.tsx` |
+| 可用窗口 | `useWindowDimensions` |
+| 设备安全区域 | Safe Area 组件和上下文 |
+| 平台能力 | service 接口 + 原生实现 |

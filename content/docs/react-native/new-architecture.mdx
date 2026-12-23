@@ -1,0 +1,55 @@
+**React Native New Architecture 把 JavaScript 与原生之间的边界从传统 Bridge 逐步转向 JSI、TurboModules、Fabric 和 Codegen。** 学习时先看数据和调用路径，再记 API 名称。
+
+## 旧架构和新架构
+
+| 方面 | 传统架构 | New Architecture |
+| --- | --- | --- |
+| JS/原生通信 | Bridge 消息队列和序列化 | JSI 直接绑定，模块可按需调用 |
+| 原生视图 | 旧 UIManager | Fabric renderer 和 Shadow Tree |
+| 模块接口 | 手写桥接和动态类型 | TurboModules + Codegen |
+| React 能力 | 受限于旧调度边界 | 更好地对接并发和同步边界 |
+
+新架构不是“所有代码都同步”。网络、数据库和耗时操作仍要异步，避免把原生长任务放到 UI 或 JavaScript 关键路径。
+
+## JSI、TurboModules、Fabric、Codegen
+
+```text
+TypeScript / Flow spec
+  → Codegen 生成类型接口
+  → TurboModule 或 Fabric Component
+  → C++ / Android / iOS 实现
+  → JSI / renderer 执行
+```
+
+- **JSI** 提供 JavaScript 与 C++ 值、函数和对象交互的底层接口。
+- **TurboModules** 管理原生模块注册、懒加载和类型化调用。
+- **Fabric** 管理原生视图的 Shadow Tree、布局和 mount。
+- **Codegen** 从规范生成跨语言胶水代码，减少手写签名漂移。
+
+## 迁移边界
+
+迁移第三方库时检查：
+
+1. 是否声明支持 New Architecture。
+2. 是否使用旧 Bridge、旧 UIManager 或未定义的内部 API。
+3. 是否有同步调用、线程假设和生命周期泄漏。
+4. Android/iOS 的生成代码、Pod、Gradle 和构建脚本是否一致。
+5. release、Hermes、debug 和测试构建是否都通过。
+
+## 兼容策略
+
+业务组件不要直接依赖 TurboModule 或 Fabric 内部类型。把原生能力放在稳定 service 接口后面，允许旧架构、新架构和 Web 适配层逐步替换。迁移按模块切片，记录回滚开关和已验证设备。
+
+<Callout title="新架构解决边界成本，不替代工程约束">
+JSI 减少序列化和桥接开销，但不会自动修复无界列表、错误缓存、主线程阻塞或不安全的原生代码。每个同步接口都要说明数据大小、调用频率和线程。
+</Callout>
+
+## 速查
+
+| 名称 | 记忆点 |
+| --- | --- |
+| JSI | JS 与 C++ 的底层接口 |
+| TurboModules | 类型化、懒加载的原生模块 |
+| Fabric | 新的原生视图渲染器 |
+| Codegen | 从 spec 生成跨语言接口 |
+| 迁移 | 检查旧 Bridge、线程和生命周期 |

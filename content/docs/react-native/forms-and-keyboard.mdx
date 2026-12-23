@@ -1,0 +1,57 @@
+**表单的难点是输入状态、键盘、校验和提交生命周期同时变化。** 先定义字段模型，再决定哪些字段受控、哪些状态由表单库管理。
+
+## 受控输入
+
+```tsx
+const [email, setEmail] = useState("")
+
+<TextInput
+  value={email}
+  onChangeText={setEmail}
+  keyboardType="email-address"
+  autoCapitalize="none"
+  autoCorrect={false}
+  textContentType="emailAddress"
+  accessibilityLabel="邮箱"
+/>
+```
+
+受控输入适合需要即时校验、格式化、联动和保存草稿的字段。字段很多时，避免每次输入都让整棵页面重渲染，可以拆分字段组件或使用表单库的字段订阅。
+
+## 提交和校验
+
+校验分为输入格式、字段关系和服务端结果。提交时先锁定按钮，显示进行中，成功后清理或保留字段，失败后把错误关联到字段或表单级提示。
+
+```text
+idle → editing → validating → submitting → success
+                         ↘ error ↗
+```
+
+重复点击、页面返回和请求取消都要回到可操作状态。服务端校验永远是最终依据，客户端校验只改善反馈速度。
+
+## 键盘避让
+
+表单页面要考虑键盘覆盖输入框、滚动位置、底部安全区和提交按钮。`KeyboardAvoidingView` 能处理简单场景，复杂表单通常需要滚动到聚焦字段、监听键盘高度和在提交后恢复焦点。
+
+## 焦点顺序
+
+多个字段要支持“下一项”与“完成”，在提交编辑时调用下一个输入的 `focus()`。页面切换或弹窗关闭时清理焦点，避免键盘状态残留到下一页。
+
+## 平台差异
+
+`keyboardType`、`textContentType`、`returnKeyType`、自动填充和安全输入在 Android/iOS 上并不完全相同。密码、验证码、手机号和邮箱要按平台测试，不要仅凭属性名称假设行为一致。
+
+<Callout title="输入值和展示值可以分开">
+金额、日期和手机号常需要把原始值、格式化值和错误值分别建模。直接在 `onChangeText` 里修改用户输入，容易导致光标跳动和无法输入中间状态。
+</Callout>
+
+## 速查
+
+| 需求 | 关注点 |
+| --- | --- |
+| 受控输入 | `value` + `onChangeText` |
+| 键盘类型 | `keyboardType`、自动填充和安全输入 |
+| 提交 | 锁定、取消、错误、成功恢复 |
+| 多字段 | focus 顺序、下一项和滚动 |
+| 校验 | 客户端即时反馈 + 服务端最终校验 |
+| 键盘遮挡 | Safe Area、滚动和键盘高度 |

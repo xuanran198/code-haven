@@ -1,0 +1,117 @@
+**可观测性要让一次请求、一个任务和一次发布都能被追踪。** 日志回答发生了什么，指标回答发生了多少，链路回答请求经过了哪里，健康检查回答实例是否还能接收工作。
+
+## 结构化日志
+
+```js
+function log(level, message, fields = {}) {
+  process.stdout.write(JSON.stringify({
+    time: new Date().toISOString(),
+    level,
+    message,
+    ...fields,
+  }) + "\n")
+}
+
+log("info", "request completed", {
+  requestId: "req-123",
+  method: "GET",
+  route: "/users/:id",
+  status: 200,
+  durationMs: 12,
+})
+```
+
+日志字段要稳定、可搜索、可聚合。避免把完整请求体、Authorization、Cookie、密码和个人敏感数据写入日志。错误日志保留错误类型、code、cause 和堆栈，普通业务失败记录必要上下文即可。
+
+## AsyncLocalStorage
+
+```js
+import { AsyncLocalStorage } from "node:async_hooks"
+import crypto from "node:crypto"
+
+const requestContext = new AsyncLocalStorage()
+
+function withRequestContext(request, response, next) {
+  const requestId = request.headers["x-request-id"] ?? crypto.randomUUID()
+  requestContext.run({ requestId }, next)
+}
+
+function currentRequestId() {
+  return requestContext.getStore()?.requestId
+}
+```
+
+`AsyncLocalStorage` 可以让同一异步调用链读取 request ID、租户和 trace context。不要把大量对象放进 store，也不要把它当作跨请求的全局状态。异步边界不被正确传播时仍要显式传递关键 ID。
+
+## 指标
+
+至少记录：
+
+- 请求数量、状态码和 p50/p95/p99 延迟。
+- 上游调用、重试、超时和熔断次数。
+- 事件循环延迟、CPU、RSS、堆和 GC。
+- 连接池使用量、队列长度和任务完成时间。
+- 进程重启、优雅退出超时和未捕获错误。
+
+指标标签必须有限。不要把用户 ID、完整 URL 或错误消息直接作为高基数标签。
+
+## 健康检查
+
+```text
+/live   进程还活着，不能访问数据库也不应阻塞
+/ready  实例已经加载配置并准备接收流量
+```
+
+`/ready` 可以检查关键依赖，但要设置很短的超时。依赖短暂失败时不一定要让整个实例立刻从负载均衡摘除，避免所有实例同时翻转。
+
+## 优雅退出
+
+```js
+const deadlineMs = 10_000
+let stopping = false
+
+async function shutdown(signal) {
+  if (stopping) return
+  stopping = true
+  log("info", "shutdown started", { signal })
+
+  const timeout = setTimeout(() => {
+    log("error", "shutdown deadline exceeded")
+    process.exitCode = 1
+  }, deadlineMs).unref()
+
+  try {
+    await stopAcceptingRequests()
+    await stopConsumers()
+    await closePools()
+  } finally {
+    clearTimeout(timeout)
+  }
+}
+
+for (const signal of ["SIGTERM", "SIGINT"]) {
+  process.on(signal, () => void shutdown(signal))
+}
+```
+
+关闭顺序通常是摘除流量、停止消费新任务、等待在途请求、停止后台任务、关闭连接池、刷新日志。每一步都有截止时间，避免某个 Promise 让进程永久挂起。
+
+## 链路追踪
+
+跨服务请求要传播 trace ID 和 span context。上游、数据库、队列和 Worker 都应记录同一条链路的关联信息。采样策略要考虑错误请求和慢请求，不能只采样成功流量。
+
+<Callout title="可观测性字段先定契约">
+先固定 request ID、服务名、版本、环境、路由和错误 code，再接日志平台或 APM。字段每次变更都要考虑查询、告警和隐私。
+</Callout>
+
+## 速查
+
+| 需求 | 做法 |
+| --- | --- |
+| 结构化日志 | JSON + 稳定字段 + 脱敏 |
+| 请求关联 | request ID / trace ID |
+| 异步上下文 | `AsyncLocalStorage` |
+| 存活检查 | `/live` |
+| 接流量检查 | `/ready` |
+| 停止服务 | 信号 + 截止时间 + 分阶段清理 |
+| 监控资源 | 延迟、CPU、RSS、堆、队列和连接池 |

@@ -1,0 +1,33 @@
+性能和安全面试要从指标、资源边界和攻击路径回答，避免只背工具名。
+
+<Question id="q-memory-metrics" related="nodejs/performance-and-memory" title="rss、heapUsed 和 external 有什么区别？" hot>
+`rss` 是进程驻留内存，包含 V8、原生模块、栈和映射。`heapUsed` 是 V8 堆中已使用的 JavaScript 对象，`heapTotal` 是 V8 已申请的堆空间。`external` 常包含 Buffer 等由 V8 管理但存放在堆外的内存。排查泄漏要结合多次堆快照和 retaining path，而不是只看一个指标。
+</Question>
+
+<Question id="q-memory-leak" related="nodejs/performance-and-memory" title="Node.js 内存泄漏通常怎么定位？">
+先确认是持续增长而不是流量、缓存预热或 GC 的正常波动。采集多个时间点的 heap snapshot，比较对象数量和 retaining path，重点检查全局 Map、事件监听器、定时器、未关闭流、无界队列和 Promise。对 Buffer 增长还要看 `external` 和复制次数。
+</Question>
+
+<Question id="q-performance-path" related="nodejs/performance-and-memory" title="性能问题的排查顺序是什么？">
+先定义代表性负载和 p95/p99 目标，再看延迟、错误、CPU、事件循环延迟、内存、连接池和下游指标。用 CPU profile 找热点，减少不必要的计算和复制，再调整并发、缓存和批处理。优化后要重复压测并观察尾延迟、资源和错误率，不能只比较单次平均值。
+</Question>
+
+<Question id="q-command-injection" related="nodejs/security" title="Node.js 如何防命令注入？" hot>
+不要把用户输入拼接到 `exec` shell 字符串。固定可执行文件，使用 `spawn` 或 `execFile` 的参数数组，建立允许列表，限制工作目录、环境、输出、执行时间和权限。即使没有 shell，也要校验路径和参数，避免把用户输入当作选项或文件路径。
+</Question>
+
+<Question id="q-path-traversal" related="nodejs/security" title="只用 startsWith 检查文件路径安全吗？">
+不完全安全。要把根和目标都规范化为绝对路径，给根补路径分隔符，处理绝对路径、编码、符号链接、大小写和权限。更可靠的方案是在隔离目录中使用随机文件名和最小权限，并让文件打开操作本身承担竞态和错误处理。
+</Question>
+
+<Question id="q-ssrf" related="nodejs/security" title="如何防 SSRF？">
+代理用户 URL 时限制协议、允许域名、端口、DNS 解析后的 IP、重定向次数和响应大小。不能只过滤 `localhost` 字符串，因为 IPv6、整数 IP、DNS 变化和重定向都可能绕过。内部管理网络还应在网络层隔离，应用层校验不能独自承担边界。
+</Question>
+
+<Question id="q-test-isolation" related="nodejs/testing" title="Node.js 测试并行时最容易出现什么问题？">
+共享端口、全局配置、单例连接池、固定数据库记录、时间和随机数会产生竞态。每个测试应创建独立临时目录和唯一数据，服务器监听 `0` 端口，清理写进 `finally` 或钩子。mock 要在测试后恢复，不能让一个文件污染另一个文件。
+</Question>
+
+<Question id="q-worker-security" related="nodejs/worker-threads" title="Worker 能当作安全沙箱吗？">
+不能。Worker 拥有独立 Isolate，但和主进程共享进程级资源与权限，恶意代码仍可能耗尽 CPU、内存或通过消息让主线程执行危险操作。需要强隔离时使用受限容器或独立服务，并设置资源、网络和系统调用边界。
+</Question>

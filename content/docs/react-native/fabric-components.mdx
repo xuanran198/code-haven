@@ -1,0 +1,44 @@
+**Fabric Native Component 是把自定义原生视图接入新渲染器的方式。** 组件规范描述 Props、Events 和命令，Codegen 生成跨语言接口，Fabric 负责把 React 树变化提交到原生视图。
+
+## 组件链路
+
+```text
+TypeScript spec
+  → Codegen
+  → ShadowNode / Props / Event 类型
+  → Android / iOS native view
+  → Fabric commit / mount
+```
+
+组件要区分声明式 Props、用户事件和命令式命令。能用 Props 表达的状态不要依赖 `ref` 命令，必须命令式操作时定义有限、可取消、可测试的 API。
+
+## Props 和 Events
+
+Props 是 React 状态到原生视图的单向输入。事件应返回最小、稳定、可序列化的数据，并说明触发频率、线程和取消。高频滚动或传感器事件要节流、批量或在合适的线程处理。
+
+## 布局和测量
+
+Fabric 通过 Shadow Tree 和 Yoga 计算布局。自定义组件要声明测量需求、内边距、最小尺寸和基线行为，避免原生视图尺寸和 JavaScript 预期不一致。布局依赖异步测量时，UI 不能在结果回来前假设最终位置。
+
+## Mount 和生命周期
+
+commit 产生创建、更新、插入、删除和移动等 mutation，mount 阶段把 mutation 应用到原生视图树。原生对象在删除、页面销毁和应用后台时都要释放监听器、计时器和系统资源。
+
+## 兼容和回退
+
+第三方 Fabric 组件需要验证旧架构、New Architecture、Hermes、Android/iOS 和不同 API 等级。业务层保留纯 JavaScript fallback 或能力检测，避免一个原生组件缺失导致整页白屏。
+
+<Callout title="不要把 Fabric 当作自动性能优化">
+Fabric 减少了旧渲染边界的成本，但复杂布局、图片、事件洪泛和原生绘制仍会占用线程。性能要用真实组件和真实数据测量。
+</Callout>
+
+## 速查
+
+| 概念 | 作用 |
+| --- | --- |
+| Spec | 描述 Props、Events、Commands |
+| Codegen | 生成跨语言接口 |
+| ShadowNode | 原生布局和树节点 |
+| Commit | 生成视图树变化 |
+| Mount | 把变化应用到原生视图 |
+| Event | 原生输入回到 React |

@@ -1,0 +1,54 @@
+**React Native 启动流程把原生进程、JavaScript 引擎、Bundle、React 实例和 RootView 接在一起。** 读源码时先按启动阶段分层，再追踪一个入口页面如何挂载。
+
+## 启动链路
+
+```text
+Android Activity / iOS AppDelegate
+  → React Native host / bridge or runtime setup
+  → 创建 JavaScript 引擎与 ReactInstance
+  → 加载 Metro 或离线 bundle
+  → 注册 NativeModules / Fabric components
+  → 执行 JS 入口
+  → 创建 root / surface
+  → mount 原生视图
+```
+
+Expo、React Native CLI 和不同版本的 host 类名会变化，但职责大致相同。启动失败先判断是原生进程、bundle 路径、引擎初始化、模块注册还是 React render。
+
+## JS 引擎和 Runtime
+
+原生 host 创建 Hermes 或其他 JavaScript runtime，安装全局对象、定时器、`native` 绑定和 React Native 运行时。Worker、后台扩展和主应用可能拥有不同 runtime，不能共享普通 JS 对象。
+
+## Bundle 加载
+
+开发模式从 Metro 获取 bundle，release 通常读取打包进应用或通过受控更新系统下发的资源。bundle URL、版本、source map、Hermes 字节码和环境配置必须一致。加载错误要记录入口、版本、平台和构建类型。
+
+## Root 和 Surface
+
+应用创建 React root 或 Fabric surface，把 JS 组件树关联到原生容器。导航、Safe Area、主题和错误边界通常在 root 附近建立，页面组件在其下渲染。
+
+## 事件回流
+
+原生触摸、生命周期、权限和模块回调通过事件或函数调用进入 JavaScript，触发状态更新和下一次 render。高频事件需要批量、节流或在 UI 线程处理。
+
+<Callout title="源码阅读优先抓所有权">
+对每一步问四个问题：谁创建 runtime，谁拥有 bundle，谁持有 root，谁负责释放。这样能快速定位启动、热重载、后台恢复和崩溃的责任边界。
+</Callout>
+
+## 源码实验
+
+1. 比较 Metro bundle 和 release bundle 的加载路径。
+2. 在入口前后记录引擎、模块注册、root 创建和首屏时间。
+3. 让一个原生模块初始化失败，观察错误从原生到 JS 的传播。
+4. 退出页面或应用后台，检查监听器、定时器和 surface 是否释放。
+
+## 速查
+
+| 阶段 | 关键问题 |
+| --- | --- |
+| 原生入口 | Activity / AppDelegate 是否创建正确 host |
+| 引擎 | Hermes / runtime 是否初始化 |
+| Bundle | 路径、版本、字节码、source map |
+| 模块 | NativeModules / TurboModules 是否注册 |
+| Root | surface、provider、错误边界 |
+| 生命周期 | 前后台、重启、释放和恢复 |

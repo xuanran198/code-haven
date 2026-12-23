@@ -1,0 +1,102 @@
+**现代 Node.js 提供基于 Undici 的全局 `fetch`。** 客户端封装应明确超时、取消、状态码、响应大小、连接复用、重试和观测，不能把“拿到 Response”当作请求成功。
+
+## 请求和状态码
+
+```js
+const response = await fetch("https://api.example.com/users", {
+  headers: { accept: "application/json" },
+  signal: AbortSignal.timeout(5_000),
+})
+
+if (!response.ok) {
+  const body = await response.text()
+  throw new Error(`上游失败 ${response.status}: ${body.slice(0, 200)}`)
+}
+
+const data = await response.json()
+```
+
+`fetch` 只在网络层或请求被取消时拒绝，404 和 500 仍然返回 `Response`。必须检查 `response.ok` 或显式判断状态码。错误响应体要截断，避免把上游大响应写入日志。
+
+## 响应体是流
+
+```js
+const response = await fetch(url)
+if (!response.ok || !response.body) throw new Error("下载失败")
+
+for await (const chunk of response.body) {
+  // 流式处理，避免 response.arrayBuffer() 一次性占用内存
+  consume(chunk)
+}
+```
+
+读取 `json()`、`text()` 或 `arrayBuffer()` 会消费响应体。需要多次读取时先 `clone()`，但复制会增加内存和网络缓冲成本。
+
+## 取消和分层超时
+
+一个总超时不够时，要区分连接、响应头、读取和业务处理阶段。`AbortController` 可以把客户端断开、上游超时和任务取消合并到一个信号：
+
+```js
+const controller = new AbortController()
+const timer = setTimeout(() => controller.abort("upstream timeout"), 3_000)
+try {
+  return await fetch(url, { signal: controller.signal })
+} finally {
+  clearTimeout(timer)
+}
+```
+
+收到 `AbortError` 后要释放重试计数、队列项和临时资源。取消只影响支持该 signal 的操作，不能自动中断任意 CPU 任务。
+
+## 重试与幂等
+
+适合重试的通常是连接失败、超时和部分 5xx。GET、HEAD 和带幂等键的写请求更容易安全重试。每次重试都要有指数退避、随机抖动、最大次数和总截止时间：
+
+```js
+async function retry(fn, { attempts = 3 } = {}) {
+  let lastError
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    try {
+      return await fn(attempt)
+    } catch (error) {
+      lastError = error
+      if (attempt + 1 < attempts) {
+        const delay = Math.min(2_000, 100 * 2 ** attempt)
+        await new Promise((resolve) => setTimeout(resolve, delay * (0.5 + Math.random())))
+      }
+    }
+  }
+  throw lastError
+}
+```
+
+重试会放大上游压力。对已限流或已熔断的上游应快速失败，并把重试次数记录到指标。
+
+## 连接复用
+
+同一上游的大量请求应复用连接，减少 TCP、TLS 和 DNS 开销。现代 `fetch` 使用 Undici 的连接池。自定义 `Agent` 或 Dispatcher 时要设置连接数、空闲超时和排队上限，不能无限创建连接。
+
+## 客户端封装
+
+一个可复用的客户端至少应统一：
+
+- 基础 URL、认证头和 request ID。
+- 可取消的 timeout 和总截止时间。
+- 状态码到领域错误的映射。
+- 响应体大小、内容类型和 schema 校验。
+- 传输耗时、重试次数、上游名称和错误分类。
+
+<Callout title="把上游响应当作不可信输入">
+上游可能返回错误的 Content-Type、超大的 JSON、慢速响应和不符合约定的字段。先限制资源，再解析和校验，最后才把数据交给业务代码。
+</Callout>
+
+## 速查
+
+| 问题 | 做法 |
+| --- | --- |
+| 404 不抛异常 | 检查 `response.ok` 或 `status` |
+| 请求超时 | `AbortSignal.timeout` 或 `AbortController` |
+| 大响应 | 消费 `response.body` 流 |
+| 重试 | 仅可重试、幂等或带幂等键的操作 |
+| 连接成本高 | 复用 Undici 连接池 |
+| 上游不稳定 | 超时、退避、熔断、限流和指标 |

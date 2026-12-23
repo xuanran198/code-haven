@@ -1,0 +1,90 @@
+**错误处理要先区分错误边界，再决定恢复、重试、返回或终止。** 不是所有错误都适合重试，也不是所有异常都能在当前进程继续安全运行。
+
+## 错误的四种来源
+
+| 来源 | 例子 | 处理方式 |
+| --- | --- | --- |
+| 输入错误 | JSON 格式、参数范围不合法 | 返回明确的 4xx 或调用方错误 |
+| 依赖失败 | 数据库断开、远端超时 | 超时、有限重试、降级或告警 |
+| 资源耗尽 | 内存、连接池、文件描述符不足 | 限流、背压、释放资源并告警 |
+| 程序错误 | `TypeError`、不变量破坏 | 记录上下文，通常重启进程 |
+
+## 自定义错误
+
+```js
+export class AppError extends Error {
+  constructor(message, { code, status = 500, cause } = {}) {
+    super(message, { cause })
+    this.name = "AppError"
+    this.code = code
+    this.status = status
+  }
+}
+
+throw new AppError("用户不存在", { code: "USER_NOT_FOUND", status: 404 })
+```
+
+保留 `cause`，日志可以同时看到业务错误和底层错误。错误对象应包含稳定的机器可读 `code`，消息面向日志或开发者，不要直接把堆栈返回给用户。
+
+## 同步和异步错误
+
+```js
+try {
+  const result = JSON.parse(source)
+  await save(result)
+} catch (error) {
+  if (error instanceof SyntaxError) return badRequest()
+  throw error
+}
+```
+
+`try/catch` 可以捕获当前 `await` 的 Promise rejection，也可以捕获同步代码异常。没有 `await` 的 Promise 需要显式 `.catch` 或由上层统一处理：
+
+```js
+void doBackgroundTask().catch((error) => logger.error({ error }, "后台任务失败"))
+```
+
+## HTTP 错误边界
+
+请求处理器应把可预期的输入和依赖错误转换成响应，把未知异常交给统一错误中间件。统一处理器需要：
+
+1. 记录 request ID、路由、用户和 `cause`。
+2. 只向客户端返回稳定的错误码和必要信息。
+3. 销毁或回滚本次请求创建的资源。
+4. 让未知错误触发指标和告警。
+
+## 重试规则
+
+只对幂等操作或有幂等键的操作重试。指数退避应带随机抖动，并设置最大次数和总超时：
+
+```js
+function backoff(attempt, base = 100, max = 3000) {
+  const delay = Math.min(max, base * 2 ** attempt)
+  return delay * (0.5 + Math.random())
+}
+```
+
+遇到校验失败、权限失败和确定性的 4xx 不应盲目重试。重试会放大流量，必须和限流、熔断及观测一起设计。
+
+## 调试流程
+
+1. 记录完整错误链、时间、版本、请求 ID 和输入摘要。
+2. 用最小复现确认是同步、Promise、I/O 还是资源泄漏。
+3. 用 `node --inspect` 查看断点、调用栈和异步任务。
+4. 用 `--trace-warnings`、CPU profile 或堆快照验证假设。
+5. 修复后增加能复现失败路径的测试。
+
+<Callout title="不要吞掉错误">
+空的 `catch` 会把故障变成超时或数据不一致。只有明确知道如何恢复时才捕获，否则加上下文后重新抛出。
+</Callout>
+
+## 速查
+
+| 场景 | 做法 |
+| --- | --- |
+| 可预期业务错误 | 自定义错误 + 稳定 code |
+| 底层原因 | `new Error(message, { cause })` |
+| Promise 失败 | `await` + `try/catch` 或 `.catch` |
+| 后台任务 | `void task().catch(report)` |
+| 重试 | 仅幂等操作，退避 + 抖动 + 上限 |
+| 未知异常 | 记录后让进程由 supervisor 重启 |

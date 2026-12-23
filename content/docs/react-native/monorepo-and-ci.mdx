@@ -1,0 +1,55 @@
+**React Native Monorepo 的难点是 JavaScript 依赖图和 Android/iOS 原生依赖图同时存在。** 工作区能共享代码，但不能让 Metro、Gradle、CocoaPods 和打包工具看到多份不一致的 React Native。
+
+## 工作区边界
+
+```text
+apps/mobile
+packages/ui
+packages/domain
+packages/api-client
+packages/config
+```
+
+业务逻辑、类型、数据层和无平台 UI 可以共享。原生模块、平台资源和应用入口保留在移动端 app 或明确的 adapter 包中。
+
+## 依赖解析
+
+检查 React、React Native、Hermes、原生库和 peerDependencies 是否只有一个有效版本。符号链接、包导出、Metro watchFolders、Pod 路径和 Gradle project 依赖要统一，避免本地能跑、CI 找不到或运行时有两个 React。
+
+## CI 分层
+
+| 阶段 | 内容 |
+| --- | --- |
+| 快速检查 | format、lint、typecheck、单元测试 |
+| JS 构建 | Metro bundle、Hermes、资源和 bundle 预算 |
+| Android | debug/release 编译、原生测试、签名校验 |
+| iOS | Pod、编译、原生测试、签名校验 |
+| E2E | 关键流程、深链、推送和升级 |
+| 发布 | 产物、符号、变更记录和审批 |
+
+## 缓存
+
+缓存 Node 包、Gradle、CocoaPods、Metro 和构建产物时要把 OS、架构、工具版本、锁文件和配置作为 key。缓存命中不应覆盖生成代码和敏感文件，命中异常时要能完整重建。
+
+## 构建矩阵
+
+至少覆盖 Android/iOS、debug/release、目标架构、Hermes、主要设备版本和关键原生模块。没有必要每次跑全部组合，但要把发布前矩阵固定并留结果。
+
+## 供应链
+
+锁定依赖、审查安装脚本、记录原生二进制来源、扫描漏洞和限制 CI secret。第三方原生库升级要同时验证权限、隐私、构建、运行时和商店能力声明。
+
+<Callout title="CI 要证明产物可交付">
+只有 JavaScript 测试通过，不能说明 Android/iOS 产物能签名、安装、启动、深链和升级。发布流水线必须生成并验证真实 release 产物。
+</Callout>
+
+## 速查
+
+| 问题 | 做法 |
+| --- | --- |
+| 多份 React Native | workspace 约束 + 依赖树检查 |
+| Metro 找不到包 | resolver、watchFolders、exports |
+| Pod/Gradle 漂移 | 锁文件、工具版本、干净构建 |
+| 缓存污染 | 完整 key + 可重建 |
+| 只测 JS | 增加原生 release 和 E2E |
+| 供应链风险 | lockfile、脚本审查、secret 最小化 |

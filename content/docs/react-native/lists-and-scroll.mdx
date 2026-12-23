@@ -1,0 +1,58 @@
+**列表性能的核心是只渲染可见内容、稳定复用行组件并控制数据更新。** `ScrollView` 适合内容较少的页面，长列表优先使用虚拟化组件。
+
+## ScrollView 和 FlatList
+
+| 组件 | 适合 | 成本 |
+| --- | --- | --- |
+| `ScrollView` | 内容数量小、需要全部测量 | 一次性创建所有子项 |
+| `FlatList` | 同类型长列表、分页和刷新 | 需要稳定 key、行高和数据策略 |
+| `SectionList` | 分组列表和分组头 | 结构更复杂，仍需控制行渲染 |
+
+```tsx
+<FlatList
+  data={items}
+  keyExtractor={(item) => item.id}
+  renderItem={({ item }) => <TaskRow item={item} />}
+  ListEmptyComponent={<EmptyState />}
+  onEndReached={loadNextPage}
+  onRefresh={refresh}
+  refreshing={loading}
+/>
+```
+
+## 稳定 key 和行组件
+
+`keyExtractor` 必须返回稳定且唯一的业务 ID。使用数组索引会在插入、删除和排序时让行状态错位。行组件接收最小 props，避免父组件每次 render 都创建不必要的新对象和函数。
+
+## 虚拟化配置
+
+`initialNumToRender`、`windowSize`、`maxToRenderPerBatch` 和 `updateCellsBatchingPeriod` 会影响首屏、内存和滚动流畅度。不要盲目调大，先用真实设备和真实图片测量。固定高度或可预测高度有助于计算滚动位置。
+
+## 分页和刷新
+
+分页要处理：
+
+- `loadingInitial`、`loadingMore`、`refreshing` 三种不同状态。
+- 防止 `onEndReached` 重复触发。
+- 记录 cursor 或 page，避免重复数据。
+- 刷新后合并或替换数据的策略。
+- 页面离开时取消请求，防止旧结果覆盖新列表。
+
+## 空、错误和骨架
+
+空列表、加载失败和没有更多数据不是同一个状态。骨架屏要接近真实布局，错误状态提供重试，分页失败不要清空已经看到的内容。
+
+<Callout title="先测真实行复杂度">
+列表慢不一定是 FlatList 参数问题。图片解码、行内阴影、嵌套布局、昂贵选择器和每行创建的大对象都可能造成掉帧。先用 profile 找热点，再调整窗口。
+</Callout>
+
+## 速查
+
+| 问题 | 做法 |
+| --- | --- |
+| 长列表 | `FlatList` / `SectionList` |
+| key 错位 | 业务 ID，不用索引 |
+| 重复分页 | loading 锁 + cursor + 去重 |
+| 首屏慢 | 控制 `initialNumToRender` 和图片尺寸 |
+| 滚动掉帧 | 轻量行组件、减少重渲染和图片解码 |
+| 空状态闪烁 | 区分加载、空数据和错误 |

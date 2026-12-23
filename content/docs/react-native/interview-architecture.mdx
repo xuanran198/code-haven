@@ -1,0 +1,29 @@
+新架构题要回答数据流和线程边界，不能只列出 Bridge、JSI、Fabric 名称。
+
+<Question id="q-bridge-jsi" related="react-native/new-architecture" title="Bridge 和 JSI 的核心差异是什么？" hot>
+传统 Bridge 通过消息队列传递序列化数据，调用和批处理有明显边界。JSI 让 JavaScript runtime 与 C++ 对象、函数和值直接交互，减少部分序列化成本。JSI 不自动保证线程安全、取消、生命周期和小数据边界，长任务仍需异步和限流。
+</Question>
+
+<Question id="q-turbomodule" related="react-native/source-jsi-turbomodules" title="TurboModules 解决了什么问题？">
+TurboModules 用类型化规范和 Codegen 生成接口，支持模块注册和按需加载，减少手写桥接的类型漂移。它仍需要定义异步、错误、权限、线程和释放语义，不能把一个原生类完整暴露给 JavaScript。
+</Question>
+
+<Question id="q-fabric" related="react-native/fabric-components" title="Fabric 的渲染路径是什么？" hot>
+React 更新先经过 Fiber reconciliation，再生成 Shadow Tree 和 Yoga 布局结果，commit 形成创建/更新/删除等 mutation，Mount 阶段把变化应用到 Android/iOS 原生视图。事件从原生视图回到 React。每层仍有布局、线程、资源和事件成本。
+</Question>
+
+<Question id="q-codegen" related="react-native/source-jsi-turbomodules" title="Codegen 为什么重要？">
+Codegen 从 TypeScript/Flow spec 生成跨语言接口和类型，减少 JavaScript、C++、Android、iOS 定义不一致。它不会生成业务逻辑，也不会自动解决线程、错误和生命周期。规范要稳定、可测试，并在两平台 release 构建中验证。
+</Question>
+
+<Question id="q-hermes" related="react-native/hermes-and-js-engine" title="Hermes 对 React Native 有什么作用？">
+Hermes 是面向移动端的 JavaScript 引擎，通常通过字节码和运行时设计改善部分启动、内存和执行特征。它不能替代 bundle、图片、缓存和同步初始化优化。debug 与 release 行为不同，性能要在正确构建和真实设备上测量。
+</Question>
+
+<Question id="q-renderer-host" related="react-native/source-renderer" title="React reconciler 和 React Native renderer 如何分工？">
+reconciler 负责组件身份、Fiber、更新和差异，React Native renderer/host config 负责把结果映射成 ShadowNode、布局、事件和原生视图。相同的 React 组件模型可以运行在不同宿主，性能和平台问题要定位到正确层。
+</Question>
+
+<Question id="q-new-architecture-migration" related="react-native/new-architecture" title="迁移新架构时优先检查什么？">
+先检查第三方原生库是否支持、是否依赖旧 Bridge/UIManager、Codegen 和生成脚本是否稳定，再验证 debug/release、Hermes、Android/iOS、权限、线程和 E2E。把平台能力放在 service 接口后，按模块切片迁移并保留回滚路径。
+</Question>

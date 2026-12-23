@@ -1,0 +1,108 @@
+**Node.js 的 `http` 模块提供 HTTP/1.1 服务器和请求、响应流。** 它不替你完成路由、认证、参数校验和业务错误边界，这些职责应由应用层明确组合。
+
+## 最小服务器
+
+```js filename="server.mjs"
+import http from "node:http"
+
+const server = http.createServer((request, response) => {
+  response.setHeader("content-type", "application/json; charset=utf-8")
+  response.end(JSON.stringify({ method: request.method, url: request.url }))
+})
+
+server.listen(3000, "127.0.0.1", () => {
+  console.log("listening on http://127.0.0.1:3000")
+})
+```
+
+`request` 是 Readable，`response` 是 Writable。请求体要流式读取，响应要在调用 `end` 前写完状态码和头部。
+
+## 读取请求体
+
+```js
+async function readJson(request, maxBytes = 1_000_000) {
+  const chunks = []
+  let size = 0
+  for await (const chunk of request) {
+    size += chunk.length
+    if (size > maxBytes) {
+      request.destroy()
+      throw new Error("请求体过大")
+    }
+    chunks.push(chunk)
+  }
+  return JSON.parse(Buffer.concat(chunks).toString("utf8"))
+}
+```
+
+生产接口还要检查 `content-type`、压缩层、超时和 JSON 深度。对上传和大 JSON 使用流式解析，避免把不受控的输入一次性读进内存。
+
+## 响应顺序
+
+```js
+response.statusCode = 201
+response.setHeader("content-type", "application/json")
+response.setHeader("cache-control", "no-store")
+response.end(JSON.stringify({ id: "a1" }))
+```
+
+状态码和头部必须在第一次 `write` 或 `end` 前设置。调用 `response.headersSent` 可以查看是否已经发送。响应中途失败时，若头部尚未发送可以返回错误，否则只能关闭连接并记录日志。
+
+## 超时和连接
+
+服务器至少要区分：
+
+- 请求头超时，防止慢速发送头部。
+- 请求体超时，防止慢速上传。
+- 业务处理超时，避免请求无限等待。
+- Keep-Alive 空闲超时，控制闲置连接占用。
+
+Node 的 server、socket 和请求对象都有不同的超时选项。设置超时后要监听超时事件并主动销毁连接，不能假设设置一个全局值就覆盖所有边界。
+
+## 静态文件和下载
+
+```js
+import { createReadStream } from "node:fs"
+import { stat } from "node:fs/promises"
+
+const info = await stat(file)
+response.setHeader("content-length", info.size)
+createReadStream(file).pipe(response)
+```
+
+更可靠的写法是用 `pipeline`，它会把文件错误传给请求处理逻辑。用户路径必须经过安全解析，不能直接拼接到文件根目录。
+
+## 优雅关闭
+
+```js
+let shuttingDown = false
+
+process.on("SIGTERM", () => {
+  if (shuttingDown) return
+  shuttingDown = true
+  server.close((error) => {
+    if (error) process.exitCode = 1
+  })
+})
+```
+
+收到停止信号后先拒绝新任务或让负载均衡摘除实例，再等待已有请求和连接池在截止时间内结束。超时后仍未结束的 Socket 需要主动销毁。完整实现见 [日志、指标、链路与优雅退出](/docs/nodejs/observability-and-shutdown)。
+
+## 代理和反向代理边界
+
+应用前通常有 Nginx、云负载均衡或网关。转发的 `Host`、协议、客户端 IP 和请求 ID 需要按可信代理数量解析，不能无条件信任任意 `X-Forwarded-*`。TLS 终止位置、Body 大小限制和超时应在网关与应用两侧保持一致。
+
+<Callout title="先定义请求契约">
+每个路由都应明确方法、路径参数、查询参数、请求体大小、响应状态、错误码、超时和幂等性。原生 `http` 只提供字节和头部，契约需要由应用维护。
+</Callout>
+
+## 速查
+
+| 需求 | 做法 |
+| --- | --- |
+| 创建服务 | `http.createServer(handler)` |
+| 读取请求体 | `for await...of request` 或 `pipeline` |
+| 设置响应 | `statusCode`、`setHeader`、`end` |
+| 文件下载 | `createReadStream` + `pipeline` |
+| 停止接收新连接 | `server.close()` |
+| 防慢请求 | 请求头、请求体和业务超时分别设置 |

@@ -1,0 +1,64 @@
+**一个 React Native 项目同时包含 JavaScript/TypeScript 代码和 Android/iOS 原生工程。** 先选工作流，再确认本机工具链、模拟器和真机路径，避免把环境问题误判成业务问题。
+
+## Expo 和 React Native CLI
+
+| 选择 | 适合 | 边界 |
+| --- | --- | --- |
+| Expo | 快速开始、统一开发服务、常见设备能力和托管构建 | 需要特殊原生改动时要配置插件或生成原生工程 |
+| React Native CLI | 已有原生工程、复杂原生集成、完全控制构建 | 需要自己维护 Android/iOS 工具链和发布配置 |
+
+两种方式最终都运行 React Native。Expo 不是另一套渲染器，关键差异在项目脚手架、原生模块分发、构建服务和配置方式。
+
+## 项目结构
+
+```text
+app/
+  screens/       页面和导航入口
+  components/    可复用 UI
+  features/      按业务组织的状态和请求
+  native/        平台适配和原生模块声明
+  services/      API、存储、权限和日志
+android/         Android 原生工程
+ios/             iOS 原生工程
+assets/          图片、字体和启动资源
+```
+
+目录只是组织方式。让页面依赖业务接口，让平台差异集中在适配层，避免每个组件都直接判断 `Platform.OS`。
+
+## 日常命令
+
+```bash
+# 启动 Metro
+npx react-native start
+
+# Android / iOS 开发构建
+npx react-native run-android
+npx react-native run-ios
+
+# 运行测试
+npm test
+```
+
+具体命令由项目脚本和 Expo 配置决定。记录 Node、包管理器、JDK、Android SDK、Xcode、CocoaPods 和模拟器版本，CI 与本机保持一致。
+
+## Metro 和开发服务器
+
+Metro 负责解析模块、转换源码、生成 bundle，并通过 WebSocket 与设备连接。Metro 终端中的错误、原生构建错误和运行时红屏属于不同层级，先判断错误发生在打包、安装、启动还是业务代码。
+
+## 模拟器和真机
+
+模拟器适合快速布局和调试，真机才能验证相机、推送、性能、权限、字体、网络和系统手势。真机调试要确认设备签名、USB/Wi-Fi 连接、开发服务器地址和应用权限。
+
+<Callout title="先固定环境，再复现问题">
+把 Node、React Native、包管理器、Android Gradle Plugin、JDK、Xcode 和目标设备写进项目文档。跨平台问题经常来自工具链组合，而不是组件代码。
+</Callout>
+
+## 速查
+
+| 问题 | 先看哪里 |
+| --- | --- |
+| Metro 找不到模块 | resolver、扩展名、缓存和工作目录 |
+| Android 编译失败 | JDK、Gradle、SDK、原生依赖和权限 |
+| iOS 编译失败 | Xcode、Pod、签名、deployment target |
+| 真机连不上 | 设备信任、网络地址、防火墙和开发服务器 |
+| 只在生产失败 | release 配置、Hermes、资源、签名和环境变量 |

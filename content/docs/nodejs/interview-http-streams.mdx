@@ -1,0 +1,33 @@
+HTTP 和 Stream 面试要回答数据如何流动、错误如何传播、背压如何控制内存，以及连接和超时如何结束。
+
+<Question id="q-request-stream" related="nodejs/http-server" title="Node.js 的 HTTP 请求和响应为什么是 Stream？" hot>
+请求体可能比内存大，并且以任意 chunk 边界到达，所以 `IncomingMessage` 是 Readable。响应也可能被客户端慢速消费，所以 `ServerResponse` 是 Writable。应用要消费或转发流、处理错误和取消，不能假设一次 `data` 事件是一条完整消息。
+</Question>
+
+<Question id="q-backpressure" related="nodejs/streams-and-backpressure" title="什么是背压，write 返回 false 代表什么？" hot>
+当 Writable 的内部缓冲达到 `highWaterMark`，`write` 返回 `false`，上游应该暂停继续写，等待 `drain`。`pipeline` 会把这类节奏控制和错误、结束传播连接起来。忽略返回值会让缓冲和 RSS 无界增长，最终导致 GC 抖动或进程被杀死。
+</Question>
+
+<Question id="q-pipeline" related="nodejs/streams-and-backpressure" title="pipe 和 pipeline 有什么区别？">
+`pipe` 主要连接数据流，复杂链路中错误、提前关闭和资源清理需要额外代码。`pipeline` 把多段流和 Promise 连接起来，任一段出错或取消时会销毁相关资源，并等待整体结束。文件上传、下载、压缩和解析优先使用 `pipeline`。
+</Question>
+
+<Question id="q-upload-limit" related="nodejs/http-server" title="如何限制上传请求？">
+限制请求体最大字节数、请求头和请求体超时、并发上传数、临时磁盘和下游处理队列。流式读取时累计 chunk 字节，超过上限主动销毁请求并返回明确错误。只限制速率不限制总量，无法防止一个永远不结束的大请求占用资源。
+</Question>
+
+<Question id="q-fetch-ok" related="nodejs/fetch-and-http-client" title="fetch 遇到 404 会 reject 吗？">
+不会。网络失败、连接失败或 Abort 才通常让 Promise reject，404、500 仍返回 `Response`。调用方必须检查 `response.ok` 或状态码，再读取和校验响应体。错误体要限制大小，不能直接把上游返回的任意内容写入日志。
+</Question>
+
+<Question id="q-http-timeout" related="nodejs/fetch-and-http-client" title="HTTP 客户端要设置哪些超时？">
+至少区分连接建立、响应头、响应体读取、业务总时长和空闲连接。用 `AbortController` 或 `AbortSignal.timeout` 把取消传到底层请求，并在超时后释放连接池槽位。重试必须考虑方法幂等性、退避、抖动、最大次数和总截止时间。
+</Question>
+
+<Question id="q-http-keepalive" related="nodejs/source-http" title="Keep-Alive 和连接池解决什么问题？">
+Keep-Alive 复用 TCP/TLS 连接，减少握手和延迟。连接池限制每个上游的并发连接并复用空闲连接，但池仍会排队，不能无限扩容。要设置空闲超时、请求超时和连接总量，客户端还要消费或取消响应体以便连接回池。
+</Question>
+
+<Question id="q-graceful-http" related="nodejs/observability-and-shutdown" title="HTTP 服务如何优雅关闭？" hot>
+收到 `SIGTERM` 后先标记 stopping，让负载均衡摘除实例并停止接收新任务，再等待在途请求、消费者和连接池在截止时间内结束。超时后主动销毁未完成 Socket 和 Worker，刷新日志并退出。重复信号要幂等，任何一步都不能无限等待。
+</Question>

@@ -1,0 +1,33 @@
+Node.js 运行时面试要从事件循环、I/O、线程池和资源边界回答。先说执行模型，再说限制和排查方法。
+
+<Question id="q-event-loop" related="nodejs/event-loop-and-libuv" title="Node.js 是单线程的吗？为什么能处理并发？" hot>
+JavaScript 回调默认在一个事件循环线程上执行，但 Node.js 进程还包含 V8、libuv、操作系统 I/O 和线程池。网络等待通常由操作系统多路复用，文件、部分 DNS、加密和压缩可能在线程池执行。并发来自在等待 I/O 时继续处理其他回调，CPU 密集型 JavaScript 仍会阻塞主线程。
+</Question>
+
+<Question id="q-loop-phases" related="nodejs/event-loop-and-libuv" title="事件循环的主要阶段是什么？">
+可以按 timers、pending callbacks、poll、check 和 close callbacks 理解，中间还有 Node 内部的 idle/prepare。定时器在 timers，I/O 回调大多在 poll，`setImmediate` 在 check。Promise 微任务和 `process.nextTick` 不属于这六个阶段，当前回调结束后会被清空。
+</Question>
+
+<Question id="q-nexttick-promise" related="nodejs/event-loop-and-libuv" title="process.nextTick、queueMicrotask 和 setImmediate 怎么排？" hot>
+同步代码先执行。当前回调返回后 Node 通常先清空 `process.nextTick`，再处理 Promise 和 `queueMicrotask`，然后才进入后续事件循环阶段。`setImmediate` 进入 check，`setTimeout(0)` 至少等待定时器阈值，主模块中两者顺序可能不同。递归 `nextTick` 会让 I/O 饥饿。
+</Question>
+
+<Question id="q-threadpool" related="nodejs/event-loop-and-libuv" title="libuv 线程池做什么？线程池满了会怎样？">
+文件系统异步 API、`dns.lookup`、部分 `crypto` 和 `zlib` 工作可能进入线程池。线程池大小有限，任务会排队，导致后续请求延迟增加。调大 `UV_THREADPOOL_SIZE` 只能提高并行槽位，仍受 CPU、内存和下游容量限制，应用还应限制提交速率。
+</Question>
+
+<Question id="q-block-loop" related="nodejs/performance-and-memory" title="如何判断事件循环被阻塞？" hot>
+看 p95/p99 请求延迟、事件循环延迟、CPU profile 和同步调用。`monitorEventLoopDelay` 能发现主线程长时间不能取下一个任务，CPU profile 能定位大 JSON、复杂正则、同步文件 API 或密集计算。短任务优化算法，长 CPU 任务放到 Worker，外部 I/O 使用异步 API 和超时。
+</Question>
+
+<Question id="q-worker-process" related="nodejs/worker-threads" title="Worker、线程池和子进程怎么选？">
+Worker 适合 JavaScript CPU 计算，线程池是 libuv 为部分系统工作提供的内部资源，应用不能把它当作通用任务队列。子进程提供更强地址空间隔离，适合外部命令、不同运行时或需要独立崩溃边界的任务。三者都需要限制并发、队列、输入大小和执行时间。
+</Question>
+
+<Question id="q-timeout" related="nodejs/async-programming" title="为什么 Promise 超时后任务可能还在运行？">
+`Promise.race` 只让调用方先得到一个超时结果，不会自动取消另一个 Promise 背后的 I/O 或 CPU 工作。要把 `AbortSignal` 传给支持取消的 API，或让任务主动检查取消状态。超时处理还要清理定时器、队列项、Socket、Worker 和临时文件。
+</Question>
+
+<Question id="q-before-exit" related="nodejs/source-startup" title="Node.js 什么时候会退出？">
+当事件循环中没有仍被引用的 Socket、定时器、文件请求、Worker 等活跃资源时，进程可以退出。`beforeExit` 仍有机会安排异步任务并延长进程，`exit` 只能做同步操作。排查进程不退出时找 active handles、未消费的流、未关闭连接和 ref'ed 定时器。
+</Question>

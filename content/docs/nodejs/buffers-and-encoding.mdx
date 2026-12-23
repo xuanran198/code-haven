@@ -1,0 +1,80 @@
+**Buffer 是 Node.js 对字节序列的表示。** 字符串是文本，Buffer 是编码后的字节。文件、Socket、压缩包、图片和加密数据都应先明确自己的字节边界与编码。
+
+## 创建和转换
+
+```js
+const text = "你好"
+const bytes = Buffer.from(text, "utf8")
+
+console.log(bytes.length)          // UTF-8 字节数，不是字符数
+console.log(bytes.toString("utf8"))
+console.log(bytes.toString("base64"))
+```
+
+`Buffer.alloc(size)` 会初始化为零，`Buffer.allocUnsafe(size)` 只在随后完整覆盖时使用，否则可能包含旧内存内容。不要把不可信字符串传给已废弃的 `new Buffer(...)`。
+
+## 编码差异
+
+| 编码 | 适用场景 | 注意 |
+| --- | --- | --- |
+| `utf8` | 普通文本和 JSON | 一个字符可能占多个字节 |
+| `ascii` | 受限的旧协议 | 不能表达完整 Unicode |
+| `base64` | 把字节放进文本 | 体积约增加三分之一 |
+| `hex` | 调试和摘要 | 每个字节两个十六进制字符 |
+| `latin1` | 一字节映射 | 不等价于 Unicode 文本 |
+
+Base64 是编码，不是加密。令牌和文件内容需要保密时使用加密或安全传输。
+
+## TypedArray 与共享内存
+
+```js
+const buffer = new ArrayBuffer(4)
+const view = new Uint32Array(buffer)
+view[0] = 0x12345678
+
+const bytesView = new Uint8Array(buffer)
+console.log([...bytesView])
+```
+
+`Buffer` 是 `Uint8Array` 的子类。`subarray` 创建共享底层内存的视图，修改一方会影响另一方。需要独立副本时使用 `Buffer.from(view)` 或 `Buffer.copy`。
+
+## 处理网络和文件数据
+
+网络数据可能被拆成任意大小的 chunk，不能假设一次 `data` 事件就是一条消息。协议要自己定义长度前缀、分隔符或帧结构：
+
+```js
+function decodeLines(chunks) {
+  let pending = Buffer.alloc(0)
+  const lines = []
+  for (const chunk of chunks) {
+    pending = Buffer.concat([pending, chunk])
+    let index
+    while ((index = pending.indexOf(0x0a)) !== -1) {
+      lines.push(pending.subarray(0, index).toString("utf8"))
+      pending = pending.subarray(index + 1)
+    }
+  }
+  return { lines, pending }
+}
+```
+
+生产代码要避免每次 `Buffer.concat` 都复制全部历史数据，可以使用流、可增长数组或明确的最大帧长度。
+
+## Buffer 与安全
+
+- 解析用户上传时限制总字节数，不能只限制字符数量。
+- 解码 UTF-8 后要处理非法序列和截断数据。
+- 比较令牌使用 `timingSafeEqual`，并确保比较的 Buffer 长度相同。
+- 处理压缩、图片和归档时限制展开后的大小，防止资源耗尽。
+- `Buffer.allocUnsafe` 只用于性能敏感且会完全写满的路径。
+
+## 速查
+
+| 需求 | 做法 |
+| --- | --- |
+| 文本转字节 | `Buffer.from(text, "utf8")` |
+| 字节转文本 | `buffer.toString("utf8")` |
+| 独立副本 | `Buffer.from(buffer)` |
+| 共享视图 | `buffer.subarray(start, end)` |
+| Base64 | `buffer.toString("base64")` / `Buffer.from(value, "base64")` |
+| 零初始化 | `Buffer.alloc(size)` |

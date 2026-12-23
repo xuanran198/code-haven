@@ -1,0 +1,49 @@
+**Hermes 源码可以沿着编译器、字节码、Runtime、GC 和调试协议阅读。** React Native 的启动和内存表现，最终会受到这些阶段和 bundle 结构影响。
+
+## 编译链路
+
+```text
+JavaScript source
+  → lexer / parser
+  → AST / IR
+  → bytecode generation
+  → Hermes bytecode
+  → runtime load
+  → execute
+```
+
+Metro 负责模块图和资源，Hermes 负责 JavaScript 解析、编译和执行。两者的问题要分开定位：找不到模块是 Metro，字节码执行或引擎崩溃才进入 Hermes 边界。
+
+## 字节码和启动
+
+预编译字节码可以减少部分启动解析工作，但 bundle 仍可能过大，初始化模块仍可能同步执行很多逻辑。源码和 profile 要同时看 bytecode 大小、模块初始化顺序和首屏工作。
+
+## Runtime 和 GC
+
+Hermes runtime 管理对象、函数、字符串、数组和外部资源。GC 会回收不可达对象，但图片像素、原生对象、缓存和未关闭监听器可能在 JS heap 外。内存排查要合并引擎和平台工具。
+
+## 调试协议
+
+Hermes Inspector 暴露断点、调用栈、网络或 profile 能力，调试模式会增加开销并改变时序。source map、版本和字节码必须对应，否则堆栈行号会误导排查。
+
+## 源码实验
+
+1. 比较相同 bundle 的源码、字节码和启动耗时。
+2. 创建短命对象和长期缓存，观察 GC 与 RSS。
+3. 用 Inspector 采样长列表和大 JSON 解析。
+4. 让 release source map 不匹配，观察堆栈定位风险。
+
+<Callout title="引擎优化不能替代数据边界">
+Hermes 可以改善移动端执行特征，但无法解决无界缓存、超大 JSON、重复 render、图片像素和同步原生调用。先减少工作量，再看引擎收益。
+</Callout>
+
+## 速查
+
+| 阶段 | 关注点 |
+| --- | --- |
+| Parser | 语法、模块和编译成本 |
+| Bytecode | 产物大小、加载和版本 |
+| Runtime | 执行、对象和外部引用 |
+| GC | 可达对象、暂停和 RSS |
+| Inspector | 调试、profile、source map |
+| React Native | Metro 入口、初始化和原生边界 |

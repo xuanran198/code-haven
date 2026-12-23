@@ -1,0 +1,105 @@
+**Node.js 的异步代码要同时解决顺序、并发、取消、超时和错误传播。** `async/await` 只改变写法，不会自动限制并发，也不会自动取消底层 I/O。
+
+## 顺序和并发
+
+```js
+const first = await loadUser(id)
+const profile = await loadProfile(first.profileId)
+```
+
+上面的两步有数据依赖，应该顺序执行。没有依赖时并行启动：
+
+```js
+const [user, settings] = await Promise.all([
+  loadUser(id),
+  loadSettings(id),
+])
+```
+
+`Promise.all` 任一任务失败就拒绝，但其他任务仍可能继续。需要收集每个结果时用 `Promise.allSettled`，需要第一个完成结果时用 `Promise.race`，需要第一个成功结果时用 `Promise.any`。
+
+## 控制并发数
+
+```js
+async function mapLimit(items, limit, worker) {
+  const results = new Array(items.length)
+  let next = 0
+
+  async function run() {
+    while (true) {
+      const index = next++
+      if (index >= items.length) return
+      results[index] = await worker(items[index], index)
+    }
+  }
+
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, run))
+  return results
+}
+```
+
+并发限制要根据 CPU、数据库连接池、远端限流和内存预算设置。把所有任务一次性放进 `Promise.all` 可能同时创建大量请求和闭包。
+
+## 超时和取消
+
+```js
+async function withTimeout(task, milliseconds) {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), milliseconds)
+  try {
+    return await task(controller.signal)
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+await withTimeout(
+  (signal) => fetch("https://example.com/data", { signal }),
+  5000,
+)
+```
+
+真正支持取消的函数要接收 `AbortSignal`，并把它传给 `fetch`、流或自定义任务。只让 Promise 拒绝而不停止底层操作，会留下仍在运行的工作。
+
+## 回调和 Promise
+
+旧 API 常通过回调返回错误，转换时使用 `node:util.promisify` 或手写包装，避免丢失 `this`：
+
+```js
+import { promisify } from "node:util"
+import { stat } from "node:fs"
+
+const statAsync = promisify(stat)
+const info = await statAsync("./package.json")
+```
+
+回调风格的错误必须检查 `error` 参数。Promise 风格的错误要通过 `try/catch` 或调用方的 rejection 处理。
+
+## 资源清理
+
+```js
+const handle = await openFile()
+try {
+  await handle.write("data")
+} finally {
+  await handle.close()
+}
+```
+
+连接、锁、临时目录、定时器、订阅和 Worker 都属于资源。把清理写进 `finally`，不要只依赖进程退出时的垃圾回收。
+
+<Callout title="Promise 不是并发控制器">
+Promise 只是结果状态。并发数、队列长度、超时、取消和重试都要由应用显式设计，尤其是文件处理、批量请求和消息消费。
+</Callout>
+
+## 速查
+
+| 需求 | 选择 |
+| --- | --- |
+| 有依赖的步骤 | `await` 顺序执行 |
+| 独立任务并行 | `Promise.all` |
+| 收集成功和失败 | `Promise.allSettled` |
+| 第一个成功 | `Promise.any` |
+| 取消底层操作 | `AbortController` / `AbortSignal` |
+| 防止资源泄漏 | `try/finally` |
+| 大量任务 | 并发池或队列 |

@@ -1,0 +1,101 @@
+**Node.js 的 JavaScript 执行通常集中在一个事件循环线程，但 I/O 等待和部分系统工作由操作系统或 libuv 处理。** 关键问题不是“有没有线程”，而是当前任务是否长时间占用事件循环，以及外部资源是否有容量边界。
+
+## 一轮事件循环
+
+常用的阶段可以按下面的顺序理解：
+
+| 阶段 | 典型工作 |
+| --- | --- |
+| timers | 到期的 `setTimeout`、`setInterval` |
+| pending callbacks | 延后的系统回调 |
+| idle / prepare | Node 和 libuv 内部阶段 |
+| poll | 处理网络、文件等 I/O 回调并等待新事件 |
+| check | 执行 `setImmediate` |
+| close callbacks | Socket 等资源的关闭回调 |
+
+Promise 微任务和 `process.nextTick` 不是独立的阶段。当前 JavaScript 回调返回后，Node 会先处理 `nextTick` 队列，再处理 Promise 微任务，然后继续调度。
+
+```js
+console.log("sync")
+process.nextTick(() => console.log("nextTick"))
+queueMicrotask(() => console.log("microtask"))
+setImmediate(() => console.log("immediate"))
+setTimeout(() => console.log("timeout"), 0)
+```
+
+主模块中 `timeout` 和 `immediate` 的先后可能受启动时机影响。I/O 回调里通常先执行 `setImmediate`，因为回调在 poll 阶段，之后就是 check 阶段。
+
+## 网络 I/O 和线程池
+
+网络 Socket 通常由操作系统的 epoll、kqueue 或 IOCP 监听，等待网络不会占用一个 JavaScript 线程。下面的工作常使用 libuv 线程池或系统线程：
+
+- 文件系统异步操作
+- `dns.lookup`
+- `crypto.pbkdf2`、`scrypt` 等部分加密计算
+- `zlib` 压缩解压
+
+线程池默认大小有限，`UV_THREADPOOL_SIZE` 可以在进程启动前调整。调大线程池不能替代限流，线程越多也会增加 CPU 争用和内存。
+
+## 阻塞事件循环
+
+```js
+import { readFileSync } from "node:fs"
+
+// 每次请求都这样做会阻塞所有其他请求
+const data = JSON.parse(readFileSync("./large.json", "utf8"))
+```
+
+大 JSON 解析、复杂正则、无限循环、同步文件 API、同步压缩和大数组排序都会阻塞事件循环。阻塞期间，已经建立的网络连接也无法及时得到响应。
+
+把问题分成三类：
+
+1. **等待外部 I/O**：使用 Promise API、流和超时。
+2. **短小 CPU 计算**：控制输入大小，在单次回调内完成。
+3. **长 CPU 计算**：放进 `worker_threads` 或独立进程，并限制队列长度。
+
+## 定时器不是精确定时器
+
+`setTimeout(fn, delay)` 表示不早于 delay 毫秒后再调度，事件循环繁忙时会更晚。用它做重试、心跳和延迟任务时要接受抖动，并用单调时钟测量耗时。需要周期执行的任务要防止上一次未结束就开始下一次。
+
+## 监控事件循环
+
+```js
+import { monitorEventLoopDelay } from "node:perf_hooks"
+
+const histogram = monitorEventLoopDelay({ resolution: 20 })
+histogram.enable()
+
+setInterval(() => {
+  console.log({
+    p50: histogram.percentile(50) / 1e6,
+    p99: histogram.percentile(99) / 1e6,
+    max: histogram.max / 1e6,
+  })
+  histogram.reset()
+}, 10_000).unref()
+```
+
+事件循环延迟升高通常意味着同步计算、GC、过量日志、线程池结果集中返回或下游阻塞。指标要和 CPU、内存、请求延迟及吞吐一起看。
+
+## 常见误区
+
+- Node.js 不是“完全单线程”，但用户 JavaScript 默认在一个主线程上执行。
+- `process.nextTick` 递归会饿死 I/O，应该让出调度或使用 `setImmediate`。
+- `Promise.all` 只组合结果，不限制底层请求数量。
+- `setTimeout(0)` 不是立即执行，也不会抢占当前同步代码。
+- 把文件 I/O 放进线程池后，线程池耗尽仍然会造成排队和延迟。
+
+<Callout title="先测事件循环，再决定并行方式">
+如果 p99 事件循环延迟很高，优先找出主线程上的长任务。只有确认是 CPU 计算且能拆分时，Worker 才能解决问题。把阻塞代码搬到更多进程会增加成本，但不会自动修复算法。
+</Callout>
+
+## 速查
+
+| API | 调度位置或用途 |
+| --- | --- |
+| `process.nextTick` | 当前回调结束后优先处理 |
+| `queueMicrotask` | Promise 微任务队列 |
+| `setImmediate` | check 阶段 |
+| `setTimeout` | timers 阶段，不早于 delay |
+| `UV_THREADPOOL_SIZE` | 调整 libuv 线程池大小 |
+| `monitorEventLoopDelay` | 观察事件循环延迟 |

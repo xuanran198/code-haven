@@ -1,0 +1,50 @@
+**调试 React Native 要先判断问题在哪一层。** Metro、JavaScript、React、原生工程、设备系统和网络各有日志和工具，混在一起只会增加噪音。
+
+## 分层排查
+
+```text
+无法编译       → Gradle / CocoaPods / Xcode / SDK
+无法安装       → 签名、设备、ABI、权限
+白屏或红屏     → Metro、模块、React render、导航
+点击无响应     → JS 线程、手势、原生事件、遮挡
+只在 release   → minify、Hermes、环境、资源、签名
+线上崩溃       → 原生崩溃、JS 错误、网络、设备分布
+```
+
+## 常用工具
+
+| 工具 | 适合 |
+| --- | --- |
+| Metro terminal | bundle、resolver、transformer 和 reload |
+| Dev Menu | 开发设置、刷新、性能入口 |
+| Hermes Inspector | JS 断点、调用栈和 profile |
+| React DevTools | 组件树、props、state 和 render |
+| Flipper / 平台工具 | 网络、布局、原生日志，按项目版本确认支持 |
+| Android Studio / Xcode | 原生断点、线程、内存、崩溃和日志 |
+
+## 日志
+
+日志要带 request ID、screen、operation、版本和平台。生产日志限制级别和采样，过滤令牌、个人数据、URL 查询和完整响应。`console.log` 洪泛本身会拖慢 JS 线程。
+
+## 断点和 profile
+
+先用稳定复现缩小场景，再看 JS profile、UI/Main thread、原生线程、网络和内存。开发模式会改变速度和日志，性能问题要用 release 或接近 release 的构建验证。
+
+## 红屏和原生崩溃
+
+红屏通常是 JavaScript 错误或 bundle 问题，原生崩溃要看 Android logcat、iOS crash report、符号表和版本。两者都要关联到提交、设备、构建、引擎和功能开关。
+
+<Callout title="先保存现场，再清缓存">
+重置 Metro、重装 App 和删除 DerivedData 可能让错误暂时消失，也会抹掉现场。先记录日志、构建、堆栈、设备、网络和复现步骤，再做清理。
+</Callout>
+
+## 速查
+
+| 现象 | 工具 |
+| --- | --- |
+| 模块错误 | Metro resolver / cache |
+| JS 逻辑错误 | React DevTools / Hermes Inspector |
+| UI 掉帧 | JS + Main thread profile |
+| Android 崩溃 | logcat / tombstone / 符号 |
+| iOS 崩溃 | Xcode Organizer / crash report |
+| 线上问题 | 版本、设备、日志、错误聚合和采样 |

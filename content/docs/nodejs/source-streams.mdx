@@ -1,0 +1,71 @@
+**Node Stream 的实现是一组围绕状态、缓冲队列和销毁语义的状态机。** Readable 负责何时向底层请求数据，Writable 负责何时接受数据，Transform 同时连接两边。
+
+## Readable 的核心状态
+
+Readable 内部状态通常包含：
+
+- 缓冲队列和当前长度。
+- `highWaterMark`，决定何时继续拉取。
+- flowing / paused 模式。
+- `reading`、`ended`、`destroyed` 等生命周期标记。
+- 编码器、objectMode 和异步迭代状态。
+
+自定义 Readable 通过 `_read(size)` 告诉底层开始生产，使用 `push(chunk)` 放入缓冲。`push(null)` 表示 EOF。生产者不能在消费者停止后继续无限 `push`。
+
+## Writable 的核心状态
+
+Writable 会维护待写队列、`writableLength`、`needDrain`、`ending` 和 `finished`。调用 `write()` 后：
+
+```text
+write(chunk)
+  → 检查 chunk 和状态
+  → 放入缓冲或调用 _write
+  → 超过 highWaterMark 返回 false
+  → 底层写完后触发 drain / finish
+```
+
+返回 `false` 是背压信号。上游应暂停，等 `drain` 后再写。忽略返回值会使缓冲无限增长，最终表现为 RSS 上升或 GC 抖动。
+
+## pipeline 的职责
+
+`pipeline` 把多段流连接起来，并在任一段错误、关闭或提前结束时销毁相关对象。它还会等待最终完成状态，适合把文件、网络和转换器组合成一个 Promise。
+
+```text
+Readable → Transform → Transform → Writable
+     error / abort / close 传播到整条链
+```
+
+手动 `pipe` 只连接数据和部分生命周期。复杂链路使用 `pipeline` 可以减少“某一段失败后另一段还在写”的状态。
+
+## destroy 和错误
+
+Stream 的 `destroy(error)` 是统一的终止入口。实现自定义 Stream 时，`_destroy` 要释放底层文件、Socket、定时器和外部句柄。`error` 事件只能发一次，重复销毁应保持幂等。
+
+`finish`、`end`、`close` 的含义不同：`finish` 是 Writable 完成写入，`end` 常表示 Readable 结束，`close` 是资源关闭。源码排查时要根据状态字段和调用者，而不是只看事件名称。
+
+## Transform 的双向节奏
+
+Transform 既要消费输入，又要控制输出。一个输入 chunk 可能产生零个、一个或多个输出 chunk。解析器要保存跨 chunk 的半条记录，不能把 chunk 边界当作协议边界。
+
+## 源码实验
+
+1. 设置很小的 `highWaterMark`，观察 `write()` 何时返回 false。
+2. 在 Transform 中延迟 callback，记录上游何时暂停。
+3. 让中间段抛错，检查 `pipeline` 是否关闭文件和 Socket。
+4. 处理一个跨 chunk 的 UTF-8 字符，验证编码器的状态。
+5. 对比 `data` 监听、`for await` 和 `pipe` 的消费模式。
+
+<Callout title="背压是状态传播">
+背压不是某个单独的开关。它从最终 Writable 的缓冲状态沿着 pipeline 反向影响生产者，任何一段手动缓存或忽略返回值都会破坏这条链。
+</Callout>
+
+## 速查
+
+| 概念 | 关注点 |
+| --- | --- |
+| `push` | Readable 生产和 EOF |
+| `write` | Writable 接受数据并返回背压信号 |
+| `highWaterMark` | 缓冲阈值 |
+| `drain` | 可以继续写入 |
+| `destroy` | 终止并清理底层资源 |
+| `pipeline` | 连接错误、结束和取消 |

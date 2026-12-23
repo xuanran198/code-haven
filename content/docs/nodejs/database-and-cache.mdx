@@ -1,0 +1,77 @@
+**Node.js 访问数据库时要管理连接、事务、超时、取消和一致性。** ORM 或驱动只负责协议，应用仍要为每个请求定义资源上限和失败语义。
+
+## 连接池
+
+连接池把昂贵的连接建立过程复用给多个请求。池大小要根据数据库最大连接数、实例数量、请求耗时和查询并发设置，不能每个请求都创建新连接，也不能把池配置成无限大。
+
+```js
+const pool = createPool({
+  max: 10,
+  idleTimeoutMillis: 30_000,
+  connectionTimeoutMillis: 2_000,
+})
+
+const result = await pool.query("select id, name from users where id = $1", [id])
+```
+
+示例中的 API 取决于驱动。核心原则是参数化查询、有限连接池、连接超时和应用关闭时等待池排空。
+
+## 事务边界
+
+事务应覆盖一个完整的业务不变量，尽量短，不要在持有数据库锁时调用外部 HTTP。事务失败要回滚，连接无论成功失败都归还池中：
+
+```js
+const client = await pool.connect()
+try {
+  await client.query("begin")
+  await client.query("update accounts set balance = balance - $1 where id = $2", [amount, from])
+  await client.query("update accounts set balance = balance + $1 where id = $2", [amount, to])
+  await client.query("commit")
+} catch (error) {
+  await client.query("rollback")
+  throw error
+} finally {
+  client.release()
+}
+```
+
+重试事务前要确认驱动和 SQL 的幂等性。事务被网络中断时，客户端可能不知道数据库是否已经提交，不能简单地重复执行有副作用的操作。
+
+## 查询和超时
+
+所有查询都应有超时、取消或数据库侧的 statement timeout。分页使用稳定排序和游标，避免大 offset 越来越慢。只选择需要的列，给关键条件建立索引，并通过 explain 验证。
+
+## 缓存
+
+缓存适合读取昂贵、可接受短暂旧数据或有明确失效策略的数据。常见模式：
+
+| 模式 | 流程 | 风险 |
+| --- | --- | --- |
+| Cache-aside | 先读缓存，未命中查库再写缓存 | 并发击穿、失效竞争 |
+| Write-through | 写缓存同时写库 | 一致性和写延迟 |
+| Write-behind | 先写缓存异步落库 | 数据丢失和顺序 |
+
+每个缓存项要有 TTL、版本或失效事件。缓存键包含租户、权限和版本，避免跨用户读到错误数据。
+
+## 缓存击穿和雪崩
+
+热点键失效时用单飞请求、短锁或随机 TTL，避免大量请求同时查库。缓存不可用时要有降级策略和数据库限流，不能把缓存当作无限容量的缓冲层。
+
+## 消息和幂等
+
+数据库写入与消息发布之间存在双写问题。事务消息表或 outbox 可以先把事件写进同一事务，再由后台发布。消费者要用事件 ID 去重，处理重试和死信，确保重复消息不会重复扣款或创建资源。
+
+<Callout title="一致性是业务选择">
+先写数据库还是先写缓存、是否接受旧数据、失败后能否重试，都要写进业务契约。不要用“加一个 Redis”替代事务、幂等和故障恢复设计。
+</Callout>
+
+## 速查
+
+| 问题 | 做法 |
+| --- | --- |
+| 连接太多 | 共享有限连接池，按实例总量计算 |
+| 事务泄漏 | `try/catch/finally` 回滚并归还连接 |
+| 查询慢 | 索引、explain、分页、只取必要列 |
+| 缓存失效 | TTL + 版本 + 明确失效策略 |
+| 双写不一致 | outbox、幂等消费者和重试 |
+| 重复请求 | 幂等键、唯一约束和结果复用 |

@@ -1,0 +1,62 @@
+**Node.js 文档按一条服务端主线组织。** 先理解进程和模块，再掌握异步 I/O、文件和二进制数据，随后写 HTTP 服务，最后处理流、线程、测试、性能、安全和部署。
+
+## 先做什么
+
+| 阶段 | 阅读顺序 | 完成标志 |
+| --- | --- | --- |
+| 建立模型 | [运行时与命令行](/docs/nodejs/runtime-and-cli) → [事件循环、libuv 与线程池](/docs/nodejs/event-loop-and-libuv) | 能解释 Node.js 如何启动脚本、等待 I/O 和退出 |
+| 写可靠代码 | [模块加载](/docs/nodejs/modules) → [异步编程](/docs/nodejs/async-programming) → [错误处理](/docs/nodejs/errors-and-debugging) | 能写出可取消、可重试、错误可追踪的异步函数 |
+| 处理数据 | [文件系统与路径](/docs/nodejs/fs-path-and-os) → [Buffer 与编码](/docs/nodejs/buffers-and-encoding) → [Stream 与背压](/docs/nodejs/streams-and-backpressure) | 能安全地读写文件、上传下载并控制内存 |
+| 写服务 | [HTTP 服务器](/docs/nodejs/http-server) → [fetch 与 HTTP 客户端](/docs/nodejs/fetch-and-http-client) → [路由与中间件](/docs/nodejs/routing-and-middleware) | 能处理请求体、超时、错误、认证和优雅关闭 |
+| 生产化 | [测试](/docs/nodejs/testing) → [性能与内存](/docs/nodejs/performance-and-memory) → [安全](/docs/nodejs/security) → [生产部署](/docs/nodejs/deployment-and-architecture) | 能从日志、指标和 profile 定位问题，安全发布并回滚 |
+
+## 一次练习项目
+
+做一个文件导入服务，包含下面的接口：
+
+```text
+POST /files       上传 CSV，流式写入临时文件
+GET  /files/:id   查询导入状态
+GET  /files/:id/download  流式下载结果
+POST /files/:id/cancel   取消导入任务
+```
+
+按这个顺序实现：
+
+1. 用 `node:test` 为 CSV 解析和状态转换写单元测试。
+2. 用 `fs/promises.mkdtemp` 创建每次导入的临时目录。
+3. 用 `pipeline(request, createWriteStream(...))` 处理上传背压。
+4. 用 `AbortController` 把客户端断开、超时和取消操作传给任务。
+5. 用 `worker_threads` 执行大文件解析，主线程只负责 HTTP 和状态更新。
+6. 用结构化日志记录 `requestId`、文件 ID、耗时和失败原因。
+7. 在容器中运行，设置健康检查、停止超时和可回滚的发布版本。
+
+## 应该形成的心智模型
+
+```text
+用户脚本
+  → Node.js JavaScript API
+  → V8 执行同步代码和微任务
+  → libuv 监听系统 I/O、定时器和线程池
+  → 回调 / Promise 继续执行
+  → HTTP、文件、流和进程边界组成应用
+```
+
+**同步 JavaScript 运行在事件循环线程上。** 网络等待通常不占用 JavaScript 线程，文件、加密、压缩和部分 DNS 任务可能进入 libuv 线程池。CPU 密集型 JavaScript 需要 Worker 或独立进程隔离。
+
+## 阅读源码的顺序
+
+1. 先读 [启动流程源码](/docs/nodejs/source-startup)，弄清 Isolate、Environment 和 bootstrap 的职责。
+2. 再读 [模块加载器源码](/docs/nodejs/source-module-loader)，把 `require`、`import` 和包导出映射到执行路径。
+3. 用 [事件循环与 libuv 源码](/docs/nodejs/source-event-loop) 对照 I/O 回调、定时器和线程池。
+4. 最后看 [Stream 源码](/docs/nodejs/source-streams) 与 [HTTP 源码](/docs/nodejs/source-http)，理解高层 API 下面的状态机。
+
+## 完成清单
+
+- [ ] 能用 `node --help`、`node --inspect` 和 `node --trace-warnings` 诊断一个脚本。
+- [ ] 能说明 CJS 与 ESM 的解析、缓存和互操作边界。
+- [ ] 能写出不阻塞事件循环的文件、网络和 CPU 任务。
+- [ ] 能用 `pipeline`、`AbortSignal` 和超时保护资源。
+- [ ] 能区分进程、线程、Worker、线程池和连接池。
+- [ ] 能定位内存增长是缓存、闭包、队列还是外部资源未释放。
+- [ ] 能让服务在收到 `SIGTERM` 后停止接收新请求并完成可控范围内的工作。

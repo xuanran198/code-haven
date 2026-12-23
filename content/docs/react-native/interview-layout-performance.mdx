@@ -1,0 +1,29 @@
+列表和性能题要从线程、帧预算和数据规模回答。先说如何测量，再说优化。
+
+<Question id="q-flatlist" related="react-native/lists-and-scroll" title="FlatList 为什么比 ScrollView 适合长列表？" hot>
+ScrollView 会一次性创建全部子项，数据和图片多时会占用大量内存和布局时间。FlatList 通过窗口化只渲染可见附近的行，并提供分页、刷新和回收相关能力。它仍需要稳定 key、轻量行组件、合理窗口和真实设备测量。
+</Question>
+
+<Question id="q-list-key" related="react-native/lists-and-scroll" title="列表为什么不能用数组索引做 key？">
+插入、删除和排序后索引会变化，React 会把旧行状态复用到错误的数据上，表现为输入错位、动画跳动或图片闪烁。使用稳定、唯一的业务 ID，数据没有 ID 时先建立持久化 ID，不要把随机数作为每次 render 的 key。
+</Question>
+
+<Question id="q-js-ui-thread" related="react-native/rendering-and-threading" title="JS 线程和 UI 线程分别做什么？" hot>
+JavaScript 线程运行 React render、业务逻辑、序列化和部分事件处理。UI/Main 线程处理原生视图、布局提交、触摸和绘制。JS 阻塞会导致状态和 JS 动画延迟，UI 阻塞会导致原生动画和滚动掉帧，两者要分别 profile。
+</Question>
+
+<Question id="q-animation-thread" related="react-native/animations" title="为什么复杂手势动画要放到 UI 线程？">
+手势和逐帧样式如果每次都经过 JS，JS 线程长任务或 GC 就会让动画卡顿。UI 线程动画方案可以在 UI 边界读取手势并更新样式，必要时再用一次性回调同步业务结果。不能每帧 `runOnJS`，也不能把大对象捕获进 worklet。
+</Question>
+
+<Question id="q-rn-perf" related="react-native/performance" title="React Native 性能优化的顺序是什么？" hot>
+先在真实设备和 release 构建复现，记录首屏、交互、滚动、内存和包体指标。再用 profile 区分 JS 长任务、UI 绘制、布局、图片解码、网络和 GC。先减少数据、render、图片像素和同步工作，再调列表窗口、缓存和动画边界。
+</Question>
+
+<Question id="q-image-memory" related="react-native/images-assets" title="图片为什么容易造成内存和掉帧？">
+压缩文件大小不等于解码后的像素内存。大图在列表中会占用大量内存并增加 UI 解码成本。按展示尺寸提供缩略图、控制预加载、设置明确尺寸和限制并发，必要时清理缓存。要用真实图片和低端设备验证。
+</Question>
+
+<Question id="q-startup" related="react-native/hermes-and-js-engine" title="如何优化 React Native 冷启动？">
+分解原生启动、引擎初始化、bundle 加载、模块初始化、首屏数据和图片。移除不必要的同步初始化，减少 bundle 和首屏工作，延迟非关键模块，使用正确的 release/Hermes 构建测量。不能只把所有初始化移到异步，因为首屏仍需要最小数据和错误处理。
+</Question>

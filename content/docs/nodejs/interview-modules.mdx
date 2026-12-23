@@ -1,0 +1,29 @@
+模块和 npm 面试要同时说明语法、解析、缓存和发布边界。只说“Node 支持 require 和 import”还不够。
+
+<Question id="q-cjs-esm" related="nodejs/modules" title="CommonJS 和 ESM 的核心区别是什么？" hot>
+CommonJS 通过 `require` 同步加载并使用 `module.exports`，源码会被函数 wrapper 包装，缓存键通常是解析后的文件名。ESM 使用静态 `import` 和异步 `import()`，先解析和链接依赖图，支持 live binding 和顶层 await，缓存键是模块 URL。`package.json` 的 `type`、`.cjs` 和 `.mjs` 决定文件语义。
+</Question>
+
+<Question id="q-module-cache" related="nodejs/modules" title="为什么 require 同一个模块只执行一次？">
+CommonJS 第一次解析并执行后，把 `module.exports` 放入 `require.cache`。后续调用复用同一个导出对象，因此模块顶层状态通常表现为进程级单例。循环依赖时，模块可能在执行完成前就被另一个模块读取，得到部分初始化的导出。删除缓存会破坏这套生命周期，不适合作为生产热更新方案。
+</Question>
+
+<Question id="q-exports" related="nodejs/modules" title="package.json 的 exports 有什么作用？" hot>
+`exports` 定义包的公共入口和条件入口，可以根据 `import`、`require`、`node` 等条件选择不同文件。声明后，未列出的深层路径通常不可访问，能保护内部目录并减少破坏性升级。条件顺序和不同入口的导出形状必须保持一致，否则消费者会在构建或运行时得到不同 API。
+</Question>
+
+<Question id="q-cjs-esm-interop" related="nodejs/modules" title="CJS 和 ESM 如何互操作？">
+ESM 可以动态导入 CJS，CJS 的 `module.exports` 通常映射为默认导出。CJS 不能用同步 `require` 加载含顶层 await 的 ESM，需要使用动态 `import()`。同一包如果通过两套入口加载，可能得到两个模块实例，连接池和注册表不能依赖“全局单例”假设。
+</Question>
+
+<Question id="q-npm-lock" related="nodejs/package-json-and-npm" title="package-lock.json 为什么要提交？">
+锁文件记录依赖树、精确版本和完整性信息，让开发机、CI 和生产安装得到可复现结果。CI 应使用 `npm ci`，发现漂移时先分析引擎约束、平台 optional dependency 和传递依赖，再有意识地更新锁文件。删除锁文件只会隐藏真实的解析变化。
+</Question>
+
+<Question id="q-dependencies" related="nodejs/package-json-and-npm" title="dependencies、devDependencies 和 peerDependencies 怎么区分？">
+`dependencies` 是运行时需要的包，`devDependencies` 是构建、测试和开发工具，`peerDependencies` 表示库要求宿主提供兼容版本。发布库时还要设置入口、类型、`files` 和 `exports`，用 `npm pack --dry-run` 检查 tarball，防止把测试、密钥或大文件发布出去。
+</Question>
+
+<Question id="q-resolution" related="nodejs/source-module-loader" title="模块找不到时怎么排查？">
+先确认调用方是 CJS 还是 ESM，再检查 `type`、扩展名、相对路径和最近的 `package.json`。用 `require.resolve` 或 `import.meta.resolve` 查看实际解析结果，检查 `exports` 条件和是否深度导入了未公开路径。最后在最小目录中复现，排除 monorepo、运行目录和构建别名影响。
+</Question>

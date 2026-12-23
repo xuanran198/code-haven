@@ -1,0 +1,93 @@
+**文件系统 API 有同步、回调和 Promise 三套形态。** 服务端代码优先使用 `node:fs/promises`，同步 API 只放在启动阶段、脚本或明确可控的小文件路径上。
+
+## 路径要用 path 组合
+
+```js
+import path from "node:path"
+import { fileURLToPath } from "node:url"
+
+const currentFile = fileURLToPath(import.meta.url)
+const currentDir = path.dirname(currentFile)
+const dataFile = path.join(currentDir, "data", "items.json")
+```
+
+不要手写 `/` 或 `\\` 拼接路径。`path.join` 适合组合路径，`path.resolve` 会以绝对路径解析，`path.relative` 可用于判断是否逃出允许目录。
+
+## 读写文件
+
+```js
+import { readFile, writeFile, mkdir } from "node:fs/promises"
+
+const dir = "./var/data"
+await mkdir(dir, { recursive: true })
+const source = await readFile("./input.json", "utf8")
+const data = JSON.parse(source)
+await writeFile(`${dir}/output.json`, JSON.stringify(data, null, 2) + "\n", "utf8")
+```
+
+`readFile` 会把整个文件放进内存。大文件使用 [Stream 与背压](/docs/nodejs/streams-and-backpressure)，需要随机读写时使用 `FileHandle` 和 `read` / `write`。
+
+## 安全地处理用户路径
+
+```js
+import path from "node:path"
+
+function inside(root, userPath) {
+  const base = path.resolve(root) + path.sep
+  const target = path.resolve(root, userPath)
+  if (!target.startsWith(base)) throw new Error("路径越界")
+  return target
+}
+
+inside("/srv/uploads", "2026/report.csv")
+```
+
+仅使用 `startsWith` 前要给根目录补 `path.sep`，否则 `/srv/uploads-other` 可能被误认为在根目录内。还要考虑符号链接、大小写文件系统和权限，敏感目录不能只依赖字符串检查。
+
+## 目录遍历和临时文件
+
+```js
+import { mkdtemp, readdir, rm } from "node:fs/promises"
+import os from "node:os"
+import path from "node:path"
+
+const tempDir = await mkdtemp(path.join(os.tmpdir(), "import-"))
+try {
+  const entries = await readdir(tempDir, { withFileTypes: true })
+  for (const entry of entries) console.log(entry.name, entry.isDirectory())
+} finally {
+  await rm(tempDir, { recursive: true, force: true })
+}
+```
+
+临时目录要有唯一前缀，使用 `finally` 清理。不要把用户输入直接作为临时文件名，也不要假设系统重启会替你删除所有临时文件。
+
+## 权限和原子替换
+
+写配置或索引时先写临时文件，再 `rename` 替换，避免进程中断留下半个 JSON：
+
+```js
+await writeFile(`${file}.tmp`, content, { mode: 0o600 })
+await rename(`${file}.tmp`, file)
+```
+
+文件权限受 umask 影响，私密文件显式使用较小权限。跨文件系统 rename 不是原子操作，目标目录要在同一文件系统中。
+
+<Callout title="不要用 access 代替真正操作">
+先 `access` 再 `open` 会产生竞态，检查通过后文件可能已经改变。直接执行需要的操作并处理 `ENOENT`、`EACCES`、`EEXIST` 等错误更可靠。
+</Callout>
+
+## OS 信息
+
+`node:os` 可以读取临时目录、CPU 数、内存和平台信息。CPU 数不是进程可用并发度的完整答案，容器配额和外部服务容量同样重要。
+
+## 速查
+
+| 任务 | API |
+| --- | --- |
+| 组合路径 | `path.join`、`path.resolve` |
+| 读小文件 | `fs/promises.readFile` |
+| 创建目录 | `mkdir(path, { recursive: true })` |
+| 遍历目录 | `readdir(path, { withFileTypes: true })` |
+| 临时目录 | `mkdtemp(path.join(os.tmpdir(), prefix))` |
+| 清理资源 | `try/finally` + `rm(..., { recursive: true })` |

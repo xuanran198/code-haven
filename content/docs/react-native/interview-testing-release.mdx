@@ -1,0 +1,29 @@
+测试和发布题要回答环境差异、真实设备和回滚，而不是只列 Jest 或商店步骤。
+
+<Question id="q-component-test" related="react-native/testing" title="React Native 组件测试应该测什么？">
+测用户可见行为：文本、role、label、输入、点击、加载、错误、导航意图和可访问状态。不要依赖内部组件实例、实现 class 或具体树结构。异步操作等待状态变化，原生模块只在边界 mock，核心业务使用真实逻辑。
+</Question>
+
+<Question id="q-e2e" related="react-native/testing" title="E2E 测试不稳定怎么排查？" hot>
+保留截图、设备日志、网络、构建和导航状态，区分定位、等待、数据、权限、动画、第三方服务和产品错误。每个测试使用独立账号、数据、缓存和文件，避免固定 sleep。重试只用于收集证据，不能代替修复竞态。
+</Question>
+
+<Question id="q-release-diff" related="react-native/release-and-signing" title="为什么 debug 正常、release 崩溃？">
+release 可能启用 minify、Hermes 字节码、不同环境变量、资源路径、签名、权限和优化。用真实 release 安装验证，保留 source map、native symbols、版本和构建输入，先看原生崩溃堆栈和 JS 错误关联。
+</Question>
+
+<Question id="q-ota" related="react-native/release-and-signing" title="哪些改动不能只用 OTA 更新？">
+修改原生模块、权限、应用 ID、原生依赖、数据库原生 schema、引擎或需要新系统能力时要发布新的二进制。OTA 只能更新与当前原生版本兼容的 JavaScript 和资源，并要按版本做兼容检查和回滚。
+</Question>
+
+<Question id="q-ci-matrix" related="react-native/monorepo-and-ci" title="React Native CI 最少要覆盖什么？">
+快速检查包括 lint、typecheck、单元和 bundle。发布前还要覆盖 Android/iOS release、Hermes、关键原生模块、签名、真机或设备云 E2E、深链、权限、通知和升级。缓存 key 要包含系统、工具链、锁文件和配置。
+</Question>
+
+<Question id="q-crash-symbols" related="react-native/debugging-and-devtools" title="线上崩溃如何关联到源码？">
+为每个产物保存 Git commit、版本、JS source map、Android/iOS 符号、引擎、平台和构建配置。崩溃平台使用同一版本上传和解析，日志记录功能开关、设备和用户路径，避免把不同版本的符号混用。
+</Question>
+
+<Question id="q-signing" related="react-native/release-and-signing" title="签名和密钥如何管理？">
+Android keystore、iOS 证书和 provisioning profile 放在受控 CI secret 或密钥服务，最小权限、审计、轮换和备份。仓库、镜像、日志和聊天记录不能包含私钥。发布机器和开发机都要验证密钥与 bundle ID 的对应关系。
+</Question>

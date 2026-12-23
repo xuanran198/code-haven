@@ -1,0 +1,48 @@
+**JSI、TurboModules 和 Codegen 组成新架构的原生模块边界。** 读源码时先看规范如何定义，再看生成代码如何注册，最后看实现如何跨线程和生命周期。
+
+## 调用链
+
+```text
+TypeScript / Flow spec
+  → Codegen schema
+  → C++ / Java / ObjC / Swift generated types
+  → module registry
+  → JSI HostObject / function
+  → native implementation
+```
+
+JSI 让 JavaScript runtime 与 C++ 对象、函数和值交互。TurboModule 使用生成接口和按需加载，减少手写桥接的类型漂移。Codegen 是契约工具，不是业务逻辑。
+
+## 同步和异步
+
+同步调用只适合小数据、短执行和明确线程安全的能力。网络、文件、数据库、相机和加密应使用异步接口，并提供 Promise、事件、取消和错误 code。把大数组通过同步 JSI 传递会卡住 JavaScript 或 UI 关键路径。
+
+## 类型和生命周期
+
+Codegen 规范应明确 optional、枚举、数组、对象、错误和事件。模块注册、懒加载、热重载、应用后台和进程退出时要释放资源。原生对象不能在 JavaScript 已经丢失引用后继续无限持有系统资源。
+
+## HostObject 和内存
+
+JSI HostObject 可以把原生对象暴露给 JS，但要定义属性、方法、线程和销毁语义。跨边界保存 JS function 或 runtime 引用时，必须遵守引擎线程和生命周期，否则会出现野指针、泄漏或后台崩溃。
+
+## 源码实验
+
+1. 从一个模块 spec 找到生成的 C++ 和平台接口。
+2. 比较 Promise API 与同步 API 的调用栈和线程。
+3. 传递大数组，测量复制、序列化和内存峰值。
+4. 让模块在页面卸载后回调，验证取消和引用释放。
+
+<Callout title="JSI 不是免费跨线程通道">
+JSI 减少了某些序列化成本，但它不自动保证线程安全、数据不可变或生命周期正确。每个接口要写清调用线程、数据大小和释放规则。
+</Callout>
+
+## 速查
+
+| 名称 | 作用 |
+| --- | --- |
+| JSI | runtime 与 C++ 的底层接口 |
+| TurboModule | 类型化、可懒加载的原生模块 |
+| Codegen | 生成跨语言胶水和类型 |
+| HostObject | 暴露原生对象给 JS |
+| 同步调用 | 只用于小、快、线程安全操作 |
+| 异步调用 | Promise / Event + 取消和错误 |

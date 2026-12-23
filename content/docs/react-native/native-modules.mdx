@@ -1,0 +1,61 @@
+**Native Module 是把平台能力暴露给 JavaScript 的边界。** 一个好的模块接口要描述数据、异步、线程、生命周期、权限和错误，而不是只把原生类直接暴露出来。
+
+## 先定跨平台接口
+
+```ts
+export type CameraResult =
+  | { status: "cancelled" }
+  | { status: "success"; uri: string }
+  | { status: "error"; code: string }
+
+export interface CameraService {
+  takePhoto(options: { quality: number }): Promise<CameraResult>
+}
+```
+
+业务层依赖稳定接口，Android/iOS 实现处理各自的权限、文件路径、线程和回调。返回值使用可序列化、可测试、可分类的领域类型。
+
+## 异步、事件和取消
+
+一次性任务使用 Promise，持续变化使用事件订阅。事件要有订阅和取消方法，页面卸载时释放监听器。所有请求都要有取消、超时和重复调用策略，避免原生回调在页面销毁后更新状态。
+
+## 线程
+
+UI 操作必须在主线程，文件、网络、相机和数据库通常由平台服务处理。同步 JSI/TurboModule 调用只适合小而快、线程安全的数据。大对象、频繁事件和长任务要异步或批量化。
+
+## 错误边界
+
+原生模块要把权限拒绝、用户取消、设备缺失、系统限制、临时失败和程序错误区分开。错误包含稳定 code 和必要上下文，不能把平台异常堆栈直接暴露给用户。
+
+## 生命周期
+
+```text
+module create
+  → permission / resource acquire
+  → operation
+  → callback / event
+  → cancel / release
+  → module destroy
+```
+
+模块要处理热重载、页面切换、后台、进程重启和重复初始化。相机、地理位置、通知和传感器尤其容易因为未释放而耗电或崩溃。
+
+## 发布和测试
+
+原生模块同时要验证 Android/iOS debug、release、Hermes、New Architecture、真机权限和低版本系统。JavaScript 单元测试只能覆盖接口包装，关键行为要有原生集成测试和设备 E2E。
+
+<Callout title="模块 API 越小越容易长期维护">
+只暴露业务需要的能力。把平台返回值、线程、权限和生命周期隐藏在模块内部，避免每个页面都学习 Android 和 iOS 的差异。
+</Callout>
+
+## 速查
+
+| 设计点 | 规则 |
+| --- | --- |
+| 接口 | 先写 TypeScript 领域契约 |
+| 一次性任务 | Promise + 取消 + 超时 |
+| 持续数据 | 订阅 + unsubscribe |
+| 线程 | UI 操作主线程，长任务异步 |
+| 错误 | 稳定 code + 分类恢复 |
+| 生命周期 | acquire → use → release |
+| 验证 | 两平台、release、真机和 E2E |

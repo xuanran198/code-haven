@@ -1,0 +1,29 @@
+移动端手写题要先画状态机和数据边界，再写实现。重点是取消、并发、缓存、恢复和跨平台。
+
+<Question id="q-virtual-list" related="react-native/lists-and-scroll" title="如何设计一个高性能任务列表？" hot>
+使用稳定业务 ID、轻量行组件和 FlatList 窗口化。分页用 cursor，区分初次加载、刷新、加载更多和错误，防止 `onEndReached` 重复触发。图片按行尺寸提供缩略图，行内选择器和状态订阅只监听需要的字段。
+</Question>
+
+<Question id="q-request-cache" related="react-native/state-network-data" title="如何设计请求缓存？">
+缓存键包含资源、ID、参数、租户和版本，值包含 data、updatedAt、status 和 error。请求去重使用按键的 in-flight Promise，页面离开时取消不可见请求，写操作用幂等键并明确失效列表和详情的策略。
+</Question>
+
+<Question id="q-offline-queue" related="react-native/offline-and-sync" title="如何手写离线操作队列？">
+每条操作记录 ID、类型、payload、版本、尝试次数、下一次执行时间和幂等键，持久化后再更新 UI。恢复网络时按优先级领取，成功确认，临时错误退避，永久错误进入 failed 并提示用户。队列有长度和执行时间上限。
+</Question>
+
+<Question id="q-navigation-state" related="react-native/navigation-and-routing" title="如何设计登录、深链和返回栈？">
+用 Auth/App 两套根导航状态，启动阶段读取会话。深链先进入 pending intent，认证和导航准备好后消费一次。登录成功 reset 到 App，登出清理旧栈，编辑页返回前检查未保存修改。
+</Question>
+
+<Question id="q-module-api" related="react-native/native-modules" title="手写一个可取消的 Native Module 接口要包含什么？">
+TypeScript 接口包含参数、返回值、错误 code 和取消能力。原生实现记录任务 ID，开始时申请资源，取消或页面销毁时释放，回调只发送一次。耗时工作在后台线程，主线程只操作 UI 和必要的事件分发。
+</Question>
+
+<Question id="q-frame-budget" related="react-native/performance" title="如何定位一个滚动掉帧页面？">
+先在真实 release 设备记录 JS/UI 帧和滚动场景，再分别 profile。检查行 render、key、选择器、图片解码、布局、阴影、日志、GC 和网络。按最大热点修复后重复测量，不要同时改十个参数导致无法判断收益。
+</Question>
+
+<Question id="q-sync-conflict" related="react-native/offline-and-sync" title="离线编辑和服务端修改冲突时怎么办？">
+每条本地变更带版本或操作 ID，服务端返回冲突时按业务字段决定合并、最后写入、用户选择或拒绝。高风险操作不能静默覆盖。客户端保存冲突状态和可恢复数据，不能把本地时间戳当作所有业务的真相。
+</Question>

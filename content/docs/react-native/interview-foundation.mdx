@@ -1,0 +1,33 @@
+React Native 基础题要从移动端约束回答，先说明跨平台共享什么，再说明平台差异和失败路径。
+
+<Question id="q-rn-render" related="react-native/rendering-and-threading" title="React Native 和 React DOM 的核心区别是什么？" hot>
+React 的组件、props、state 和 reconciler 思想可以共享，但宿主环境不同。React DOM 产出 HTML/DOM，React Native 产出 Android/iOS 原生视图。没有 DOM、CSS 选择器和浏览器事件模型，布局由 Yoga/Flexbox 和原生视图完成，平台权限、生命周期和线程也必须单独处理。
+</Question>
+
+<Question id="q-core-components" related="react-native/core-components" title="View、Text、ScrollView 和 FlatList 怎么选？">
+View 是布局容器，Text 渲染文本，ScrollView 适合内容较少且需要全部创建，FlatList 适合长列表并只渲染可见区域。长列表使用 FlatList 时还要处理稳定 key、分页、空状态、刷新和行组件性能。
+</Question>
+
+<Question id="q-flexbox-rn" related="react-native/styling-and-layout" title="React Native Flexbox 和 Web 有哪些差异？">
+React Native 默认 `flexDirection` 是 `column`，样式是 JavaScript 对象，没有 CSS 选择器、继承和伪类。`flex: 1` 需要父容器存在可计算尺寸，Safe Area、字体缩放和逻辑像素也会影响布局。回答要从父子约束和可用区域开始，而不是只背属性。
+</Question>
+
+<Question id="q-platform" related="react-native/platform-and-responsive" title="跨平台代码如何组织？" hot>
+业务规则、状态和大部分组件共享，平台差异集中在 adapter、service 和 `.ios` / `.android` 文件。少量样式差异可以用 Platform.select，完整行为差异用平台文件。每个分支要有原因、测试和删除条件，避免页面到处散落 `Platform.OS`。
+</Question>
+
+<Question id="q-navigation-auth" related="react-native/navigation-and-routing" title="登录流程如何设计导航栈？">
+启动先读取会话并处于 loading，确认后进入 Auth Stack 或 App Stack。登录成功要 replace/reset 历史，登出要清理会话和旧栈。深链和通知点击要先暂存 intent，等待导航容器和认证状态准备好再消费。
+</Question>
+
+<Question id="q-controlled-input" related="react-native/forms-and-keyboard" title="React Native 表单如何处理键盘和校验？">
+字段可以受控以便校验、联动和保存草稿，但字段多时要拆分订阅减少整页重渲染。提交状态要有 idle、validating、submitting、success、error，按钮防重复。键盘避让、焦点顺序、下一项、取消和服务端校验都要纳入设计。
+</Question>
+
+<Question id="q-permission" related="react-native/permissions-and-device-apis" title="权限被拒绝时应该怎么办？">
+先解释用途，再请求权限。拒绝后返回可分类状态，展示替代路径和系统设置入口，不要无限弹窗。应用回到前台时重新读取权限，页面只依赖统一的设备 service，不直接绑定 Android/iOS 的原始错误。
+</Question>
+
+<Question id="q-accessibility" related="react-native/accessibility" title="移动端可访问性要检查哪些内容？">
+检查 role、label、hint、state、焦点顺序、动态公告、键盘/辅助操作、字体缩放、对比度和错误恢复。用 VoiceOver、TalkBack 和自动化 role 查询走关键流程。图标不能代替可读名称，固定高度不能裁剪大字号文本。
+</Question>

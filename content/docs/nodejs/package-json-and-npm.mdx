@@ -1,0 +1,79 @@
+**`package.json` 描述包的身份、入口、依赖和脚本。** `npm install` 解决依赖，锁文件记录精确版本，`npm run` 执行项目脚本，发布包还要明确哪些文件属于公共产物。
+
+## 常用字段
+
+| 字段 | 作用 |
+| --- | --- |
+| `name`、`version` | 包名和语义化版本 |
+| `type` | `.js` 的模块类型 |
+| `main`、`module`、`exports` | 包入口和条件入口 |
+| `bin` | 命令行可执行文件 |
+| `scripts` | 项目命令的别名 |
+| `dependencies` | 运行时需要的依赖 |
+| `devDependencies` | 构建、测试和开发依赖 |
+| `peerDependencies` | 由宿主提供且需要兼容的依赖 |
+| `engines` | 运行时版本约束 |
+| `files` | 发布时允许进入 tarball 的文件 |
+
+## 依赖范围和锁文件
+
+`^1.2.3` 允许兼容的次版本和补丁版本，`~1.2.3` 通常只允许补丁版本，精确版本不允许自动升级。锁文件把解析后的版本、完整性校验和依赖关系写下来，CI 应使用 `npm ci`，让安装结果与锁文件一致。
+
+不要手工删除锁文件来解决一次安装问题。先看冲突包、引擎约束、optional dependency 和平台差异，再决定是否更新锁文件。
+
+## scripts 的执行环境
+
+```json filename="package.json"
+{
+  "scripts": {
+    "dev": "node --watch src/server.mjs",
+    "test": "node --test",
+    "lint": "eslint .",
+    "build": "node scripts/build.mjs"
+  }
+}
+```
+
+`npm run` 会把 `node_modules/.bin` 放进 PATH，因此脚本可以直接调用项目内的 CLI。脚本之间用 `npm run build && npm test` 组合时，前一个失败会阻止后一个继续。
+
+## npm exec 和 npx
+
+`npm exec -- <command>` 执行本地或临时包提供的命令。项目脚本优先使用锁文件中的本地版本，避免不同开发机下载不同 CLI。临时执行前要确认包名，避免同名恶意包或错误版本。
+
+## 发布包
+
+```json filename="package.json"
+{
+  "name": "@acme/format",
+  "version": "1.0.0",
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "files": ["dist", "README.md", "LICENSE"]
+}
+```
+
+发布前执行 `npm pack --dry-run` 查看 tarball 内容，确认没有 `.env`、测试数据、源码密钥和不必要的大文件。入口、类型声明、source map 和许可证应与消费者预期一致。
+
+## 依赖供应链
+
+- 锁文件进入版本控制，CI 使用冻结安装。
+- 依赖升级按批次进行，记录破坏性变更。
+- 使用 `npm audit` 或组织内扫描器发现已知漏洞，再判断是否真实可达。
+- 通过 `overrides` 临时固定传递依赖，同时记录移除条件。
+- 不把安装脚本当作可信构建步骤，审查原生模块和 postinstall 行为。
+
+<Callout title="把 node_modules 当作产物">
+不要把 `node_modules` 直接复制到生产镜像。用锁文件在受控阶段安装，删除开发依赖和缓存，再复制最小运行产物，或者使用确定性的构建镜像。
+</Callout>
+
+## 速查
+
+| 目标 | 命令 |
+| --- | --- |
+| 安装锁定依赖 | `npm ci` |
+| 添加运行时依赖 | `npm install <pkg>` |
+| 添加开发依赖 | `npm install -D <pkg>` |
+| 查看依赖树 | `npm ls --all` |
+| 查看发布内容 | `npm pack --dry-run` |
+| 执行本地 CLI | `npm exec -- <command>` |

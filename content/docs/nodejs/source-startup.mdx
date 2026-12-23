@@ -1,0 +1,85 @@
+**Node.js 启动源码可以按“命令行 → Isolate → Environment → bootstrap → 用户脚本”阅读。** 具体目录会随版本变化，先抓住职责和数据流，再对照当前版本源码中的类名。
+
+## 总体调用链
+
+```text
+node 可执行文件
+  → 解析命令行和配置
+  → 创建 V8 platform / Isolate
+  → 创建 Node Environment
+  → 初始化 libuv loop 和内置绑定
+  → 执行 bootstrap 脚本
+  → 解析并加载用户入口
+  → 进入事件循环
+```
+
+命令行参数影响模块类型、实验开关、Inspector、source map、权限和诊断输出。启动阶段需要先建立运行时，再加载用户 JavaScript，否则用户代码无法访问 `process`、`Buffer` 和 `node:` 内置模块。
+
+## C++ 层和 JavaScript 层
+
+Node 的公共 API 很大一部分由 C++ binding 注册，再由 JavaScript 核心模块包装成易用接口：
+
+| 层 | 职责 |
+| --- | --- |
+| `src/node_main` 及入口 | 进程启动和参数解析 |
+| `Environment` | 把一个 V8 Isolate 与 libuv loop、模块和状态连接起来 |
+| C++ binding | 文件、网络、加密、线程和系统能力 |
+| `lib/internal` | 内部 JavaScript API、Promise 包装和错误处理 |
+| 用户模块 | 业务代码和应用生命周期 |
+
+读源码时要区分 public API、internal 模块和构建生成的绑定。`node:` 前缀的内置模块不是从磁盘 `node_modules` 解析出来的普通包。
+
+## Isolate、Context 和 Environment
+
+V8 `Isolate` 拥有堆、垃圾回收、编译状态和微任务。Node 在其上创建 Context，并把 `process`、内置模块加载器和全局 API 安装进去。`Environment` 保存这个执行环境的 Node 状态、libuv loop、句柄和退出回调。
+
+一个进程可以有多个 Isolate，例如 Worker。每个 Worker 有自己的 Environment 和事件循环，消息通信是边界。不要把 Worker 当作共享同一 JavaScript 全局对象的线程。
+
+## Bootstrap
+
+bootstrap 负责按顺序初始化：
+
+1. 解析和标准化进程参数。
+2. 设置 `process`、定时器、Buffer 和内置模块入口。
+3. 初始化 primordials 和内部错误类型。
+4. 暴露 C++ binding 的 JavaScript 包装。
+5. 选择并运行用户入口模块。
+
+初始化顺序决定了哪些 API 可以在模块加载阶段使用。阅读一个 API 时，可以从 `lib/` 的公共模块开始，找到 `internalBinding` 或 `process.binding`，再进入 `src/` 对应的 C++ 注册函数。
+
+## 事件循环入口
+
+用户脚本执行完并不代表进程结束。只要存在活跃的 Socket、定时器、文件句柄、Worker 或其他 ref'ed handle，libuv loop 就会继续运行。事件循环为空时，Node 执行退出钩子和微任务清理，再结束进程。
+
+```text
+用户同步代码结束
+  → Promise / nextTick 清空
+  → uv_run(loop)
+  → 活跃 handle 触发回调
+  → 事件循环为空
+  → beforeExit / exit
+```
+
+`beforeExit` 可能因为又创建了异步任务而再次进入事件循环，`exit` 阶段只能做同步收尾，不能等待 Promise。
+
+## 源码实验
+
+1. 用 `node --inspect-brk` 在入口第一行暂停，观察脚本执行前的全局对象。
+2. 写一个只创建 `setTimeout`、Socket 或 Worker 的脚本，比较进程何时退出。
+3. 用 `process._getActiveHandles()` 仅在诊断环境查看仍然活跃的资源，理解它不是稳定的业务 API。
+4. 对照一个 `node:fs/promises` 调用，从公共 API 跟到 internal binding 和 libuv 请求。
+
+<Callout title="源码目录会变，职责更稳定">
+版本升级后类名和文件路径可能变化。记录“谁创建状态、谁注册回调、谁拥有资源、谁触发清理”，比死记某个内部文件名更能迁移到新版本。
+</Callout>
+
+## 速查
+
+| 概念 | 作用 |
+| --- | --- |
+| V8 Isolate | JavaScript 堆、编译和 GC 边界 |
+| Context | 全局对象和执行上下文 |
+| Environment | Node 与 V8、libuv 的连接状态 |
+| bootstrap | 安装全局 API 和内置模块 |
+| libuv loop | 等待并分发系统事件 |
+| active handle | 让事件循环保持运行的资源 |

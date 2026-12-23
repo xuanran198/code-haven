@@ -1,0 +1,77 @@
+**React Native 使用 Flexbox 和 Yoga 计算布局，默认方向与 Web 不同。** 移动端布局要先确定可用区域、内容约束和安全区，再决定是否需要固定尺寸。
+
+## StyleSheet 和样式对象
+
+```tsx
+import { StyleSheet, Text, View } from "react-native"
+
+const styles = StyleSheet.create({
+  card: {
+    padding: 16,
+    borderRadius: 12,
+    backgroundColor: "#fff",
+  },
+  title: {
+    fontSize: 18,
+    fontWeight: "600",
+    color: "#111827",
+  },
+})
+
+export function Card() {
+  return (
+    <View style={styles.card}>
+      <Text style={styles.title}>任务</Text>
+    </View>
+  )
+}
+```
+
+样式是 JavaScript 对象，不能直接写 CSS 选择器、伪类或继承规则。公共 token、主题和组件样式可以组合，避免在每个页面复制颜色和间距。
+
+## Flexbox 要点
+
+| 属性 | React Native 常见用法 |
+| --- | --- |
+| `flexDirection` | 默认 `column`，横向布局设为 `row` |
+| `flex` | 分配剩余空间 |
+| `justifyContent` | 主轴分布 |
+| `alignItems` | 交叉轴对齐 |
+| `gap` | 子项间距，按项目最低版本确认支持 |
+| `flexWrap` | 换行 |
+| `alignSelf` | 单个子项覆盖交叉轴对齐 |
+
+```tsx
+<View style={{ flex: 1, flexDirection: "row", gap: 8 }}>
+  <View style={{ flex: 1 }} />
+  <View style={{ width: 80 }} />
+</View>
+```
+
+`flex: 1` 表示占用父容器剩余空间，父容器必须有可计算的尺寸。没有高度约束时，`flex: 1` 可能不会得到你想要的结果。
+
+## 尺寸和安全区
+
+React Native 的尺寸通常是逻辑像素，系统根据屏幕密度绘制。不要把 `PixelRatio` 当作设计尺寸。顶部刘海、状态栏、底部手势区域需要通过 Safe Area 处理，而不是硬编码不同手机的 padding。
+
+## 绝对定位
+
+绝对定位适合角标、浮层和覆盖层。它脱离普通布局流，必须明确父容器位置和尺寸。大面积页面不要依赖多个绝对坐标，否则字体缩放和横竖屏会让布局失效。
+
+## 文本和截断
+
+文本宽度受父容器和兄弟节点影响。长文本要设置 `numberOfLines`、`ellipsizeMode` 或允许换行，不能只靠固定高度。字体放大后仍要保证按钮可点击和信息可读。
+
+<Callout title="先画约束，再写样式">
+先写出父容器的可用宽高、主轴、边距和最小内容尺寸，再写 Flexbox。布局问题通常来自缺少约束，而不是缺少某个 CSS 属性。
+</Callout>
+
+## 速查
+
+| 问题 | 先检查 |
+| --- | --- |
+| `flex: 1` 不生效 | 父容器是否有可计算尺寸 |
+| 顶部被刘海遮住 | Safe Area 和系统栏 |
+| 文本溢出 | 宽度、换行、`numberOfLines` |
+| 横向卡片变窄 | `flexDirection`、`flexShrink`、最小宽度 |
+| 多屏布局错位 | 约束、方向、字体缩放和分支布局 |

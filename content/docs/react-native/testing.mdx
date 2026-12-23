@@ -1,0 +1,59 @@
+**React Native 测试要覆盖 JavaScript 行为、原生边界和真实设备流程。** 组件测试验证用户能看到和操作的结果，原生集成测试验证权限、模块和系统回调，E2E 验证关键链路。
+
+## 测试分层
+
+| 层级 | 工具或方式 | 适合 |
+| --- | --- | --- |
+| 单元 | Jest / `node:test` 风格断言 | 纯函数、reducer、数据层 |
+| 组件 | React Native Testing Library | role、文本、输入和状态 |
+| 原生集成 | Android/iOS 测试工程 | 权限、模块、线程和资源 |
+| E2E | Detox 或同类工具 | 登录、导航、支付、推送关键流程 |
+
+## 组件测试
+
+```tsx
+render(<LoginForm onSubmit={submit} />)
+
+fireEvent.changeText(screen.getByLabelText("邮箱"), "a@example.com")
+fireEvent.press(screen.getByRole("button", { name: "登录" }))
+
+await waitFor(() => expect(submit).toHaveBeenCalled())
+```
+
+优先查询可访问 role、label 和用户可见文本，不查询内部 class、组件实例或实现细节。异步测试要等待状态变化，不能使用固定 sleep。
+
+## Mock 边界
+
+Mock 网络、时间、随机数、存储、通知和原生模块时，保持返回形状与真实接口一致。核心业务状态和数据转换尽量使用真实实现，否则测试可能只验证 mock。
+
+## 原生模块
+
+原生模块单元测试验证参数、线程、错误和释放，设备测试验证真实权限、系统版本、后台和取消。模拟器不一定有相机、推送、蓝牙和真实性能。
+
+## E2E 隔离
+
+每个测试使用独立账号、数据和深链状态。测试结束清理缓存、通知、文件、数据库和后台任务。失败时保留截图、日志、网络和设备信息，重试只用于诊断，不能掩盖不稳定。
+
+## 发布前矩阵
+
+```text
+Android debug / release
+ iOS debug / release
+ Hermes + 目标架构
+ 低端设备 + 大字号 + 弱网
+ 冷启动 + 后台恢复 + 深链
+```
+
+<Callout title="测试输出要能回答失败原因">
+一个红色断言不够。记录平台、构建、设备、导航状态、网络、权限和截图，才能区分产品错误、环境错误和测试隔离错误。
+</Callout>
+
+## 速查
+
+| 问题 | 做法 |
+| --- | --- |
+| 组件测试脆弱 | 依赖 role、label、文本和用户行为 |
+| 异步不稳定 | `findBy` / `waitFor` 等待状态 |
+| 原生 mock 失真 | 真实接口形状 + 少量设备测试 |
+| E2E 互相污染 | 独立账号、数据、缓存和文件 |
+| 只在 release 失败 | release 构建矩阵和真机验证 |
