@@ -59,6 +59,13 @@ export function DocsMobileNav() {
             >
               全部文档
             </Link>
+            <Link
+              href="/interview"
+              onClick={close}
+              className="rounded-md px-2 py-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              前端八股文
+            </Link>
           </div>
           <Suspense fallback={<SidebarSkeleton />}>
             <MobileNavContent onNavigate={close} />

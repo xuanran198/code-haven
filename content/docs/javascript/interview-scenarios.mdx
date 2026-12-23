@@ -1,0 +1,110 @@
+把真实面试里的开放题拆成“先澄清目标，再给排查路径，最后说明取舍”。不要只报一个技术名词，要说清楚证据、边界和回滚方式。
+
+## 性能与稳定性
+
+<Question id="q-first-screen" related="javascript/browser-rendering" title="首屏从 1 秒变成 5 秒，你会怎么排查？" hot>
+
+先确认影响范围和指标口径，再把问题拆成网络、解析执行、渲染和后续长任务四段。
+
+1. 用 RUM 按版本、地域、设备和页面切分，确认是 TTFB、FCP、LCP 还是交互延迟变慢。
+2. 看 Network 的请求瀑布、缓存命中、响应体积、阻塞脚本和字体，判断是否是服务端、资源加载或缓存策略变化。
+3. 用 Performance 录制主线程，检查长任务、脚本执行、样式计算、布局和图片解码，结合 bundle 分析定位新增代码。
+4. 先恢复受影响版本或关闭高成本功能，再通过拆包、预加载关键资源、延迟非关键工作和减少布局抖动修复。
+
+回答里要说明如何证明优化生效，以及如何防止下一次发布回归。
+
+</Question>
+
+<Question id="q-search-race" related="javascript/fetch" title="搜索联想结果偶尔被旧请求覆盖，怎么处理？" hot>
+
+这是请求竞态。输入变化时给每次请求分配序号或使用 `AbortController`，只有仍然对应当前输入的响应才能写入状态。
+
+```js
+let requestId = 0
+let controller
+
+async function search(keyword) {
+  controller?.abort()
+  controller = new AbortController()
+  const id = ++requestId
+
+  try {
+    const response = await fetch(`/api/search?q=${encodeURIComponent(keyword)}`, {
+      signal: controller.signal,
+    })
+    const data = await response.json()
+    if (id === requestId) setSuggestions(data)
+  } catch (error) {
+    if (error.name !== "AbortError") setError(error)
+  }
+}
+```
+
+再加输入防抖、最小查询长度、空状态和错误状态。取消请求减少浪费，序号校验负责兜底，不能只依赖取消一定成功。
+
+</Question>
+
+<Question id="q-large-list" related="javascript/observers" title="十万条数据的表格滚动卡顿，怎么定位和优化？" hot>
+
+先用 Performance 确认是 DOM 数量、脚本计算、布局绘制还是数据请求导致，再选择方案。
+
+- DOM 数量过大时使用虚拟列表，只渲染可视区和缓冲区。
+- 行组件频繁重渲染时稳定 key，拆分状态，避免在 render 中排序、过滤和创建大对象。
+- 计算成本高时分页、分片调度或放到 Worker，避免长任务阻塞输入。
+- 滚动处理使用 `requestAnimationFrame` 或观察器，避免每个事件里强制读取布局再写布局。
+
+需要同时说明固定行高和动态行高的取舍、键盘导航和可访问性如何保留，以及如何用录制结果验证优化。
+
+</Question>
+
+<Question id="q-white-screen" related="javascript/devtools-and-performance" title="线上出现白屏，你会怎么定位和止损？" hot>
+
+先止损，再定位。监控要记录版本、路由、用户环境、资源加载错误、未捕获异常和导航阶段，白屏检测可以用根节点内容、关键元素和超时兜底判断。
+
+排查顺序通常是：发布版本对比、JavaScript 首个异常、资源 404 或 MIME 错误、动态 chunk 加载、CSP 和兼容性差异。通过 source map 还原堆栈后，优先回滚或关闭故障功能，再补充错误边界、资源重试、旧版本兼容和发布前冒烟检查。
+
+</Question>
+
+## 工程与发布
+
+<Question id="q-upload-resume" related="javascript/blob-and-file" title="大文件上传中断后如何续传？">
+
+客户端把文件切成固定大小的分片，为每个分片计算索引和校验值，并向服务端查询已经完成的分片。上传时限制并发数，失败分片指数退避重试，成功后持久化上传会话和已完成列表。
+
+服务端用文件指纹、分片索引和用户身份组成幂等键，全部分片校验通过后再合并。合并操作要能重复执行，过期会话和未完成临时文件需要清理，最终结果通过完整性校验后再返回。
+
+</Question>
+
+<Question id="q-chunk-404" related="engineering/release-deployment" title="发布后部分用户出现异步 chunk 404，怎么处理？" hot>
+
+常见原因是 HTML 已经更新，但旧页面仍在请求被清理的旧 chunk，或者 CDN 缓存了不一致的版本。资源文件应使用内容哈希并保留足够的旧版本，HTML 和静态资源要有明确的缓存策略，部署过程需要原子切换。
+
+客户端捕获动态导入失败后可以提示刷新并做有限重试，服务端保留旧资源和回滚入口。排查时要按发布版本、CDN 节点和资源 URL 对比，而不是只看应用日志。
+
+</Question>
+
+<Question id="q-permission-refresh" related="javascript/frontend-routing" title="登录后刷新页面权限错乱，如何设计路由初始化？">
+
+把初始化设计成明确状态机，至少区分 `loading`、`authenticated`、`unauthenticated` 和 `forbidden`。路由守卫等待身份、租户和权限数据完成后再决定跳转，避免在数据还没加载时把用户误判成未登录。
+
+权限配置要有单一来源，退出登录时清理内存状态、缓存请求和持久化数据。对于动态路由，刷新后重新注册并验证当前路径，服务端仍要做最终鉴权，前端守卫只负责体验和减少无效请求。
+
+</Question>
+
+<Question id="q-cors" related="network/cors" title="接口偶发 CORS 错误，你会检查哪些边界？">
+
+先确认失败的是预检还是实际请求，再对比 Origin、请求方法、自定义请求头、凭据、重定向和响应头。带凭据时不能使用通配符，预检响应需要允许实际使用的 method 和 headers，并正确设置缓存时间。
+
+还要检查 CDN、网关和本地代理是否改写了 Origin 或缓存了错误的响应。生产环境优先在同源网关层解决，开发代理只能改善本地体验，不能代替服务端的跨源策略。
+
+</Question>
+
+## 线上排查表达
+
+<Question id="q-memory-leak" related="javascript/memory-and-gc" title="页面使用一段时间后越来越卡，如何判断是不是内存泄漏？">
+
+先用 Memory 的 heap snapshot 对比多个时间点，关注 detached DOM、持续增长的集合、事件监听器、定时器和闭包引用。再用 Performance 看长任务和 GC 频率，区分内存泄漏、频繁分配和单纯计算变慢。
+
+组件销毁时清理监听器、定时器、Observer、WebSocket 和请求，缓存需要上限和淘汰策略。修复后用相同操作路径重复录制，确认快照中的保留对象和内存曲线都停止增长。
+
+</Question>

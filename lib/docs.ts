@@ -245,6 +245,11 @@ export const techs: Tech[] = [
             title: "浏览器与 V8 引擎面试题",
             description: "V8 与 Blink 边界、Isolate、JIT、微任务、垃圾回收、DOM 内存和卡顿排查。",
           },
+          {
+            slug: "interview-scenarios",
+            title: "前端场景题：性能、稳定性与发布",
+            description: "用首屏变慢、请求竞态、大列表、白屏、分片上传和 chunk 404 练习完整的问题拆解与回答路径。",
+          },
         ],
       },
     ],

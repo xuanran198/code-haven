@@ -10,6 +10,11 @@ const LINKS = [
     label: "文档",
     isActive: (p: string) => p.startsWith("/docs"),
   },
+  {
+    href: "/interview",
+    label: "前端八股",
+    isActive: (p: string) => p.startsWith("/interview"),
+  },
 ];
 
 /** 顶栏导航：根据当前地址高亮 */

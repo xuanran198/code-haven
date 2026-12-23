@@ -37,6 +37,12 @@ export default function Home() {
               开始阅读
               <ArrowRight />
             </Link>
+            <Link
+              href="/interview"
+              className={cn(buttonVariants({ variant: "outline", size: "lg" }), "px-4")}
+            >
+              前端八股文
+            </Link>
           </div>
           <p className="flex flex-wrap items-center justify-center gap-1.5 text-sm text-muted-foreground">
             <Search className="size-3.5" />
