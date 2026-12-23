@@ -1,0 +1,13 @@
+CompletableFuture 把结果、异常和依赖动作编码在完成状态中。依赖动作以 Completion 节点挂在源 Future 上，源完成时触发栈或队列中的动作。
+
+## 完成和传播
+
+complete、completeExceptionally 和取消只允许首次完成生效。后续动作根据成功或失败选择执行。异常会被 CompletionException 包装，join 和 get 的异常形式不同。
+
+## 同步与异步
+
+thenApply 可能直接在完成源的线程上运行，thenApplyAsync 把动作提交到执行器。显式执行器能隔离阻塞任务和设置线程命名。Async 不能自动解决任务取消和底层 I/O 释放。
+
+## 组合
+
+thenCompose 连接依赖 Future，thenCombine 等待两个独立结果，allOf 聚合完成信号。阅读源码时跟踪 Completion 的推入、触发和清理，理解为何一个 Future 能触发多个后续阶段。

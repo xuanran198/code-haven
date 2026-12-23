@@ -1,0 +1,47 @@
+**Terraform 用配置文件描述基础设施，再通过 provider 把资源图映射到云平台和其他 API。** 学习重点是声明式资源、State、模块、变更预览和团队协作。
+
+## 学习顺序
+
+| 阶段 | 重点 | 完成标准 |
+| --- | --- | --- |
+| HCL | 资源、变量、输出、表达式 | 能读写基础配置 |
+| Provider | 认证、版本、数据源 | 能安全读取和创建资源 |
+| State | 地址、锁、远程存储 | 能让团队共享真实状态 |
+| 模块 | 复用、输入输出、环境 | 能避免复制粘贴 |
+| 治理 | plan、审批、漂移、恢复 | 能控制生产变更 |
+
+Terraform 不是配置管理工具。它更适合管理资源生命周期，服务器内部的软件配置应交给镜像、Ansible 或应用发布系统。
+
+先用[本地入门实战](/docs/terraform/first-project)创建一个无需云账号的资源。熟悉 State 后，再看[模块协作](/docs/terraform/modules-and-workspaces)、[漂移与恢复](/docs/terraform/plan-apply-recovery)和 [IaC 工具选型](/docs/terraform/iac-tools-and-governance)。
+
+## 一次 apply
+
+```text
+configuration
+  → init providers and modules
+  → refresh remote objects
+  → build dependency graph
+  → calculate plan
+  → approve
+  → apply in dependency order
+  → write state
+```
+
+## 练习项目
+
+用模块创建一个网络、一个应用节点和一个对象存储。把开发和生产拆成独立目录，使用远程 State 和锁，先执行 plan 再 apply。故意修改平台侧资源，观察 drift，并练习 import 和恢复。
+
+## 常见边界
+
+- State 是资源身份和属性的记录，泄露它可能暴露敏感值。
+- plan 不是绝对保证，apply 前资源可能已被外部修改。
+- provider 版本和模块版本要锁定并经过升级测试。
+- destroy 对生产资源风险很高，要用权限、审批和保护规则。
+- Terraform 不能替代备份、监控和应用级迁移。
+
+## 完成清单
+
+- [ ] 能解释配置、State、远程对象和 provider 的关系。
+- [ ] 能用 plan 发现创建、更新和替换。
+- [ ] 能设计远程 State、锁和最小权限。
+- [ ] 能处理 drift、import、state mv 和失败恢复。

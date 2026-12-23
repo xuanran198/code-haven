@@ -1,0 +1,32 @@
+**Ansible 执行引擎会把 YAML 任务解析成 Play、Task 和 Action，再通过连接插件把模块传到目标主机。** 源码阅读重点是变量解析、策略、队列和回调。
+
+## 执行路径
+
+CLI 加载 inventory 和配置，解析 Playbook，建立变量上下文。Strategy 插件决定主机和任务的调度，TaskQueueManager 组织执行，connection plugin 建立连接，module runner 上传并执行模块，callback plugin 输出结果。
+
+## 变量解析
+
+变量来自 defaults、inventory、host vars、group vars、facts、注册变量、extra vars 等来源，优先级不同。调试时用 variable manager 和清晰的命名空间，避免依赖隐式覆盖。
+
+## 策略与并发
+
+linear 策略按任务同步推进，free 允许不同主机独立前进。forks 控制并发进程数量，serial 控制批次，throttle 限制单任务并发。并发越高，连接、CPU、网络和下游服务压力越大。
+
+## 阅读路线
+
+1. 从 CLI 追到 Playbook 解析。
+2. 观察变量合并和 Task 生成。
+3. 追 Strategy、队列和 worker。
+4. 追连接、模块传输和返回值。
+5. 查看 callback、failed_when 和 handler 的状态传播。
+
+在 Ansible 源码里，`lib/ansible/executor/task_queue_manager.py` 协调执行，`lib/ansible/executor/task_executor.py` 处理单任务的条件、模块调用和结果，`lib/ansible/plugins/strategy/linear.py` 提供线性策略。变量合并的入口可从 `lib/ansible/vars/manager.py` 追。运行[本地幂等练习](/docs/ansible/local-playbook-lab)时，比较第一次和第二次任务结果。
+
+[Ansible 源码](https://github.com/ansible/ansible) · [控制执行策略](https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_strategies.html)
+
+## 完成清单
+
+- [ ] 能说明控制机、连接插件和目标模块的边界。
+- [ ] 能解释变量优先级和 facts。
+- [ ] 能理解 linear、free、forks 和 serial。
+- [ ] 能从 callback 和模块结果重建一次任务执行。

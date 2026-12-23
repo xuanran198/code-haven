@@ -1,0 +1,35 @@
+**GitOps 用可追溯的声明描述期望状态，由环境内的代理自动拉取并持续调谐。** CI 验证并构建镜像，交付控制器根据审查通过的配置部署明确制品。
+
+## 变更如何到达集群
+
+```text
+应用 PR → 自动测试 → 构建并发布镜像 digest
+       → 环境配置 PR 更新 digest → 审查合并
+       → 控制器拉取 → 比较期望与实际 → 调谐并报告健康
+```
+
+配置仓库可以按应用与环境组织。关键是权限、发布历史和版本选择清楚。Git 保存镜像身份和环境配置，秘密由独立的授权机制提供。直接改集群的紧急操作要记录并回写声明，否则持续调谐可能重新覆盖。
+
+## Argo CD 和 Flux
+
+| 能力 | Argo CD | Flux |
+| --- | --- | --- |
+| 声明入口 | Application、ApplicationSet | GitRepository 等 Source，搭配 Kustomization 或 HelmRelease |
+| 查看差异 | Sync 状态、健康状态、Diff | 条件、事件与 reconcile 状态 |
+| 运行方式 | 手动同步或自动同步，可配置自愈和清理 | 控制器按声明间隔调谐，可暂停 |
+| 管理 Helm/Kustomize | 从目标仓库渲染资源 | 使用各自的调谐控制器 |
+
+`Synced` 表示 Argo CD 观察到的资源与所选声明一致。`Healthy` 描述对象健康。两者都通过后，再检查用户路径和 SLO。
+
+## 用状态判断哪里卡住
+
+| 现象 | 证据 | 处理 |
+| --- | --- | --- |
+| 仓库更新，集群没有变化 | 检查控制器观察到的 revision、路径与仓库权限 | 修正引用或等待下一次调谐 |
+| 渲染失败 | Chart、overlay、模板输入和 CRD 错误 | 在 PR 阶段渲染并检查对象 |
+| OutOfSync 反复出现 | 对比实际字段、所有者和准入修改 | 明确字段归属，精确处理预期差异 |
+| 同步完成但业务故障 | 检查 Pod、EndpointSlice、业务日志与指标 | 回退声明或暂停放量并修复 |
+
+回滚通常在环境仓库提交反向变更，引用上一份可用 digest。删除声明前先判断是否开启自动 prune，资源是否承载数据，以及是否有 finalizer 或恢复依赖。
+
+[OpenGitOps 原则](https://opengitops.dev/) · [Argo CD 自动同步](https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/) · [Flux 概念](https://fluxcd.io/flux/concepts/)

@@ -1,0 +1,13 @@
+Spring IoC 源码入口是 AbstractApplicationContext.refresh。它把 BeanDefinition、环境、后处理器、实例化和生命周期串成一次容器刷新。
+
+## refresh 主线
+
+prepareRefresh 设置状态和属性源，obtainFreshBeanFactory 创建工厂，invokeBeanFactoryPostProcessors 修改定义，registerBeanPostProcessors 注册实例后处理器，finishBeanFactoryInitialization 创建非懒加载单例，finishRefresh 发布事件。
+
+## 创建 Bean
+
+AbstractAutowireCapableBeanFactory 先实例化，再填充属性，执行 Aware 回调、BeanPostProcessor、初始化方法和销毁登记。循环依赖和早期引用在这里形成复杂交互。
+
+## 阅读技巧
+
+给 BeanDefinition、实例化策略和后处理器打断点，记录 beanName、类型和当前阶段。把一个构造器注入对象和一个代理对象分别追踪，理解容器何时替换实例引用。

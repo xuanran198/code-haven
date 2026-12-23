@@ -1,0 +1,108 @@
+**在本地发布一个带版本号的 API，制造一次业务接口故障，再切回已验证的镜像。** 准备可运行 `node --test` 的 Node.js 和 Docker，在一个空目录中创建下面的文件。示例只绑定本机端口 `18080`。
+
+## 写业务逻辑和测试
+
+```js filename="app.mjs"
+export function route(path, { version, degraded }) {
+  if (path === "/healthz") return [200, { ok: true }];
+  if (path === "/api/version") {
+    return degraded
+      ? [503, { error: "service unavailable" }]
+      : [200, { version }];
+  }
+  return [404, { error: "not found" }];
+}
+```
+
+```js filename="app.test.mjs"
+import assert from "node:assert/strict";
+import test from "node:test";
+import { route } from "./app.mjs";
+
+test("业务接口返回当前版本", () => {
+  assert.deepEqual(route("/api/version", { version: "v1", degraded: false }), [
+    200, { version: "v1" },
+  ]);
+});
+
+test("业务退化时，存活端点和业务端点表达不同事实", () => {
+  const config = { version: "v2", degraded: true };
+  assert.equal(route("/healthz", config)[0], 200);
+  assert.equal(route("/api/version", config)[0], 503);
+});
+```
+
+```js filename="server.mjs"
+import { createServer } from "node:http";
+import { route } from "./app.mjs";
+
+const config = {
+  version: process.env.APP_VERSION ?? "dev",
+  degraded: process.env.DEGRADED === "1",
+};
+
+const server = createServer((request, response) => {
+  const path = new URL(request.url, "http://localhost").pathname;
+  const [status, body] = route(path, config);
+  response.writeHead(status, { "content-type": "application/json" });
+  response.end(JSON.stringify(body));
+  console.log(JSON.stringify({ path, status, version: config.version }));
+});
+
+server.listen(8080, "0.0.0.0");
+process.once("SIGTERM", () => server.close());
+```
+
+运行 `node --test`。路由返回值和状态码是最小测试面，后续再用容器外的请求覆盖真实端口、网络和配置。
+
+## 构建和发布 v1
+
+```dockerfile filename="Dockerfile"
+FROM node:24-alpine
+WORKDIR /app
+ARG APP_VERSION=dev
+ENV APP_VERSION=$APP_VERSION
+LABEL org.opencontainers.image.version=$APP_VERSION
+COPY --chown=node:node app.mjs server.mjs ./
+USER node
+EXPOSE 8080
+CMD ["node", "server.mjs"]
+```
+
+```bash
+docker build --build-arg APP_VERSION=v1 -t delivery-lab:v1 .
+docker image inspect --format '{{.Id}}' delivery-lab:v1
+docker run -d --name delivery-lab -p 127.0.0.1:18080:8080 delivery-lab:v1
+curl --fail --retry 5 --retry-all-errors --max-time 2 http://127.0.0.1:18080/healthz
+curl --fail http://127.0.0.1:18080/api/version
+```
+
+业务接口应返回版本 `v1`。这里记录的是本地 image ID，镜像推送到仓库后还可以记录用于部署的仓库 digest。生产构建可进一步固定基础镜像摘要并验证制品来源。参见 [BuildKit 与镜像仓库](/docs/docker/buildkit-and-registry)。
+
+## 模拟发布验证失败
+
+```bash
+docker build --build-arg APP_VERSION=v2 -t delivery-lab:v2 .
+docker stop delivery-lab
+docker rm delivery-lab
+docker run -d --name delivery-lab -e DEGRADED=1 \
+  -p 127.0.0.1:18080:8080 delivery-lab:v2
+curl --fail --retry 5 --retry-all-errors --max-time 2 http://127.0.0.1:18080/healthz
+curl -i http://127.0.0.1:18080/api/version
+docker logs delivery-lab
+```
+
+先看到存活检查 200，随后看到业务接口 503。日志中的 `status` 和 `version` 能证明失败来自 v2。生产发布应把核心业务冒烟检查和用户指标纳入放量决策。
+
+## 回滚和清理
+
+```bash
+docker stop delivery-lab
+docker rm delivery-lab
+docker run -d --name delivery-lab -p 127.0.0.1:18080:8080 delivery-lab:v1
+curl --fail --retry 5 --retry-all-errors --max-time 2 http://127.0.0.1:18080/api/version
+docker stop delivery-lab
+docker rm delivery-lab
+```
+
+看到 `{"version":"v1"}` 后记录旧版本、失败状态、恢复动作和验证结果。下一步可以把 `node --test` 接入 [GitHub Actions](/docs/cicd/github-actions)，并用 [Kubernetes 滚动更新](/docs/kubernetes/production-operations)替代这个实验里的单容器替换。

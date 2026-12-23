@@ -1,0 +1,29 @@
+**调度选择已有节点，HPA 改变副本数，节点伸缩改变可用容量。** 三个环节用的信号不同，排障时先确定阻塞在哪一环。
+
+## 从 Pod 到节点
+
+Scheduler 从未绑定节点的 Pod 开始，先按资源请求、节点属性、亲和性、拓扑、污点和卷约束筛选节点，再给候选节点打分。选出的节点必须能满足必需约束。`preferred` 偏好影响排序，`required` 约束影响是否可调度。
+
+| 目标 | 常见配置 | 失效时的信号 |
+| --- | --- | --- |
+| 将应用留在特定节点池 | nodeSelector、node affinity、taint 与 toleration | Events 显示节点标签或污点不匹配 |
+| 将副本分散到不同域 | topology spread constraints | 可用区少、拓扑键错误或分布限制导致 Pending |
+| 依据需求预留容量 | CPU、内存 requests 与配额 | `Insufficient cpu`、配额拒绝 |
+| 控制运行时上限 | CPU、内存 limits | CPU throttling、`OOMKilled` |
+
+## 三层扩缩容
+
+- **HPA**用负载指标调节工作负载副本数。CPU utilization 指标依赖已配置的 CPU request，额外需要可用的指标 API。
+- **VPA**建议或调整 Pod 的资源请求，行为由实现和更新策略决定。若 HPA 按 CPU 请求量的比例伸缩，改变请求量也会改变它的输入。
+- **节点自动伸缩**通过观察不可调度工作负载或节点利用率，供给或回收节点。节点开机、拉镜像和应用预热都需要时间。
+
+用同一个服务计算 HPA 的直觉：当前 4 个副本，平均 CPU 利用率 90%，目标 60%，按比例得到 6 个副本。实际执行还受容忍区间、样本缺失、实例就绪、稳定窗口和最小最大副本约束。
+
+## 延迟没有随副本数下降
+
+1. 查看 `kubectl describe hpa` 的指标值、条件和事件。
+2. 核对新副本是否 Pending，或已启动但仍未 Ready。
+3. 比较每个副本的流量、队列长度和下游连接池。
+4. 如果数据库已经饱和，继续增加前端副本可能增加连接和重试压力。限制并发、修复慢查询或按队列长度伸缩可能更直接。
+
+[Kubernetes Scheduling Framework](https://kubernetes.io/docs/concepts/scheduling-eviction/scheduling-framework/) · [HPA 算法与行为](https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/)

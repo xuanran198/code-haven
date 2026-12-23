@@ -1,0 +1,23 @@
+手写题先写不变量和失败行为，再实现主路径。并发题还要写取消、关闭和资源上限。
+
+<Question id="q-java-lru" related="java/collections" title="如何手写一个线程安全的 LRU？">
+用 access-order 的 LinkedHashMap 表达淘汰顺序，重写 removeEldestEntry 限制容量。若多个线程访问，用一把锁保护 get、put 和淘汰的复合操作。先定义 null、容量、过期和命中统计边界。
+</Question>
+
+<Question id="q-java-rate-limit" related="java/concurrent-collections" title="如何实现一个限流器？">
+令牌桶维护容量、补充速率和上次更新时间。取令牌是复合更新，使用锁或原子状态。时钟使用单调时间，拒绝或等待都要有上限，并暴露剩余令牌、拒绝数和等待时间。
+</Question>
+
+<Question id="q-java-concurrency-pool" related="java/thread-pools" title="如何设计一个有限并发任务执行器？">
+用有界队列接收任务，用 Semaphore 或固定执行器限制活动任务。提交时返回明确的拒绝结果，任务带截止时间和取消句柄。关闭先停止接收，再等待有限时间，最后中断并清理队列。
+</Question>
+
+<Question id="q-java-aggregate" related="java/completable-future" title="如何并发聚合多个下游结果？">
+给每个分支同一个总截止时间，使用显式执行器和有界并发。一个分支失败时按业务决定取消其他分支或返回部分结果。记录分支错误，不能用空值掩盖超时与权限失败。
+</Question>
+
+## 边界测试
+
+- 空输入、重复键、容量为零和最大值。
+- 任务被取消、执行器关闭和队列已满。
+- 时钟回拨、下游超时、异常重试和资源释放。

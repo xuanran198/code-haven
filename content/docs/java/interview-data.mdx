@@ -1,0 +1,23 @@
+数据访问题要把数据库、事务、缓存和消息放在同一条可靠性链路上回答。
+
+<Question id="q-java-jpa-nplus1" related="java/jpa-and-transactions" title="JPA 的 N+1 查询怎么发现和修复？">
+列表查询拿到 N 个实体后逐条访问懒加载关联，就会额外发 N 次查询。用 SQL 日志、统计和测试发现，再用投影、fetch join、EntityGraph 或批量抓取按用例加载，最后验证分页和返回数据没有重复。
+</Question>
+
+<Question id="q-java-transaction-isolation" related="java/jpa-and-transactions" title="事务隔离级别解决什么问题？">
+隔离级别约束并发事务看到的中间状态，涉及脏读、不可重复读和幻读。更高隔离通常带来锁、冲突和吞吐成本。选择要结合业务不变量、数据库实现和重试策略，不是越高越好。
+</Question>
+
+<Question id="q-java-cache-consistency" related="java/cache-and-redis" title="更新数据库后如何处理缓存？">
+常见 Cache-Aside 写路径先提交数据库，再删除缓存。并发读可能把旧值写回，因此按允许陈旧时间选择版本号、延迟双删、失效消息、互斥重建或直接绕过缓存。缓存故障时要保护数据库回源容量。
+</Question>
+
+<Question id="q-java-message-idempotent" related="java/messaging" title="为什么至少一次投递要求消费者幂等？">
+消费者处理成功但提交位点失败时，消息会再次投递。用业务唯一键、消息 ID 和处理记录检测重复，把状态更新和去重放在同一事务或可恢复边界中，重试和死信也要保留原因。
+</Question>
+
+## 复习清单
+
+- [ ] 能说明连接池耗尽和数据库慢的区别。
+- [ ] 能画出事务发件箱的状态变化。
+- [ ] 能说出重试会如何放大下游压力。

@@ -1,0 +1,21 @@
+Kubernetes 面试要围绕声明式控制、对象关系和故障证据回答。先指出哪个控制环节没有收敛，再给出验证路径。
+
+<Question id="q-k8s-pod-deployment" related="kubernetes/core-objects" title="Pod、ReplicaSet 和 Deployment 的关系是什么？" hot>
+Pod 是运行单元，ReplicaSet 保证匹配标签的 Pod 副本数，Deployment 管理 ReplicaSet 的版本和滚动更新。删除一个 Pod 时，ReplicaSet 会补回副本，删除 Deployment 才会影响其控制的整个发布对象。
+</Question>
+
+<Question id="q-k8s-service" related="kubernetes/networking-and-storage" title="Service 为什么能访问不断变化的 Pod？">
+Service 通过 selector 选择 Pod，EndpointSlice 记录当前后端地址，kube-proxy 或数据面规则把稳定的虚拟地址转到后端。Pod IP 可以变化，Service 地址保持稳定。
+</Question>
+
+<Question id="q-k8s-probe" related="kubernetes/production-operations" title="readiness 和 liveness 有什么区别？">
+readiness 只决定实例是否接收流量，失败时通常从 Service 后端移除。liveness 判断进程是否需要重启。startup 可以在慢启动期间暂时抑制前两者，避免应用尚未初始化就被杀掉。
+</Question>
+
+<Question id="q-k8s-pending" related="kubernetes/troubleshooting-and-upgrades" title="Pod 一直 Pending 如何排查？" hot>
+先看 describe 和 Events。若 PodScheduled 为 False，查 requests、节点容量、污点、亲和性、PVC 和配额。已绑定节点的 Pending Pod 还可能在等待拉取镜像、挂载卷或完成初始化，从容器状态和节点事件确认。
+</Question>
+
+<Question id="q-k8s-secret" related="kubernetes/access-and-workload-security" title="Kubernetes Secret 安全吗？">
+Secret 对象通常只是 base64 编码，真正的保护依赖 API 访问控制、etcd 加密、RBAC、审计、外部密钥系统和最小权限。不要把 Secret 直接写入镜像、Git 或普通日志。
+</Question>

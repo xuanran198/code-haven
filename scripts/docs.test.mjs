@@ -41,6 +41,7 @@ test("核心技术板块都具备基础、进阶、源码和面试内容", () =>
     "network",
     "algorithms",
     "observability",
+    "java",
   ]) {
     const tech = topics.find((item) => item.slug === slug);
     assert.ok(tech, slug);
@@ -84,6 +85,10 @@ test("中英文空格、缩写、范围和题目定位", () => {
     assert.equal(first(q), "/docs/network/http-cache");
   }
   assert.equal(first("ts 泛型"), "/docs/typescript/generics");
+  assert.equal(first("JDK", "java"), "/docs/java/jdk-and-first-program");
+  assert.equal(first("OpenJDK HashMap 源码", "java"), "/docs/java/source-hashmap");
+  assert.equal(first("CompletableFuture", "java"), "/docs/java/completable-future");
+  assert.equal(first("Java 学习路线", "java"), "/docs/java/learning-path");
   assert.equal(first("事件循环"), "/docs/javascript/event-loop");
   assert.equal(
     first("setTimeout 设置的时间为什么不准"),

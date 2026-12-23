@@ -1,0 +1,21 @@
+DevSecOps 面试要从威胁、身份、供应链、运行时和响应闭环回答。重点是控制如何落地和如何证明有效。
+
+<Question id="q-devsecops-threat" related="devsecops/learning-path" title="威胁建模应该从哪里开始？" hot>
+先列资产、信任边界、数据流、身份和攻击者能力，再按欺骗、篡改、抵赖、信息泄露、拒绝服务和权限提升识别威胁。每个威胁要对应缓解和验证方式。
+</Question>
+
+<Question id="q-devsecops-sbom" related="devsecops/artifact-verification" title="SBOM 和镜像扫描分别解决什么？">
+SBOM 描述制品包含哪些组件、版本和来源，便于影响分析。扫描把组件与漏洞库或策略比较，给出风险结果。没有 SBOM 很难快速确定受影响范围。
+</Question>
+
+<Question id="q-devsecops-secret" related="devsecops/supply-chain-and-secrets" title="为什么把密钥放进 CI Secret 仍可能泄露？" hot>
+不可信任务可能读取环境变量，命令和错误会打印，缓存和制品可能保存文件，fork 和日志权限也可能扩大范围。应使用短期身份、最小权限、脱敏、隔离 Runner 和轮换。
+</Question>
+
+<Question id="q-devsecops-container" related="devsecops/runtime-hardening" title="容器安全的关键控制有哪些？">
+非 root、只读文件系统、最小 capabilities、seccomp、资源限制、网络策略、固定镜像、扫描签名和运行时检测需要组合使用，单独依赖镜像扫描不够。
+</Question>
+
+<Question id="q-devsecops-response" related="devsecops/compliance-and-response" title="漏洞发现后第一步做什么？">
+先判断暴露和可利用性，撤销受影响凭证、限制入口或隔离资产，保护日志和制品证据，再修复、验证、发布和复盘。响应要记录时间线和影响范围。
+</Question>

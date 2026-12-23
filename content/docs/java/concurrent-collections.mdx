@@ -1,0 +1,38 @@
+并发集合把部分同步协议放进数据结构。它们只保证文档声明的单次操作安全，复合业务仍要设计原子边界。
+
+## 常用容器
+
+| 容器 | 特点 |
+| --- | --- |
+| `ConcurrentHashMap` | 高并发读写，禁止空键和空值 |
+| `BlockingQueue` | 生产者消费者协作，支持等待和超时 |
+| `CopyOnWriteArrayList` | 读多写少，写入复制数组 |
+| `ConcurrentLinkedQueue` | 非阻塞队列，适合快速入队 |
+| `ConcurrentSkipListMap` | 并发有序映射 |
+
+`ConcurrentHashMap.computeIfAbsent` 的映射函数可能在竞争中等待，函数中不要执行长时间阻塞或递归修改同一 Map。缓存初始化还要考虑异常是否缓存、过期和并发重建。
+
+```java
+var counts = new ConcurrentHashMap<String, LongAdder>();
+counts.computeIfAbsent("java", key -> new LongAdder()).increment();
+
+var queue = new ArrayBlockingQueue<Task>(100);
+queue.offer(task, 200, TimeUnit.MILLISECONDS);
+```
+
+## 协调器
+
+`CountDownLatch` 等待一次性事件，`CyclicBarrier` 等待一组线程到达同一阶段，`Semaphore` 限制同时进入的数量，`Phaser` 支持动态注册的多阶段任务。所有等待都要有截止时间和中断策略。
+
+`BlockingQueue` 是背压边界。生产者 `put` 会等待容量，`offer` 可带超时并把拒绝反馈给调用者。队列容量不是越大越好，过大只会增加等待时间和内存。
+
+## 读写边界
+
+并发容器的迭代器通常是弱一致的，不会抛出 fail-fast，但也不保证看到遍历期间的全部更新。若需要一致快照，复制或在业务层加锁。不要把容器安全误解为元素对象本身安全。
+
+## 选型检查
+
+- 读多写少且列表很小，评估 `CopyOnWriteArrayList`。
+- 需要按键统计，使用 `LongAdder` 等并发值。
+- 需要限制外部调用并发，使用 `Semaphore` 或有界执行器。
+- 需要有序遍历，选择并发有序容器，明确排序成本。

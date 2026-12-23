@@ -1,0 +1,34 @@
+Java 测试应按边界分层。单元测试快且数量多，集成测试验证真实协议，端到端测试覆盖少数最重要路径。
+
+## JUnit Jupiter
+
+测试名称表达行为，参数化测试覆盖输入矩阵，生命周期钩子只负责资源准备和清理。断言失败应包含业务上下文。异步测试使用明确的等待和超时，不用固定 sleep。
+
+```java
+@Test
+void rejectsBlankTitle() {
+    var error = assertThrows(IllegalArgumentException.class,
+        () -> taskService.create(new CreateTask("  ")));
+    assertEquals("title must not be blank", error.getMessage());
+}
+```
+
+## Mockito 边界
+
+Mock 适合隔离慢、不可控或尚未实现的外部边界。不要把所有内部类都 mock，避免测试只验证调用次数。对数据库、序列化、线程和时间等关键边界保留真实实现测试。
+
+## Spring 测试
+
+`@WebMvcTest` 适合控制器切片，`@DataJpaTest` 适合持久化切片，`@SpringBootTest` 启动完整上下文。测试上下文过多会变慢，按职责复用并清理污染。
+
+## Testcontainers
+
+用真实数据库、Redis、消息代理验证方言、索引、事务和序列化。容器版本固定，测试数据独立，容器日志在失败时保留。CI 中缓存镜像但不共享可变业务数据。
+
+## 契约和性能
+
+消费者契约锁定状态码、字段和错误模型。性能测试说明负载、数据分布、预热、环境和目标指标，使用 JMH 测局部代码，使用压测工具测完整服务。
+
+## 可靠性清单
+
+覆盖重复请求、超时、取消、权限、空值、边界大小、并发写、数据库故障和优雅停机。测试失败时能指出平台、版本、数据和日志，而不是只有一个断言行号。

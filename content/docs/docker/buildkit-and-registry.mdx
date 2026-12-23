@@ -1,0 +1,39 @@
+**BuildKit 负责求解构建依赖并导出镜像。** OCI 仓库负责保存与分发 manifest、配置和层。一次发布通过 digest 标识具体的构建结果。
+
+## 构建缓存看什么
+
+| 机制 | 作用 | 例子 |
+| --- | --- | --- |
+| 层缓存 | 重用输入相同的构建步骤 | 锁文件不变时重用依赖安装步骤 |
+| Cache mount | 保存可重新下载的数据 | npm 包管理器下载缓存 |
+| Secret mount | 在指定步骤临时提供敏感配置 | 访问私有包仓库的配置文件 |
+| 外部缓存 | 在 CI Runner 之间复用已构建结果 | 仓库缓存或平台缓存 |
+
+```dockerfile
+# syntax=docker/dockerfile:1
+FROM node:24-alpine AS deps
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN --mount=type=cache,target=/root/.npm npm ci
+```
+
+项目需要已有的 `package-lock.json`。私有依赖可通过 `docker buildx build --secret id=npmrc,src=./private.npmrc` 传给构建器，在 Dockerfile 对应步骤用 `RUN --mount=type=secret,id=npmrc,target=/root/.npmrc npm ci`。构建脚本依旧要避免把凭证输出到日志或复制到产物。
+
+## 多架构与仓库
+
+在已配置构建器和镜像仓库的项目中，可以在同一发布标签下构建多个平台。下面的变量需换成自己有推送权限的仓库。
+
+```bash
+docker buildx ls
+docker buildx build --platform linux/amd64,linux/arm64 \
+  -t "$IMAGE_REPOSITORY:1.0.0" --push .
+docker buildx imagetools inspect "$IMAGE_REPOSITORY:1.0.0"
+```
+
+镜像索引列出多个平台对应的 manifest。客户端拉取时根据平台选择相应镜像。构建可用原生节点、模拟器或交叉编译，原生依赖需要在目标平台验证。开发机能运行一个架构的镜像，是该架构的验证结果。
+
+## 发布记录与复现
+
+标签便于定位版本，digest 固定 manifest 或镜像索引。部署记录保存 `仓库名@sha256:…`、源码提交、构建平台和生成时间。版本推广要确认镜像仓库的保留策略，确保回滚所需 digest 仍可拉取。扫描与签名覆盖范围也要与多架构发布一致。继续阅读[制品验证](/docs/devsecops/artifact-verification)。
+
+[Docker 缓存优化](https://docs.docker.com/build/cache/optimize/) · [构建密钥](https://docs.docker.com/build/building/secrets/) · [多平台构建](https://docs.docker.com/build/building/multi-platform/)

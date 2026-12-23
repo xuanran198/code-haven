@@ -1,0 +1,40 @@
+Java 的类型决定可存储的值和可用操作。字段、数组元素、方法参数和局部变量各有初始化与作用域规则。
+
+## 八种原始类型
+
+| 类型 | 含义 | 典型用法 |
+| --- | --- | --- |
+| `byte`、`short` | 有符号 8、16 位整数 | 字节数据、按协议读取短整数 |
+| `int`、`long` | 有符号 32、64 位整数 | 数量、偏移、毫秒值，长字面量用 `L` |
+| `float`、`double` | IEEE 754 二进制浮点数 | 测量、近似计算，`float` 字面量用 `F` |
+| `char` | 无符号 16 位 UTF-16 代码单元 | 操作字符编码单元 |
+| `boolean` | `true` 或 `false` | 条件和状态 |
+
+类、接口和数组是引用类型，可以持有对象引用或 `null`。字段和数组元素有默认值，例如引用默认 `null`。读取局部变量前需要确定赋值。局部变量可用 `var` 从初始化表达式推断静态类型，方法签名和字段类型需要显式声明。
+
+## 转换、精度与溢出
+
+```java filename="Numbers.java"
+public class Numbers {
+    public static void main(String[] args) {
+        int count = 3;
+        System.out.println(count / 2);          // 1
+        System.out.println(count / 2.0);        // 1.5
+        System.out.println((byte) 130);         // -126
+        System.out.println(50_000 * 50_000);    // -1794967296
+        System.out.println(50_000L * 50_000);   // 2500000000
+    }
+}
+```
+
+运算先按操作数类型执行，赋值随后发生。即使接收变量是 `long`，两个 `int` 的乘法也会先按 `int` 计算。对溢出敏感的计数用 `Math.addExact` 或 `Math.multiplyExact`，在超出范围时立即失败。金额应指定业务精度和舍入规则。 [BigDecimal 与金额](/docs/java/strings-and-numbers)
+
+## 装箱、判空与比较
+
+- `Integer`、`Long` 等包装类型可放进泛型集合，并能表示缺失值。对 `null` 自动拆箱会抛出 `NullPointerException`。
+- 两个包装引用使用 `==` 比较对象身份，部分装箱结果可复用缓存。比较包装值用 `equals` 或 `Objects.equals`。一边是原始数值时，运算可能先拆箱。
+- `obj != null && obj.isReady()` 借助短路判断避免空引用访问。`&` 和 `|` 用在布尔值时会求值两边，用在整数时逐位运算。
+- `>>` 保留符号位，`>>>` 右移并补零。混合位运算与比较时用括号明确顺序。
+- 用 `Double.isNaN` 判断 NaN。误差比较按业务尺度选择容差，并单独处理无穷和非数值。
+
+[JLS 21 类型与转换](https://docs.oracle.com/javase/specs/jls/se21/html/index.html)

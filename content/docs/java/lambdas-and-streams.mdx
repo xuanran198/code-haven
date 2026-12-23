@@ -1,0 +1,54 @@
+Lambda 让行为可以作为值传递，Stream 把一组数据的转换、过滤和聚合组织成惰性流水线。它们减少循环样板，但不能隐藏副作用、异常和资源成本。
+
+## 函数式接口
+
+函数式接口只有一个抽象方法。`Predicate<T>` 返回布尔值，`Function<T, R>` 做转换，`Consumer<T>` 消费值，`Supplier<T>` 延迟提供值，`UnaryOperator<T>` 和 `BinaryOperator<T>` 是同类型变换。
+
+```java
+Predicate<String> valid = text -> text != null && !text.isBlank();
+Function<String, Integer> length = String::length;
+Consumer<String> log = System.out::println;
+```
+
+Lambda 捕获的局部变量必须是 final 或 effectively final。捕获对象引用后，引用不能重新指向其他对象，但对象内部仍可能被修改。跨线程传递捕获状态时仍需同步。
+
+## Stream 的执行模型
+
+Stream 由源、零个或多个中间操作和一个终结操作组成。中间操作惰性执行，终结操作触发遍历。一个 Stream 只能消费一次。`map` 改变元素，`filter` 保留元素，`flatMap` 展开嵌套流，`sorted` 和 `distinct` 可能需要缓存元素。
+
+```java
+record Sale(String category, int amount) {}
+
+var totals = sales.stream()
+    .filter(sale -> sale.amount() > 0)
+    .collect(Collectors.groupingBy(
+        Sale::category,
+        Collectors.summingInt(Sale::amount)
+    ));
+```
+
+`collect` 适合构造集合和分组，`reduce` 适合满足结合律的归约。不要在 `reduce` 中共享可变容器。需要精确类型时使用 `mapToInt`、`mapToLong` 或 `mapToDouble`，避免不必要的装箱。
+
+## Optional 的边界
+
+`Optional` 适合作为可能缺失的返回值。不要把它用于字段、JPA 实体属性或每个参数。`orElse` 会先计算备用值，备用值昂贵或有副作用时使用 `orElseGet`。
+
+```java
+String displayName = userRepository.find(id)
+    .map(User::displayName)
+    .filter(name -> !name.isBlank())
+    .orElseGet(() -> "anonymous");
+```
+
+`Optional.get` 会把缺失转成异常。优先 `orElseThrow` 并提供业务原因。对集合返回空集合比返回 `Optional<List<T>>` 更容易组合。
+
+## 并行流边界
+
+并行流适合数据量足够大、计算独立、无阻塞、归约可结合且没有共享副作用的任务。公共线程池会和其他使用者竞争。服务端请求通常应使用显式执行器控制预算，而不是默认并行流。
+
+## 速查
+
+- 要求顺序时选择有序源或显式排序，不能依赖当前实现的遍历顺序。
+- `peek` 主要用于诊断，不应承载业务副作用。
+- `Collectors.toList()` 不承诺具体可变性和实现类型，需要明确契约时使用 `toUnmodifiableList` 或 `toCollection`。
+- 发生异常时记录输入上下文，避免在 lambda 内吞掉异常。

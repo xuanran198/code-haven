@@ -1,0 +1,34 @@
+**Terraform 执行引擎把配置解析成图，再通过 provider RPC 读取和修改远程资源。** 源码阅读要关注图节点、动态值、State 和诊断如何在阶段之间传递。
+
+## 执行阶段
+
+init 解析模块并安装 provider，validate 检查配置，refresh 读取现有资源，plan 计算差异，apply 按依赖图执行。每个阶段都可能产生未知值和诊断，不能把 HCL 解析结果直接当成最终资源属性。
+
+## Provider 边界
+
+Terraform Core 负责配置、图、State 和生命周期，Provider 负责具体平台 API、资源 schema、读取、创建、更新和删除。RPC 协议让 provider 可以独立版本化，但也要求处理超时、重试、限流和诊断。
+
+## 图与并发
+
+资源节点由引用和隐式依赖连接，depends_on 可补充无法从表达式推导的依赖。没有依赖的节点可以并行执行。并发过高会触发平台限流，Provider 需要在请求层重试，配置也可以限制 parallelism。
+
+## 阅读路线
+
+1. 从 CLI 子命令追到配置加载。
+2. 查看图构建和资源地址。
+3. 追 refresh、plan 和 apply 的状态转换。
+4. 观察 provider RPC 的 schema、诊断和超时。
+5. 对照 State 写入和锁释放路径。
+
+在 Terraform 源码里从 `internal/command/plan.go` 进入计划命令，在 `internal/terraform/context_plan.go` 与 `internal/terraform/graph.go` 跟踪计划及图遍历，然后用 `internal/providers/provider.go` 查看 Terraform Core 与 Provider 间的接口。计划里的 unknown value 需要等 apply 后才能确定，例如新建资源的云端 ID。
+
+用[本地项目](/docs/terraform/first-project)执行 `terraform show -json` 查看计划中的变化与未知值。只在受控本地环境查看计划 JSON，因为结构化输出可能包含明文敏感信息。
+
+[Terraform 源码](https://github.com/hashicorp/terraform) · [Terraform internals 文档](https://developer.hashicorp.com/terraform/internals)
+
+## 完成清单
+
+- [ ] 能说明 Core 和 Provider 的职责边界。
+- [ ] 能解释 unknown、planned value 和实际值。
+- [ ] 能理解依赖图与并发。
+- [ ] 能从日志判断失败发生在图、RPC、平台还是 State。

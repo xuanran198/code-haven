@@ -1,0 +1,58 @@
+线程是可调度的执行单元。Java 代码通过共享内存、消息传递或任务队列协作。先决定任务能否取消、是否有截止时间，再选线程、执行器或虚拟线程。
+
+## 创建与生命周期
+
+`Runnable` 表示没有返回值的任务，`Callable<T>` 可以返回值并抛出异常。直接 `new Thread` 适合演示或少量长期线程，服务端应通过执行器管理数量、命名、异常和关闭。
+
+```java
+var worker = new Thread(() -> {
+    try {
+        doWork();
+    } catch (InterruptedException interrupted) {
+        Thread.currentThread().interrupt();
+    }
+}, "report-worker");
+worker.start();
+worker.join();
+```
+
+`interrupt` 是协作式取消信号，不是强制杀死。阻塞操作抛出 `InterruptedException` 后应清理并传播，不能捕获后静默继续。`join`、`Future.get` 和队列操作也可能响应中断。
+
+## 监视器与显式锁
+
+`synchronized` 同时提供互斥和进入、退出时的内存可见性。锁对象应是私有且稳定的对象，避免锁 `this`、字符串常量或可被外部访问的对象。`ReentrantLock` 支持可中断获取、公平选项和多个 `Condition`，但需要在 `finally` 释放。
+
+```java
+private final Lock lock = new ReentrantLock();
+private final Condition notEmpty = lock.newCondition();
+
+void put(Item item) throws InterruptedException {
+    lock.lockInterruptibly();
+    try {
+        while (full()) notEmpty.await();
+        add(item);
+        notEmpty.signal();
+    } finally {
+        lock.unlock();
+    }
+}
+```
+
+`wait`、`notify` 和 `notifyAll` 必须在同一监视器内使用。等待条件用 `while`，因为可能虚假唤醒，也可能被其他线程先消费条件。
+
+## 读写与锁顺序
+
+读多写少时可评估 `ReadWriteLock` 或 `StampedLock`，但锁升级、乐观读验证和写入饥饿都增加复杂度。多个锁要规定全局获取顺序，保持临界区短小，禁止在持锁期间调用不受控的外部代码。
+
+## 原子变量与不可变对象
+
+单一计数器用 `AtomicLong`。高并发计数可评估 `LongAdder`，但 `sum()` 是近似快照。多个字段需要一起保持不变量时，原子变量不能替代锁或不可变快照。优先通过不可变对象、消息传递和线程封闭减少共享。
+
+## 排障清单
+
+- 线程池满但 CPU 低：检查下游阻塞、队列和连接池。
+- 线程互相等待：抓 `jstack`，按锁拥有者形成等待图。
+- 数据偶发错误：检查共享变量是否安全发布、复合操作是否原子。
+- 取消无效：检查任务是否阻塞在不可中断 API，是否清理了 Future、Socket 和临时文件。
+
+相关的 happens-before 规则见 [Java 内存模型](/docs/java/java-memory-model)，线程池容量见 [线程池](/docs/java/thread-pools)。

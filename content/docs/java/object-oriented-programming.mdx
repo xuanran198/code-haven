@@ -1,0 +1,51 @@
+类把状态、行为和约束放在一起。用构造器准备可用对象，用公开方法保护内部状态，再用接口描述调用方依赖的能力。
+
+## 访问控制与生命周期
+
+| 语法 | 含义 |
+| --- | --- |
+| `private` | 在声明所在的顶层类型内可访问，包括其嵌套类型 |
+| 无修饰符 | 包访问权限 |
+| `protected` | 同包访问，子类跨包还受访问表达式类型约束 |
+| `public` | 允许外部访问，命名模块还受导出规则约束 |
+| `static` | 成员属于类，静态方法没有实例接收者 |
+| `final` | 变量只能赋值一次，方法禁止重写，类禁止继承 |
+
+以 JDK 21 为例，实例初始化先走父类构造过程，再按顺序执行本类实例初始化和构造器主体。构造中调用可重写方法或把 `this` 发布给异步回调，可能让其他代码读到未初始化字段。`final` 引用可以指向内部仍可修改的对象。
+
+## 接口、抽象类与组合
+
+接口描述能力，可声明默认、静态和私有方法。抽象类适合多个实现共享状态或实现步骤。组合让策略可替换，测试中也能注入最小实现。
+
+```java filename="Shipping.java"
+public class Shipping {
+    interface Pricing {
+        int feeInCents(int items);
+    }
+
+    record Checkout(Pricing pricing) {
+        int shipping(int items) {
+            if (items <= 0) throw new IllegalArgumentException("items must be positive");
+            return pricing.feeInCents(items);
+        }
+    }
+
+    public static void main(String[] args) {
+        var checkout = new Checkout(items -> items >= 3 ? 0 : 500);
+        System.out.println(checkout.shipping(2)); // 500
+        System.out.println(checkout.shipping(3)); // 0
+    }
+}
+```
+
+实例方法调用由静态类型完成签名检查，再根据实例类型分派重写的方法。两个无子类型关系的接口提供同签名默认方法时，实现类要解决冲突。
+
+## Object 契约与不可变对象
+
+- `equals` 满足自反、对称、传递、一致，并对 `null` 返回 `false`。值对象显式选择参与比较的字段。
+- 相等对象必须有相同的 `hashCode`。不相等对象可以同哈希。对象作为哈希键期间，保持参与等值计算的字段稳定。
+- `toString` 供诊断使用。记录业务编号或安全摘要，避免输出密码、令牌等敏感数据。
+- 用 `private final` 持有字段，在入参与返回边界复制可变数据。`List.copyOf` 只保护列表结构。
+- 标识型对象可按稳定标识比较，值型对象按业务组成值比较。ORM 实体持久化前后的标识变化需要单独考虑。 [JPA 实体状态](/docs/java/jpa-and-transactions)
+
+[Object API](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Object.html)

@@ -1,0 +1,21 @@
+Linux 面试要把命令、内核对象和故障证据联系起来。回答时先说明现象，再给出验证命令和修复边界。
+
+<Question id="q-linux-process-thread" related="linux/processes-and-networking" title="进程和线程有什么区别？" hot>
+进程拥有独立地址空间、文件表和资源边界，线程共享进程地址空间和大部分资源。线程切换和通信成本通常更低，但共享内存带来同步和故障传播问题。
+</Question>
+
+<Question id="q-linux-zombie" related="linux/processes-and-networking" title="僵尸进程是怎么产生的？">
+子进程退出后保留退出状态，父进程尚未 wait 时会成为僵尸。它不再执行，但会占用进程表项。应修复父进程的回收逻辑，而不是只 kill 僵尸本身。
+</Question>
+
+<Question id="q-linux-timewait" related="linux/processes-and-networking" title="TIME_WAIT 为什么很多？">
+主动关闭 TCP 连接的一方会进入 TIME_WAIT，用于处理延迟报文并避免旧连接干扰新连接。短连接高峰、连接池配置和主动关闭方向都会影响数量，不能只用调小超时解决。
+</Question>
+
+<Question id="q-linux-load" related="linux/production-administration" title="load average 高说明什么？" hot>
+它表示一段时间内处于可运行或不可中断等待的任务量。可能来自 CPU 饱和、磁盘 I/O、网络文件系统或锁等待，必须结合 run queue、iowait、vmstat 和进程状态判断。
+</Question>
+
+<Question id="q-linux-disk-full" related="linux/storage-memory-and-cgroups" title="磁盘看起来还有空间却写不进去怎么办？">
+检查 inode 是否耗尽、进程是否持有已删除文件、挂载是否只读、配额和权限是否限制写入。df、df -i、lsof +L1 和挂载信息可以区分这些原因。
+</Question>

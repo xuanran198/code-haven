@@ -35,8 +35,11 @@ const aliases = new Map([
   ["ts", "typescript"],
   ["nodejs", "node.js"],
   ["node", "node.js"],
+  ["springboot", "springboot"],
   ["rn", "reactnative"],
   ["reactnative", "reactnative"],
+  ["k8s", "kubernetes"],
+  ["cicd", "ci/cd"],
   ["dp", "动态规划"],
   ["eventloop", "事件循环"],
   ["webapi", "浏览器"],
@@ -121,6 +124,8 @@ export function searchIndex(index: SearchEntry[], tokens: string[], scope = ""):
     else if (heading === query) score += entry.level === 4 ? 85 : 60;
     else if (entry.level === 4 && heading.includes(query)) score += 30;
     else if (page && title.includes(subjectQuery)) score += 14;
+    if (page && tech === query && !title.includes(query)) score += 100;
+    if (page && tech === query && entry.href.endsWith("/learning-path")) score += 100;
     if (page) score += 1;
     if (!groups.has(entry.href)) groups.set(entry.href, []);
     groups.get(entry.href)!.push({ entry, score });

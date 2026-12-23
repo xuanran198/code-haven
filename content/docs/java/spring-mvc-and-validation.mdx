@@ -1,0 +1,33 @@
+Spring MVC 把 HTTP 请求映射到控制器方法。稳定的接口需要明确参数来源、校验规则、错误模型、状态码和序列化格式。
+
+## 请求处理链
+
+DispatcherServlet 接收请求，HandlerMapping 找到处理器，HandlerAdapter 调用方法，参数解析器绑定路径、查询、请求头和请求体，返回值处理器写出响应。Filter 和 Interceptor 位于不同层级，安全认证通常在过滤链完成。
+
+```java
+@RestController
+@RequestMapping("/tasks")
+class TaskController {
+    @PostMapping
+    ResponseEntity<TaskView> create(@Valid @RequestBody CreateTask request) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+            .body(service.create(request));
+    }
+}
+```
+
+## 参数绑定与校验
+
+`@PathVariable` 读取路径，`@RequestParam` 读取查询参数，`@RequestHeader` 读取头部，`@RequestBody` 读取 JSON。使用 Bean Validation 的 `@NotBlank`、`@Size`、`@Positive` 等约束，复杂规则用类级约束或服务层校验。
+
+校验错误、JSON 解析错误和业务冲突应映射为稳定的 Problem Details。响应包含类型、标题、状态、可读详情和追踪 ID，不能把堆栈直接返回客户端。
+
+## 异常与状态码
+
+`@RestControllerAdvice` 可集中处理异常。400 表示请求无法按契约处理，401 表示缺少有效认证，403 表示认证成功但无权，404 表示资源不存在，409 表示状态冲突，422 可用于语义校验，5xx 表示服务端无法完成请求。
+
+不要把所有异常转为 200 加错误字段。客户端重试策略依赖状态码、幂等键和 Retry-After。
+
+## 分页、上传和流式响应
+
+分页参数要设置最大值和稳定排序，避免深分页拖垮数据库。文件上传限制大小、类型、文件名和存储路径，先落临时文件再做解析。流式响应设置超时和客户端断开处理，释放数据库游标与文件句柄。

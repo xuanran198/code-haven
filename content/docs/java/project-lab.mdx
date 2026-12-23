@@ -1,0 +1,53 @@
+这个练习用 Spring Boot 构建一个内存任务 API，目标是把 Java 语法、HTTP、校验、测试和生产边界串起来。先完成最小功能，再逐步替换为数据库和消息。
+
+## 目录
+
+```text
+task-api/
+  pom.xml
+  src/main/java/example/task/
+    TaskApplication.java
+    Task.java
+    TaskController.java
+    TaskService.java
+    CreateTask.java
+  src/test/java/example/task/
+    TaskControllerTest.java
+```
+
+## API 契约
+
+| 方法 | 路径 | 成功 | 失败 |
+| --- | --- | --- | --- |
+| POST | /tasks | 201，返回任务 | 400，标题为空 |
+| GET | /tasks/:id | 200，返回任务 | 404，不存在 |
+| POST | /tasks/:id/complete | 200，返回已完成任务 | 404 或 409 |
+
+请求和响应使用 DTO。状态变化由 Task 自身方法校验，Controller 不直接修改状态字段。
+
+## 实现顺序
+
+1. 用 record 定义输入和输出，给标题加 `@NotBlank` 和 `@Size`。
+2. 用 `ConcurrentHashMap<Long, Task>` 保存数据，用 `AtomicLong` 生成 ID。
+3. 在服务层定义创建、查询和完成任务，重复完成抛出冲突异常。
+4. 用 `@RestControllerAdvice` 把校验、缺失和冲突映射成 Problem Details。
+5. 用 MockMvc 测状态码、JSON 字段、空标题、缺失 ID 和重复完成。
+6. 用 Maven package 生成 JAR，启动后用 curl 验收。
+
+## 验收命令
+
+```bash
+./mvnw test
+./mvnw package
+java -jar target/task-api-0.0.1-SNAPSHOT.jar
+curl -i -X POST http://localhost:8080/tasks \
+  -H 'Content-Type: application/json' \
+  -d '{"title":"learn Java"}'
+curl -i http://localhost:8080/tasks/1
+```
+
+## 进阶改造
+
+把内存仓储换成 JPA 和真实数据库，给标题和状态加索引。加入幂等键、分页、审计字段和事务发件箱。用 Testcontainers 验证数据库方言，给 Actuator 配置 readiness 和指标，最后构建容器并演练回滚。
+
+完成标准是测试可重复、错误可解释、构建可追溯，另一个学习者可以只根据 README 和命令复现结果。

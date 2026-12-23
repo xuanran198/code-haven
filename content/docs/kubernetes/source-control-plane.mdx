@@ -1,0 +1,30 @@
+**Kubernetes 是多个控制器围绕 API Server 和 etcd 形成的分布式控制回路。** 追源码时要观察对象如何写入、监听、排队、调谐和更新 status。
+
+## 控制面路径
+
+kubectl 发送请求到 API Server。认证、授权和准入完成后，API Server 通过 storage 层把对象写入 etcd，并向 watch 订阅者发送事件。Controller 根据事件把对象放入 workqueue，调谐后创建或更新下游对象。
+
+## Scheduler 与 kubelet
+
+Scheduler 观察未绑定节点的 Pod，经过过滤和打分后通过 API 提交绑定。kubelet 观察分到本节点的 Pod，调用 CRI 让运行时创建 Pod sandbox 和容器。运行时通过适用的 CNI 插件处理 Pod 网络，kubelet 通过卷管理逻辑和 CSI 节点插件挂载存储，再把观察到的状态上报 API Server。
+
+## 一致性与幂等
+
+控制器必须允许事件重复、乱序和丢失后重新 list。调谐逻辑应根据当前对象重建期望动作，避免依赖单个事件的瞬时状态。resourceVersion、generation、finalizer 和 ownerReference 协助并发控制、删除顺序和垃圾回收。
+
+## 阅读路线
+
+1. 从 `staging/src/k8s.io/apiserver/pkg/endpoints/handlers/` 追到资源读写和 storage。
+2. 选 `pkg/controller/deployment/`，追 informer 注册、workqueue 与 sync。
+3. 在 `pkg/scheduler/` 追过滤、打分与绑定，和 Pod Events 对照。
+4. 在 `pkg/kubelet/` 追 Pod 同步，在 `staging/src/k8s.io/cri-api/` 查运行时接口。
+5. 用 events、watch 和 audit 日志验证执行顺序。
+
+## 完成清单
+
+- [ ] 能解释声明式对象如何驱动实际进程。
+- [ ] 能说明 API Server、etcd、Controller、Scheduler、kubelet 的边界。
+- [ ] 能理解 watch、workqueue、幂等和最终一致性。
+- [ ] 能从一个 Pod 的创建事件追到节点上的容器启动。
+
+[Kubernetes 源码](https://github.com/kubernetes/kubernetes) · [集群组件](https://kubernetes.io/docs/concepts/overview/components/)

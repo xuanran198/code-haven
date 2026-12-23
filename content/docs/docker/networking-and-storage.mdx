@@ -1,0 +1,69 @@
+**容器网络和存储把进程隔离与外部依赖连接起来。** 先区分容器内端口、宿主端口和服务发现，再选择 volume、bind mount 或临时文件系统。
+
+## 网络模型
+
+用户定义的 bridge 网络支持按容器名或网络别名解析。Compose 默认会为项目创建网络，可在同一网络内用服务名通信。Docker Engine 内置的默认 `bridge` 与用户定义网络的名称解析行为不同。端口映射把宿主端口转发到容器端口，绑定地址决定宿主入口。容器间通过共享网络访问服务时，通常无需发布这个端口。
+
+## 存储类型
+
+| 类型 | 生命周期 | 适用场景 |
+| --- | --- | --- |
+| 可写层 | 随容器 | 临时缓存、运行时临时文件 |
+| named volume | 随 volume | 数据库和持久化应用数据 |
+| bind mount | 随宿主路径 | 开发源码、配置注入 |
+| tmpfs | 内存中 | 临时敏感数据和高速短期缓存 |
+
+数据库数据不应放在容器可写层。备份要从 volume 或数据库协议层完成，并验证恢复结果。
+
+## Compose 依赖
+
+```yaml
+services:
+  api:
+    build: .
+    environment:
+      DB_HOST: db
+      DB_NAME: app
+      DB_USER: app
+      DB_PASSWORD: "${POSTGRES_PASSWORD:?set a local lab password}"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [app]
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: app
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?set a local lab password}"
+    volumes: [db-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "app", "-d", "app"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [app]
+networks:
+  app:
+volumes:
+  db-data:
+```
+
+示例假设应用镜像读取对应的 `DB_*` 变量，并从本地环境提供实验密码。应用仍需处理运行期间数据库重启和认证失败。`pg_isready` 检查接受连接的状态，业务冒烟检查再验证认证和查询。
+
+## 排障顺序
+
+1. 查看容器是否运行以及进程监听的地址。
+2. 在调用方容器内解析服务名并测试目标端口。
+3. 检查端口映射、网络、DNS 和防火墙。
+4. 检查 volume 挂载点、权限和宿主磁盘空间。
+5. 用应用日志确认请求是否到达，再判断连接池或认证错误。
+
+## 完成清单
+
+- [ ] 能区分 127.0.0.1 在宿主和容器中的含义。
+- [ ] 能为服务选择网络和存储类型。
+- [ ] 能让 Compose 等待健康状态而非只等待进程启动。
+- [ ] 能做数据备份和恢复演练。
+
+[Docker bridge 网络](https://docs.docker.com/engine/network/drivers/bridge/) · [Compose 启动顺序](https://docs.docker.com/compose/how-tos/startup-order/)

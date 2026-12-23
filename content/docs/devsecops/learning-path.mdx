@@ -1,0 +1,46 @@
+**DevSecOps 把安全控制放进设计、编码、构建、发布和运行。** 先建立威胁模型，再追踪[身份与依赖](/docs/devsecops/supply-chain-and-secrets)、[制品验证](/docs/devsecops/artifact-verification)、[运行时控制](/docs/devsecops/runtime-hardening)和[审计与响应](/docs/devsecops/compliance-and-response)。
+
+## 学习顺序
+
+| 阶段 | 重点 | 完成标准 |
+| --- | --- | --- |
+| 设计 | 资产、边界、威胁模型 | 能说出主要攻击路径 |
+| 编码 | 安全 API、输入校验、代码扫描 | 能在提交阶段发现问题 |
+| 构建 | 依赖、镜像、SBOM、签名 | 能追踪制品组成和来源 |
+| 发布 | 身份、门禁、策略、审计 | 能阻止未授权制品上线 |
+| 运行 | 最小权限、检测、响应、恢复 | 能处理漏洞和事件 |
+
+安全控制要按风险分层。低风险问题可以自动修复，高风险发布要阻断并保留例外审批和到期时间。
+
+## 信任链
+
+```text
+source
+  → review and policy
+  → dependency resolution
+  → isolated build
+  → scan + SBOM
+  → sign artifact
+  → verify at deploy
+  → runtime identity and policy
+  → detect and respond
+```
+
+## 练习项目
+
+为一个容器服务建立安全流水线。锁定依赖并扫描秘密，生成 SBOM，扫描镜像，使用短期云身份上传制品，签名后在部署侧验证。运行时使用非 root、只读文件系统、网络策略和审计日志。
+
+## 常见边界
+
+- 扫描结果不等于风险结论，要结合可利用性、暴露面和补偿控制。
+- 依赖锁定不等于依赖可信，仍要审查来源、安装脚本和发布者。
+- 生产权限不能放在不可信 PR Runner 可读取的变量中。
+- 合规证据要可重建，不能只保存一个绿色状态。
+- 安全修复要考虑兼容性、回滚和数据迁移。
+
+## 完成清单
+
+- [ ] 能从源码追到部署制品的完整来源。
+- [ ] 能区分扫描、门禁、签名和运行时防护。
+- [ ] 能设计短期身份、最小权限和例外流程。
+- [ ] 能用演练验证漏洞响应和恢复。

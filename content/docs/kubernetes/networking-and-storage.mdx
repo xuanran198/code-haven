@@ -1,0 +1,59 @@
+**Kubernetes 网络让 Pod 互通、Service 提供稳定入口，存储则把数据生命周期从 Pod 生命周期中分离。** 先明确流量方向和数据归属，再选择对象。
+
+## 网络层次
+
+- Pod IP：Pod 当前实例的地址，可能随重建变化。
+- Service ClusterIP：稳定的虚拟地址，通过 selector 找到 Endpoint。
+- Headless Service：返回 Pod 地址，适合需要直接发现成员的场景。
+- Ingress：把 HTTP/HTTPS 路由到 Service，实际转发由 Ingress Controller 完成。
+- NetworkPolicy：按 Pod、命名空间和端口限制流量，前提是网络插件支持。
+
+从客户端到容器要逐层验证 DNS、Service、Endpoint、Ingress 和应用监听地址。
+
+## 存储对象
+
+| 对象 | 含义 |
+| --- | --- |
+| StorageClass | 描述动态供给规则 |
+| PersistentVolume | 集群中的实际存储资源 |
+| PersistentVolumeClaim | 工作负载申请存储 |
+| StatefulSet | 绑定稳定身份和卷 |
+| VolumeSnapshot | 由存储系统提供的快照能力 |
+
+PVC 绑定成功不代表应用有权限读写。要同时检查挂载、文件系统、用户 ID、容量和存储后端事件。
+
+## 流量与数据示例
+
+```yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+spec:
+  selector:
+    app: api
+  ports:
+    - port: 80
+      targetPort: 8080
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: db-data
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 20Gi
+```
+
+## 生产边界
+
+Service 不负责应用健康判断，readiness 决定 Endpoint 是否接收流量。Ingress 证书、超时、上传大小和重试要显式配置。数据库卷需要备份、恢复、扩容和跨区策略，不能只依赖副本数。
+
+## 完成清单
+
+- [ ] 能从 Service 追到 Endpoint 和后端 Pod。
+- [ ] 能区分 ClusterIP、NodePort、LoadBalancer 和 Ingress。
+- [ ] 能说明 PVC、PV 和 StorageClass 的关系。
+- [ ] 能验证卷挂载失败、权限错误和存储后端故障。

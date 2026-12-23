@@ -1,0 +1,38 @@
+**Kubernetes 故障排查沿着对象关系做减法。** 先核对集群与命名空间，再查看控制器、Pod、EndpointSlice 和应用，最后才调整资源。
+
+## 先拿到对象状态
+
+```bash
+kubectl config current-context
+kubectl -n demo get deploy,rs,pod,svc
+kubectl -n demo get events --sort-by=.metadata.creationTimestamp
+kubectl -n demo rollout status deployment/api --timeout=60s
+kubectl -n demo get endpointslices \
+  -l kubernetes.io/service-name=api -o wide
+```
+
+示例使用 `demo` 命名空间和 `api` 应用。若已有 Pod，运行 `kubectl -n demo describe pod POD_NAME` 和 `kubectl -n demo logs POD_NAME -c api --previous`，后者能查看同一 Pod 上一次已退出的容器日志。
+
+## 按症状缩小范围
+
+| 症状 | 第一份证据 | 后续验证 |
+| --- | --- | --- |
+| `Pending` | Pod Events、调度条件 | 节点约束、配额、PVC、资源请求 |
+| `ImagePullBackOff` | 拉取失败事件 | 镜像引用、仓库认证、节点网络、目标平台 |
+| `CrashLoopBackOff` | 上一次日志、终止原因与退出码 | 配置、命令、依赖、探针和时限 |
+| `OOMKilled` | Pod 容器状态、内存指标 | 工作集、增长趋势、容器限额 |
+| 运行但 Service 连不上 | EndpointSlice、readiness、Pod 端口 | 选择器、目标端口、NetworkPolicy |
+| 集群内正常，入口报错 | Gateway/Ingress 条件与控制器日志 | 域名、证书、匹配规则、入口负载均衡 |
+| PVC 一直未绑定 | PVC Events 与 StorageClass | 供应器、拓扑、可用容量和访问模式 |
+
+`Running` 描述 Pod 阶段，`Ready` 描述是否准备好提供服务。发布回滚前先确认镜像、配置和数据库兼容。若 GitOps 管理清单，在声明来源修复或回退配置，否则控制器可能再次收敛到故障版本。
+
+## 升级与恢复的检查顺序
+
+1. 查看发行版的版本偏差和升级路径，检查已移除 API、CNI、CSI、入口控制器和 CRD 兼容性。
+2. 在维护前验证 etcd 或托管控制面的备份，以及持久卷和外部数据库的独立备份。
+3. 先在验证集群跑应用和关键运维动作，再按发行版指南升级控制面与节点。
+4. 分批排空节点前核对 PDB、剩余容量和有状态副本的拓扑。PDB 保护经 Eviction API 发起的自愿中断，节点突然丢失仍需副本和恢复设计。
+5. 确认节点就绪、存储可挂载、入口和 API 正常，再扩大批次。把备份恢复结果与 [RPO、RTO](/docs/sre/backup-and-disaster-recovery) 对照。
+
+[Kubernetes 调试](https://kubernetes.io/docs/tasks/debug/) · [版本偏差策略](https://kubernetes.io/releases/version-skew-policy/) · [etcd 备份](https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/)

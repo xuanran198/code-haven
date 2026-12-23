@@ -1,0 +1,36 @@
+**同样的“写不进去”或“内存不足”可能来自不同的资源计数器。** 先区分宿主机容量、文件系统配额和进程所在 cgroup，再选择处理措施。
+
+## 磁盘空间、inode 和挂载
+
+```bash
+df -h /var/log
+df -i /var/log
+findmnt --target /var/log
+du -xhd1 /var/log
+lsof +L1
+```
+
+| 看到的现象 | 进一步查什么 |
+| --- | --- |
+| `df` 空间耗尽 | 大目录、应用增长、归档保留周期 |
+| inode 用尽 | 小文件数量、临时目录或缓存清理策略 |
+| `df` 比 `du` 多很多 | 已删除但仍打开的文件、快照和保留空间 |
+| 写入返回只读文件系统 | 挂载选项、设备错误、容器只读根目录 |
+
+若日志已被轮转但进程仍持有被删除文件，优先使用应用支持的重新打开日志方式，并观察文件描述符和磁盘用量。
+
+## 内存从哪几处看
+
+`free -h` 的 `available` 用于估计还可给应用分配多少内存。页缓存会被回收。`vmstat 1` 中持续的 swap in/out、I/O 等待和运行队列能帮助判断压力。进程的 RSS 包含常驻页，共享内存可能在多个进程中重复计算，可按需要查看 `/proc/PID/smaps_rollup`。
+
+## cgroup v2 的进程边界
+
+容器或 systemd 服务可能受比整台机器更小的限额。用 `cat /proc/PID/cgroup` 确认所属组，再在对应 cgroup 目录查看：
+
+- `memory.current` 和 `memory.max` 分别给出当前计量用量与上限。
+- `memory.events` 的 `high`、`oom`、`oom_kill` 有助于判断回收和 OOM。
+- `cpu.max` 说明 CPU 带宽限制，`cpu.stat` 中的节流计数可解释周期性延迟。
+
+主机仍有可用内存时，容器也可能因组限额触发 OOM。把容器事件和应用 RSS、堆、流量和发布版本放到同一时间轴，再判断应调额度、拆分工作或者修复持续增长。
+
+[Linux cgroup v2 文档](https://docs.kernel.org/admin-guide/cgroup-v2.html) · [Linux Proc 文件系统](https://docs.kernel.org/filesystems/proc.html)

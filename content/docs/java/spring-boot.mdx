@@ -1,0 +1,30 @@
+Spring Boot 把应用启动、依赖管理、自动配置和生产端点组合在一起。它减少样板，不会替代对 Bean 生命周期、配置来源和运行边界的理解。
+
+## 最小应用
+
+```java
+@SpringBootApplication
+public class TaskApplication {
+    public static void main(String[] args) {
+        SpringApplication.run(TaskApplication.class, args);
+    }
+}
+```
+
+`SpringApplication` 创建环境，准备应用上下文，加载 Bean 定义，应用自动配置并发布生命周期事件。启动失败时先看最早的 `Caused by`，再检查配置、端口、数据库和类路径。
+
+## Starter 和自动配置
+
+Starter 只是一组有意组合的依赖。自动配置通过类路径、Bean、配置属性和条件决定是否创建基础设施。使用 `--debug` 可输出条件评估报告。自定义 Bean 可能使某个自动配置退让，要理解条件而不是盲目排除。
+
+## 配置和 Profiles
+
+配置可来自配置文件、环境变量、系统属性和命令行。明确优先级并避免把密钥提交到仓库。用 `@ConfigurationProperties` 绑定结构化配置，在启动时校验必填字段和范围。Profiles 适合环境差异，不要把业务开关全部塞进 Profile。
+
+## Actuator
+
+健康、信息、指标、日志级别和线程 dump 端点要按暴露范围和认证策略配置。readiness 表示是否接收流量，liveness 表示进程是否还能恢复。健康检查应包含必要下游，但不能因为短暂外部故障让所有实例同时重启。
+
+## 启动诊断
+
+设置启动阶段日志，记录版本、构建提交、配置摘要和端口。不要输出密码、令牌或完整连接串。用启动时间、Bean 数量和类加载事件定位变慢原因，用 CDS 或减少自动配置优化启动。

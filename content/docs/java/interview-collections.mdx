@@ -1,0 +1,23 @@
+集合面试题应从不变量、复杂度和并发边界回答，而不是背实现细节。
+
+<Question id="q-java-hashmap" related="java/source-hashmap" title="HashMap 的 key 为什么要稳定？" hot>
+HashMap 通过 hashCode 找桶，再用 equals 查找键。若键放入后参与计算的字段改变，查询会去新的桶，原值仍在旧桶中而不可达。使用不可变值对象或放入后禁止修改键字段。
+</Question>
+
+<Question id="q-java-arraylist-linkedlist" related="java/collections" title="ArrayList 和 LinkedList 怎么选？">
+ArrayList 连续数组，索引访问和遍历有更好的局部性，尾部追加摊销为常数。LinkedList 节点分配和指针追踪开销更高，只有在已持有节点迭代器并频繁插入删除时才可能合适。先按访问模式测量。
+</Question>
+
+<Question id="q-java-concurrent-map" related="java/concurrent-collections" title="ConcurrentHashMap 能保证复合操作安全吗？">
+它保证单次读写和文档声明的方法安全，不会自动让“先判断再更新”成为原子事务。使用 compute、merge 或外部锁把复合逻辑放进同一边界，映射函数还要避免阻塞和递归修改。
+</Question>
+
+<Question id="q-java-fail-fast" related="java/collections" title="ConcurrentModificationException 是线程安全异常吗？">
+它通常是迭代器检测到结构修改计数变化后的 fail-fast 提示，不是并发保护机制，也不保证所有竞态都能检测。遍历删除用 Iterator.remove 或 removeIf，并为跨线程访问选择合适的并发容器。
+</Question>
+
+## 复习清单
+
+- [ ] 能说出 HashMap 扩容和树化的触发逻辑。
+- [ ] 能区分不可修改视图和结构复制。
+- [ ] 能解释比较器与相等关系不一致的后果。

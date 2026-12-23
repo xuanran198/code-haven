@@ -1,0 +1,38 @@
+类加载把 class 文件转换为 JVM 中可使用的类型。模块系统进一步声明依赖、导出和反射开放边界。排查加载问题时先看类的全限定名、类加载器和模块来源。
+
+## 加载、链接、初始化
+
+加载读取类的二进制表示并创建运行时类型。链接包括验证、准备和解析。初始化执行静态字段初始化和静态代码块。首次主动使用类时可能触发初始化，读取编译期常量不一定触发。
+
+```java
+class Config {
+    static final String COMPILE_TIME = "fixed";
+    static final String RUNTIME = read();
+    static {
+        System.out.println("initialized");
+    }
+    static String read() { return System.getenv("MODE"); }
+}
+```
+
+类初始化由 JVM 保证同步。初始化失败会包装为 ExceptionInInitializerError，后续主动使用可能得到 NoClassDefFoundError。把有外部副作用的工作放在显式初始化方法通常更容易恢复。
+
+## 类加载器隔离
+
+典型层级包括启动类加载器、平台类加载器和应用类加载器。插件系统、应用服务器和测试隔离会使用多个加载器。同名类由不同加载器加载时属于不同类型，转换会失败。
+
+线程上下文类加载器用于服务发现和资源加载。库不要无条件假设系统类加载器能看到调用方类。资源加载后要关闭流，插件卸载时解除静态引用、线程和注册表引用，避免类加载器泄漏。
+
+## JPMS 模块
+
+module-info.java 声明 requires、exports、opens、uses 和 provides。exports 允许编译和普通访问，opens 主要允许深度反射。最小化导出和开放范围，避免把内部包当公共 API。
+
+常见错误是把类路径依赖直接搬到模块路径，或遗漏服务提供者。用 jdeps 查看依赖，用 --show-module-resolution 观察解析结果。
+
+## 排错路径
+
+1. 打印异常的最早原因和完整类名。
+2. 使用 -verbose:class 或 -Xlog:class+load=info 查看加载来源。
+3. 核对类路径、模块路径和打包后的目录。
+4. 对代理和插件打印类加载器身份。
+5. 检查热部署或测试运行器是否持有旧加载器引用。

@@ -1,0 +1,21 @@
+Git 面试题要从状态、对象、引用和协作规则回答。先说数据结构，再说明命令对状态和历史的影响。
+
+<Question id="q-git-four-states" related="git/core-commands" title="Git 的工作区、暂存区、HEAD 和远程分支分别是什么？" hot>
+工作区是当前文件，暂存区是下一次提交的目录快照，HEAD 指向当前检出的提交，远程跟踪分支是本地记录的远程引用。git add 把内容放进 index，commit 根据 index 创建对象，fetch 只更新远程跟踪引用。
+</Question>
+
+<Question id="q-git-merge-rebase" related="git/branching-and-collaboration" title="merge 和 rebase 有什么区别？">
+merge 创建一个连接两个历史的合并提交并保留拓扑。rebase 把提交重新应用到新基线并生成新 ID，历史更直但会改写提交。共享分支优先保持历史稳定，未共享的个人分支可以 rebase。
+</Question>
+
+<Question id="q-git-reset-revert" related="git/release-and-recovery" title="reset 和 revert 如何选择？" hot>
+reset 移动当前引用并可改变 index 或工作区，适合尚未共享的本地整理。revert 创建反向提交，保留原历史，适合已经推送或发布的错误变更。
+</Question>
+
+<Question id="q-git-reflog" related="git/release-and-recovery" title="误删分支后为什么还能恢复？">
+引用删除后对象通常不会立即消失，reflog 记录引用过去指向的位置。找到对应 SHA 后创建新分支即可恢复。恢复期间不要急着执行 prune 或强制垃圾回收。
+</Question>
+
+<Question id="q-git-conflict" related="git/branching-and-collaboration" title="解决冲突后为什么还要运行测试？">
+冲突工具只能合并文本，不能判断业务语义。两侧代码可能都能编译但组合后违反不变量，因此需要格式化、类型检查、单元测试和关键路径验证。
+</Question>

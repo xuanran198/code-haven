@@ -1,0 +1,48 @@
+数组存固定数量的同类型元素，枚举描述有限集合，record 表达数据载体，sealed 类型控制允许的直接子类型。
+
+## 数组访问与拷贝
+
+- `int[]` 的元素默认是 0，引用数组默认是 `null`。二维数组包含子数组，每行可以不同长度。
+- `Arrays.copyOf` 创建新数组。引用数组复制后仍可共享元素对象，克隆二维数组也只复制外层。
+- 数组的 `equals` 比较身份。内容比较用 `Arrays.equals`，嵌套数组用 `Arrays.deepEquals`。record 若放数组组件，应为内容相等同时定义比较和哈希，或改用列表。
+- 数组协变允许 `String[]` 赋给 `Object[]`，写入不相容值时会抛 `ArrayStoreException`。
+- 需要动态长度、通用遍历和集合操作时选择 `List`。简单数值密集数据可用原始类型数组验证内存与性能。
+
+## 枚举、浅不可变与模式匹配
+
+```java filename="TaskStates.java"
+import java.util.List;
+
+public class TaskStates {
+    enum Status { OPEN, DONE }
+
+    record Task(String title, List<String> tags, Status status) {
+        Task {
+            if (title.isBlank()) throw new IllegalArgumentException("blank title");
+            tags = List.copyOf(tags);
+        }
+    }
+
+    sealed interface Result permits Found, Missing {}
+    record Found(Task task) implements Result {}
+    record Missing(long id) implements Result {}
+
+    static String describe(Result result) {
+        return switch (result) {
+            case Found(var task) -> task.title();
+            case Missing(var id) -> "missing " + id;
+        };
+    }
+
+    public static void main(String[] args) {
+        System.out.println(describe(new Found(new Task("Learn Java", List.of("study"), Status.OPEN))));
+        System.out.println(describe(new Missing(42)));
+    }
+}
+```
+
+这里使用 JDK 21 的 record pattern 和模式 `switch`。直接子类型用 `final`、`sealed` 或 `non-sealed` 延续密封约束，record 隐式为 `final`。枚举可以有字段和方法。持久化状态用稳定代码或明确管理名称，避免依赖会随重排变化的 `ordinal()`。
+
+record 生成访问器、构造器以及默认值语义。紧凑构造器可校验并规范化参数，编译器再把参数写入组件字段。示例中标签元素是不可变字符串，复制列表结构后即可共享该列表。
+
+[JEP 440 Record Patterns](https://openjdk.org/jeps/440) · [JEP 441 Pattern Matching for switch](https://openjdk.org/jeps/441)

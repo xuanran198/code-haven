@@ -1,0 +1,44 @@
+**生产运维的目标是让服务可启动、可观察、可限制、可恢复。** systemd 管理生命周期，日志系统保存证据，性能工具帮助把猜测变成测量。
+
+## systemd 服务
+
+```ini
+[Unit]
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=app
+WorkingDirectory=/srv/app
+ExecStart=/usr/bin/node server.js
+Restart=on-failure
+NoNewPrivileges=true
+MemoryMax=512M
+
+[Install]
+WantedBy=multi-user.target
+```
+
+## 日志与证据
+
+用 journalctl -u service -S -1h 按服务和时间读取日志，用 request ID、版本和主机标识串起请求。日志轮转要同时考虑数量、大小、保留时间和磁盘告警。不要把密码、token 和完整个人数据写进日志。
+
+## 性能四件套
+
+- CPU：top、pidstat、perf 判断用户态、内核态和上下文切换。
+- 内存：free、vmstat、进程 RSS、堆快照判断回收和泄漏。
+- 磁盘：iostat、iotop、df、du 判断吞吐、延迟和空间。
+- 网络：ss、sar、抓包和应用指标判断丢包、重传和连接耗尽。
+
+先建立时间线，再改变配置。一次只改变一个变量并保留前后指标。
+
+## 故障处理
+
+服务异常时先确认影响范围和版本，保护现场，采集日志、指标和进程状态，再执行低风险缓解。重启可能恢复服务却丢失证据。任何临时操作都要记录命令、时间、执行人和回滚方式。
+
+## 完成清单
+
+- [ ] 能用 systemd 定义启动、停止、重启和资源限制。
+- [ ] 能按服务、版本和请求 ID 查询日志。
+- [ ] 能用四类资源指标判断主要瓶颈。
+- [ ] 能在故障中保持证据和变更记录。

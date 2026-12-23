@@ -1,0 +1,21 @@
+Ansible 面试要从幂等、变量、执行策略和目标主机边界回答。重点是如何让批量操作可预览、可暂停和可恢复。
+
+<Question id="q-ansible-idempotent" related="ansible/idempotence-and-execution" title="Ansible 如何保证幂等？" hot>
+优先使用带 state 的专用模块，让任务描述目标状态。对命令模块设置 creates、removes、changed_when 和 failed_when，配置写入后做语法验证，重复执行时不产生额外变化。
+</Question>
+
+<Question id="q-ansible-vars" related="ansible/roles-templates-secrets" title="Ansible 变量优先级为什么容易出错？">
+变量可能来自 Role defaults、inventory、host/group vars、facts、注册变量和 extra vars。应减少同名变量，使用命名空间和 ansible-inventory 查看最终合并结果，不要依赖隐式覆盖。
+</Question>
+
+<Question id="q-ansible-role" related="ansible/roles-templates-secrets" title="Role 怎样设计才可复用？">
+把任务、模板、默认值、handler 和测试组织在固定目录，输入有文档和类型约束，默认值安全，环境差异通过变量传入，版本和兼容平台明确。
+</Question>
+
+<Question id="q-ansible-rolling" related="ansible/idempotence-and-execution" title="如何用 Ansible 做滚动发布？" hot>
+用 serial 分批主机，先从负载均衡摘除，执行变更和健康检查，成功后再恢复流量并进入下一批。设置失败阈值，数据库和消息变更要支持新旧版本并存。
+</Question>
+
+<Question id="q-ansible-vault" related="ansible/roles-templates-secrets" title="Vault 能解决所有秘密管理问题吗？">
+Vault 只解决变量文件加密，解密凭证、日志、diff、生成文件和权限仍需治理。高敏感或动态凭证可从外部 Secret Manager 获取，并使用短期身份。
+</Question>

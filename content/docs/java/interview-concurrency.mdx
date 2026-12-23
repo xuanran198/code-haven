@@ -1,0 +1,23 @@
+并发题先画出共享状态和生命周期，再回答可见性、原子性、取消、容量和排障。
+
+<Question id="q-java-volatile" related="java/java-memory-model" title="volatile 能保证 i++ 安全吗？" hot>
+不能。volatile 提供读写可见性和有序性，i++ 仍是读、加、写三个动作，多个线程可能丢失更新。单一计数用 AtomicInteger 或 LongAdder，多个字段不变量用锁或不可变状态整体替换。
+</Question>
+
+<Question id="q-java-threadpool" related="java/thread-pools" title="线程池为什么要使用有界队列？">
+有界队列把积压变成可观察的容量和拒绝反馈。无界队列可能让延迟和内存无限增长，并阻止线程池扩展到最大线程数。队列大小、线程数、拒绝策略和下游连接数要通过压测一起确定。
+</Question>
+
+<Question id="q-java-interrupt" related="java/threads-and-synchronization" title="线程中断应该怎么处理？">
+中断是协作式取消信号。能抛 InterruptedException 的方法应传播它，不能抛时清理资源并恢复中断标志，让上层知道取消发生。捕获后继续执行会导致停机和超时失效。
+</Question>
+
+<Question id="q-java-virtual-thread" related="java/virtual-threads" title="虚拟线程能解决所有并发问题吗？">
+虚拟线程降低了等待型任务的线程成本，但不增加 CPU、数据库连接或下游服务容量。仍要限制下游并发、处理 pinning、设置截止时间，并用真实负载观察内存和延迟。
+</Question>
+
+## 复习清单
+
+- [ ] 能写出锁的获取顺序和释放位置。
+- [ ] 能用线程转储解释等待图。
+- [ ] 能区分线程池、连接池和消息队列。

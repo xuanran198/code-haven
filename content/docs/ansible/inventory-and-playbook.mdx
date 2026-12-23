@@ -1,0 +1,38 @@
+**Inventory 决定目标主机集合，Playbook 决定对这些主机执行什么。** 先确认主机分组和连接参数，再写会改变系统的任务。
+
+## Inventory 结构
+
+主机可以按环境、地域、角色和版本分组，组可以嵌套。变量优先级会影响最终值，建议把稳定默认值放在 Role，把环境差异放在 inventory 或外部变量，并使用 ansible-inventory 查看合并结果。
+
+## 任务与模块
+
+任务调用模块并提供参数，模块返回 changed、failed、msg 等结果。条件、循环、注册变量和块级异常处理让任务适应不同主机，但复杂逻辑应拆成清晰的小任务，避免把 Shell 当成万能模块。
+
+## 示例
+
+```yaml
+- name: Install and run API
+  hosts: api
+  become: true
+  tasks:
+    - name: Install package
+      ansible.builtin.package:
+        name: example-api
+        state: present
+    - name: Enable service
+      ansible.builtin.service:
+        name: example-api
+        state: started
+        enabled: true
+```
+
+## 执行与验证
+
+先用 list-hosts 确认目标，再用 check mode 和 diff 预览。高风险命令设置 changed_when、failed_when 和验证任务。对配置文件用 validate 选项或先写临时文件检查语法，再原子替换。
+
+## 完成清单
+
+- [ ] 能解释 inventory、group_vars 和 host_vars 的合并。
+- [ ] 能选择专用模块而不是滥用 shell。
+- [ ] 能用 check mode 预览变更。
+- [ ] 能为每个关键变更添加验证和失败条件。

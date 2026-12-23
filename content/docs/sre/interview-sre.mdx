@@ -1,0 +1,21 @@
+SRE 面试要从用户影响、指标、控制回路和恢复动作回答。不要把监控工具名称当成可靠性设计。
+
+<Question id="q-sre-sli" related="sre/sli-slo-error-budget" title="如何为一个 API 设计 SLI？" hot>
+从用户成功路径出发选择成功率、延迟和必要的新鲜度，明确请求范围、排除规则、统计窗口和数据来源。进程存活只能作为辅助指标，不能代表用户成功。
+</Question>
+
+<Question id="q-sre-error-budget" related="sre/sli-slo-error-budget" title="错误预算如何影响发布？">
+预算是 SLO 允许的失败空间。消耗速度过快时应暂停高风险发布并优先修复可靠性问题，预算充足时可以进行受控实验，规则要提前公开。
+</Question>
+
+<Question id="q-sre-alert" related="sre/source-reliability-control" title="什么样的告警是好告警？">
+告警应该代表用户影响或即将发生的风险，包含严重级别、时间、服务、版本、查询和手册链接，并明确接收人和行动。单纯资源阈值常会制造噪声。
+</Question>
+
+<Question id="q-sre-incident" related="sre/incident-response" title="事故发生时为什么先缓解再找根因？" hot>
+用户影响持续时间比根因分析更紧急。先回滚、限流、摘除故障节点或关闭功能恢复服务，再保留证据并继续定位。没有缓解边界的调试可能扩大影响。
+</Question>
+
+<Question id="q-sre-capacity" related="sre/capacity-and-resilience" title="如何判断需要扩容还是优化？">
+结合流量、尾延迟、CPU、内存、队列、下游限制和增长趋势。扩容解决容量不足，优化解决算法或 I/O 成本，限流和降级保护故障边界，不能只看单一资源。
+</Question>

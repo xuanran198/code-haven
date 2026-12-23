@@ -1,0 +1,17 @@
+AbstractQueuedSynchronizer 用一个整数 state 和一个等待队列实现锁、信号量、闩锁等同步器。ReentrantLock 是理解 AQS 的入口。
+
+## 获取与释放
+
+独占获取先尝试改变 state，失败后把节点加入 CLH 风格队列并由前驱唤醒。获取成功的线程成为 owner。释放减少 state，完全释放后唤醒后继节点。
+
+## 公平和非公平
+
+非公平锁允许新到线程直接竞争，吞吐通常更好，但可能让队列线程等待更久。公平锁优先检查队列，排队顺序更可预测。两种模式都要保持临界区短和中断策略明确。
+
+## Condition
+
+每个 Condition 有独立等待队列。await 释放锁并把节点转移到条件队列，signal 把节点转回同步队列。等待必须放在 while 中重新检查条件。
+
+## 源码阅读方法
+
+先看 tryAcquire、tryRelease 和 acquire 的具体实现，再追 Node 状态、park/unpark 和取消节点。对比 ReentrantLock 与 Semaphore，理解它们如何复用 AQS 而定义不同的状态含义。

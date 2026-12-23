@@ -1,0 +1,26 @@
+诊断先从症状和时间窗口开始，再选择低开销证据。每次采样记录 PID、版本、启动参数、容器限制和发生时间。
+
+## CPU 高
+
+先用 top、jcmd VM.info 和线程转储定位高 CPU 线程，再把操作系统线程 ID 转为十六进制与 jstack 或 JFR 对照。常见原因是死循环、热方法退优化、正则回溯、JSON 处理和线程忙等。
+
+## 卡住或死锁
+
+jstack PID 可以展示 Java 线程状态、锁拥有者和等待关系。重复抓取两三次，区分稳定等待和正常短暂阻塞。JFR 的线程、锁和调度事件能补充持续时间。
+
+## 堆增长和 OOM
+
+- jcmd PID GC.heap_info 查看堆和收集器摘要。
+- jcmd PID GC.class_histogram 查看对象数量和大小变化。
+- jcmd PID GC.heap_dump file=heap.hprof 生成堆 dump。
+- 用 MAT 或 VisualVM 看保留集和到 GC Root 的路径。
+
+dump 可能很大并且包含敏感数据。先确认磁盘空间和传输权限，生产环境采用受控窗口。
+
+## JFR
+
+jcmd PID JFR.start name=incident settings=profile duration=2m filename=incident.jfr 录制一段事件。默认配置适合低开销观察，profile 更适合短时性能诊断。查看 CPU、分配、锁、文件、Socket 和 GC 事件，把事件时间与业务日志关联。
+
+## 外部内存和启动失败
+
+堆正常但 RSS 增长时检查直接缓冲、线程栈、代码缓存、元空间、本地库和容器限制。启动失败要查看最后一条日志、退出码、cgroup OOM 记录和健康探针，而不是只看 Java 异常。

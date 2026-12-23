@@ -1,0 +1,56 @@
+标准库的边界通常比手写工具更可靠。先确定数据是文本、字节、路径、时间还是正则匹配，再选择相应 API，并把外部输入的编码、大小和超时写进契约。
+
+## java.time
+
+使用 `Instant` 表示时间线上的点，`LocalDate` 表示不带时区的日期，`LocalDateTime` 表示本地日期时间，`ZonedDateTime` 表示带地区规则的时间。持久化和日志通常使用 UTC 的 `Instant`，展示时再转换用户时区。
+
+```java
+var createdAt = Instant.now();
+var zone = ZoneId.of("Asia/Shanghai");
+var display = createdAt.atZone(zone)
+    .format(DateTimeFormatter.ISO_OFFSET_DATE_TIME);
+var due = LocalDate.parse("2026-12-23").plusDays(7);
+```
+
+不要把 `ZoneOffset` 固定值当作地区规则。夏令时地区存在重复或不存在的本地时间，预约系统需规定解析策略。时间格式属于协议，使用显式 `DateTimeFormatter`，不要依赖默认格式。
+
+## Path 与 Files
+
+`Path` 只表示路径，不保证目标存在。使用 `Path.of`、`resolve`、`normalize` 和 `relativize` 组合路径，不要用字符串拼接。`Files.readString` 适合小文件，大文件用流或通道。对用户提供的路径先规范化并限制在允许的根目录，防止目录穿越。
+
+```java
+Path root = Path.of("/srv/uploads").toAbsolutePath().normalize();
+Path requested = root.resolve(userName).normalize();
+if (!requested.startsWith(root)) {
+    throw new SecurityException("path escapes upload root");
+}
+try (var lines = Files.lines(requested, StandardCharsets.UTF_8)) {
+    lines.limit(1000).forEach(System.out::println);
+}
+```
+
+`Files.lines` 返回的流持有文件资源，必须关闭。复制、移动和删除时显式指定 `REPLACE_EXISTING`、`ATOMIC_MOVE` 等选项，不能假设所有文件系统都支持原子移动。
+
+## 字节流、字符流与 NIO
+
+`InputStream` 和 `OutputStream` 处理字节，`Reader` 和 `Writer` 处理字符。编码转换发生在边界，`BufferedInputStream` 减少系统调用但不改变数据语义。需要高吞吐或非阻塞网络时使用 `ByteBuffer` 和通道，先理解 position、limit、capacity 和 flip。
+
+## 正则和边界
+
+正则适合词法筛选，不适合解析嵌套语言。`Pattern` 可复用编译结果，外部输入的正则要限制长度和复杂度，避免灾难性回溯。正则替换时区分字面量和捕获组，测试 Unicode、换行和空输入。
+
+## URI、URL 与 HTTP
+
+用 `URI` 表达和解析地址，构造请求时分别设置路径、查询和请求头。避免把未经验证的用户地址直接交给 HTTP 客户端，服务端请求要限制协议、主机、端口、重定向和响应大小。 [Java HTTP 服务](/docs/java/java-http-and-servlet)
+
+## 速查
+
+| 需求 | API |
+| --- | --- |
+| 小文本文件 | `Files.readString` / `writeString` |
+| 大文件 | `Files.newBufferedReader` / `newInputStream` |
+| 目录遍历 | `Files.walk`，记得关闭流 |
+| 时间线 | `Instant` |
+| 地区展示 | `ZonedDateTime` |
+| 结构化路径 | `Path.resolve` |
+| 字节缓冲 | `ByteBuffer` |

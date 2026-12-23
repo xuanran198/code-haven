@@ -1,0 +1,50 @@
+**Git 是一套记录内容快照、引用历史并支持协作合并的版本控制系统。** 学习时先把工作区、暂存区、提交和远程引用分清，再学习分支与合并，最后处理恢复、发布和仓库治理。
+
+## 学习顺序
+
+| 阶段 | 重点 | 完成标准 |
+| --- | --- | --- |
+| 本地记录 | 工作区、index、commit、diff | 能解释一次修改如何进入提交 |
+| 分支协作 | branch、merge、rebase、冲突 | 能把两个功能分支安全合并 |
+| 远程同步 | fetch、pull、push、tracking branch | 能区分本地历史和远程历史 |
+| 发布恢复 | tag、revert、reflog、bisect | 能定位回归并恢复错误操作 |
+| 仓库治理 | hooks、保护分支、签名、清理 | 能让历史可审计、可回滚 |
+
+Git 将每次提交保存为不可变对象。分支和标签用引用指向它们。依次学习[核心命令](/docs/git/core-commands)、[远程同步](/docs/git/remotes-and-tracking)、[协作](/docs/git/branching-and-collaboration)和[历史恢复](/docs/git/release-and-recovery)。
+
+## 一次提交的路径
+
+```text
+编辑文件
+  → git diff 查看工作区
+  → git add 写入 index
+  → git diff --cached 检查暂存区
+  → git commit 创建快照
+  → git fetch 更新远程引用
+  → git rebase 或 git merge 整合历史
+  → git push 发布引用
+```
+
+## 练习项目
+
+1. 创建一个小型服务仓库，使用短分支完成一个功能。
+2. 把格式化、测试和构建放进 pre-commit 或 CI 检查。
+3. 让两个分支修改同一文件，分别练习 merge 和 rebase。
+4. 给可部署提交打版本 tag，模拟一次错误发布并用 revert 回退。
+5. 用 git bisect 在一组提交中定位引入错误的提交。
+
+## 常见边界
+
+- git pull 是 fetch 加上合并策略，先确认团队约定再使用。
+- rebase 会改写提交 ID，只对尚未共享的提交使用。
+- reset 移动当前分支引用，revert 创建一个反向提交。
+- .gitignore 只影响未跟踪文件，不会自动移除已经提交的文件。
+- 远程仓库不是备份的唯一位置，重要仓库还要保存镜像和恢复演练记录。
+
+## 完成清单
+
+- [ ] 能用 log --graph 解释分支图。
+- [ ] 能区分工作区、暂存区、HEAD 和远程跟踪分支。
+- [ ] 能处理冲突并验证合并结果。
+- [ ] 能用 reflog 恢复误删的分支或提交。
+- [ ] 能设计提交粒度、分支命名和发布标签规范。

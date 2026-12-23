@@ -1,0 +1,30 @@
+**并行开发时可以用 Worktree 为同一仓库创建多个工作目录。** 当慢在对象下载、文件检出或大文件存储时，再分别选择部分克隆、稀疏检出或 Git LFS。
+
+## 并行检出
+
+```bash
+git worktree add -b fix/login ../app-fix main
+git worktree list
+git -C ../app-fix status
+# 合并并确认没有需要保留的未提交内容后清理
+git worktree remove ../app-fix
+```
+
+各工作目录有独立的 HEAD、index 和工作区，通常共享对象和 refs。同一分支通常只能在一个工作目录中检出。遇到分支被占用时先用 `git worktree list` 找到对应目录。
+
+## Hooks 与团队门禁
+
+`pre-commit` 可以快速执行本地格式检查，`commit-msg` 可以检查提交信息格式。团队可把脚本保存在仓库并通过 `core.hooksPath` 或项目工具启用。服务端用分支保护、必需检查或服务端钩子验证合并，因为其他克隆和自动化环境可能没有安装本地 Hook。
+
+## 大仓库的四种需求
+
+| 需求 | 技术 | 先检查 |
+| --- | --- | --- |
+| 本地只需要几个目录 | Sparse checkout | 测试、配置和共享依赖是否也需要检出 |
+| 初次克隆减少对象下载 | Partial clone | 远程是否支持对象过滤，离线构建是否会按需拉取 |
+| 跟踪大型二进制 | Git LFS | 文件配额、服务可用性、CI 能否拉取真实文件 |
+| 固定另一个仓库的版本 | Submodule | 源仓库访问权限、固定提交可用性、递归初始化 |
+
+`--depth` 限制历史深度，会影响找共同祖先、生成历史变更日志和 bisect。稀疏检出控制工作区文件范围，部分克隆控制对象传输，可以组合使用。Git LFS 保存指针文件，备份时还要覆盖 LFS 对象。
+
+[git-worktree](https://git-scm.com/docs/git-worktree) · [git-sparse-checkout](https://git-scm.com/docs/git-sparse-checkout) · [Git LFS](https://git-lfs.com/)

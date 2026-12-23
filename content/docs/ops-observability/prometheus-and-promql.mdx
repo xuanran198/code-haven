@@ -1,0 +1,58 @@
+**Prometheus 按目标抓取时间序列，并用 PromQL 对一段时间内的观测值计算速率、分布和告警条件。** 每条时间序列由指标名和一组标签标识。
+
+## 四种常见指标
+
+| 类型 | 何时用 | 常见查询 |
+| --- | --- | --- |
+| Counter | 持续累计的请求、异常、字节数 | `rate(metric_total[5m])` |
+| Gauge | 可增可减的队列、并发、温度和内存 | 直接查看、聚合或比较阈值 |
+| Histogram | 延迟、大小的分布 | 对 bucket 的速率聚合后算分位数 |
+| Summary | 客户端计算的分位数与统计量 | 用 sum/count 算均值，客户端分位数通常无法跨实例聚合 |
+
+抓取端点提供指标和标签。`up` 表示抓取是否成功。目标消失或抓取失败与应用没有请求是不同状态，告警要覆盖采集链路。
+
+## 三条 PromQL
+
+示例应用为 HTTP 指标提供 `service` 和 `status` 标签，以下名称与标签需要对应真实埋点。
+
+```promql
+sum by (service) (rate(http_requests_total[5m]))
+```
+
+先对每条 counter 执行 `rate`，再跨实例求和，有助于正确处理进程重启带来的计数器重置。
+
+```promql
+sum by (service) (rate(http_requests_total{status=~"5.."}[5m]))
+/
+sum by (service) (rate(http_requests_total[5m]))
+```
+
+这是近五分钟的错误比例。5xx 序列从未出现时分子可能为空，低流量条件下还需要查看请求数。可以结合有流量时补零、空序列告警及最小请求量判断。
+
+```promql
+histogram_quantile(
+  0.95,
+  sum by (service, le) (rate(http_request_duration_seconds_bucket[5m]))
+)
+```
+
+这条查询针对经典直方图。`le` 标签表示 bucket 上界，聚合时保留它。相同指标下的 bucket 设计需要兼容。P95 是从分布估计出来的，跨实例应先聚合 bucket。
+
+## 从规则到通知
+
+```yaml filename="alerts.yml"
+groups:
+  - name: api
+    rules:
+      - alert: ApiScrapeDown
+        expr: up{job="api"} == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: API scrape has failed for five minutes
+```
+
+将文件列入 Prometheus 的 `rule_files`，用 `promtool check rules alerts.yml` 校验。这个规则针对已经发现但抓取失败的目标，整个目标消失时需补充发现与缺失序列检查。业务告警根据 SLO 和流量设计。Alertmanager 负责通知路由、分组、抑制和静默。
+
+[Prometheus Query Functions](https://prometheus.io/docs/prometheus/latest/querying/functions/) · [告警规则](https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/) · [Alertmanager](https://prometheus.io/docs/alerting/latest/alertmanager/)

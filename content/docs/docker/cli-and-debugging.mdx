@@ -1,0 +1,42 @@
+**容器排障从可观测状态开始。** 先确认容器有没有运行，再检查退出码、日志、端口映射、资源和应用依赖。
+
+## 运行一个本地容器
+
+```bash
+docker run -d --name web-lab -p 127.0.0.1:18081:80 nginx:alpine
+docker ps --filter name=web-lab
+docker port web-lab
+curl --fail --retry 5 --retry-connrefused http://127.0.0.1:18081/
+docker logs --tail 20 web-lab
+docker exec web-lab nginx -t
+```
+
+`docker run` 负责创建并启动。`docker start` 启动已有容器，保留创建时的端口和挂载配置。示例用 `127.0.0.1` 将测试端口限制在本机。`docker exec` 需要容器仍在运行，也需要镜像中存在对应可执行文件。
+
+## 常用命令按问题查
+
+| 想知道什么 | 命令 | 关注字段 |
+| --- | --- | --- |
+| 容器去哪了 | `docker ps -a` | running、exited、最近退出时间 |
+| 为什么退出 | `docker inspect web-lab` | `State.ExitCode`、`State.OOMKilled`、`State.Error` |
+| 应用最后做了什么 | `docker logs --tail 100 web-lab` | 首个报错、退出前请求和依赖 |
+| 服务用多少资源 | `docker stats --no-stream web-lab` | CPU、内存、网络、块 I/O |
+| 镜像是什么 | `docker image inspect nginx:alpine` | image ID、平台、标签与 RepoDigests |
+| 容器文件放在哪里 | `docker inspect --format '{{json .Mounts}}' web-lab` | Source、Destination 和写入权限 |
+
+退出码 137 说明进程收到 `SIGKILL`。再查 `OOMKilled`、宿主事件和终止时间线，可以区分内存耗尽与其他强制终止。非零退出码也可能来自应用参数或配置错误。
+
+## 发布端口但请求失败
+
+先查 `docker port` 的目标。如果容器的应用仅绑定 `127.0.0.1`，容器外的端口映射通常访问不到它。应用按需要监听容器内的 `0.0.0.0`，再由宿主绑定地址控制入口。若 HTTP 已返回错误码，继续检查应用日志与请求形态。不同容器之间详见[容器网络与存储](/docs/docker/networking-and-storage)。
+
+## 清理实验资源
+
+```bash
+docker stop web-lab
+docker rm web-lab
+```
+
+容器删除后保留本地镜像。卷的生命周期独立，删除前先确认它存储的数据和使用该卷的应用。
+
+[Docker 容器命令](https://docs.docker.com/reference/cli/docker/container/) · [端口发布](https://docs.docker.com/engine/network/port-publishing/)

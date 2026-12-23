@@ -1,0 +1,40 @@
+**Docker 的高层命令最终会把镜像和容器配置交给 OCI 运行时。** 阅读源码时要把 Docker CLI、Engine、containerd、snapshotter 和 runc 的职责分开。
+
+## 控制路径
+
+```text
+Docker CLI
+  → Engine API
+  → dockerd
+  → containerd
+  → snapshotter / image store
+  → OCI runtime
+  → Linux namespaces + cgroups
+```
+
+## 镜像与 OCI
+
+OCI image manifest 指向配置对象和 layer blobs。配置描述入口、环境、工作目录和平台。snapshotter 把层组合成可挂载的根文件系统，容器可写层通常由 overlay 类文件系统提供。digest 让不同系统可以验证同一对象。
+
+## 进程隔离
+
+运行时通过 namespace 隔离 PID、网络、挂载、用户和主机名，用 cgroup 管理资源。容器不是特殊进程，而是带有内核隔离和资源约束的普通进程树。权限能力和 seccomp 会进一步限制系统调用。
+
+## 阅读路线
+
+1. 先看 CLI 如何组装 API 请求。
+2. 再看 Engine 如何管理镜像、网络和容器状态。
+3. 追踪 containerd task 和 snapshot 生命周期。
+4. 对照 OCI runtime spec 观察进程、rootfs 和 namespace 配置。
+5. 最后用 strace、mount 信息和 cgroup 文件验证源码推断。
+
+镜像构建与启动可以分别追。构建从 BuildKit 的 `frontend/dockerfile/` 到 `solver/` 和导出阶段。运行从 Moby 的 Engine API 接入点追到 containerd 的 image、snapshot 和 task 服务，再用 `runc/libcontainer/` 对照 namespace、cgroup 和 rootfs 实现。容器进程启动后，可以通过 `docker events` 对照 create、start 和 die 的时间差。
+
+[Moby 源码](https://github.com/moby/moby) · [BuildKit 源码](https://github.com/moby/buildkit) · [containerd 源码](https://github.com/containerd/containerd) · [OCI Runtime Spec](https://github.com/opencontainers/runtime-spec)
+
+## 完成清单
+
+- [ ] 能说明 Docker 和 containerd 的职责边界。
+- [ ] 能解释镜像层如何变成容器 rootfs。
+- [ ] 能用 namespace 与 cgroup 解释隔离和限额。
+- [ ] 能从事件和日志重建一次容器启动流程。

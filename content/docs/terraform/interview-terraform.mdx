@@ -1,0 +1,21 @@
+Terraform 面试要围绕声明式模型、State 和资源生命周期回答。重点说明如何在团队协作中控制风险。
+
+<Question id="q-tf-state" related="terraform/hcl-and-state" title="Terraform State 为什么重要？" hot>
+State 记录配置地址与远程资源 ID、属性和依赖，是 Terraform 计算差异和后续操作的依据。它需要远程存储、锁、加密、版本和访问控制，不能把 State 当普通缓存。
+</Question>
+
+<Question id="q-tf-plan" related="terraform/plan-apply-recovery" title="plan 是否保证 apply 一定安全？">
+plan 是某个时刻基于配置、State 和远程读取结果的预测。apply 前资源可能被外部修改，provider 行为和权限也可能变化，因此生产仍需要审批、锁、分批和验收。
+</Question>
+
+<Question id="q-tf-drift" related="terraform/plan-apply-recovery" title="如何处理平台侧手工修改？">
+先 refresh 和 plan 识别 drift，再决定把改动写回配置、恢复平台值或声明忽略。不能只删除 State 来掩盖漂移，否则会失去资源身份和破坏保护。
+</Question>
+
+<Question id="q-tf-module" related="terraform/modules-and-workspaces" title="模块怎样避免变成复制粘贴？" hot>
+用稳定接口封装能力，输入有类型和验证，输出只暴露必要信息，版本和升级路径清晰。环境差异通过参数表达，避免在模块内部写死账户和区域。
+</Question>
+
+<Question id="q-tf-import" related="terraform/plan-apply-recovery" title="import 之后为什么还会产生大量变更？">
+执行 import 只会把远程对象和 ID 放进 State，不会自动生成完整配置。必须补齐资源参数、默认值和生命周期设置，再 plan 并逐项确认差异。
+</Question>

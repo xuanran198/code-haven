@@ -1,0 +1,43 @@
+`String` 表示不可变文本，`StringBuilder` 适合局部累积文本，`BigDecimal` 适合需要精确十进制和显式舍入的计算。
+
+## 文本比较、拼接与长度
+
+| 工具 | 用法与边界 |
+| --- | --- |
+| `String.equals` | 按内容比较，区分大小写 |
+| `String.intern` | 返回字符串池中相等内容的规范引用 |
+| `StringBuilder` | 在单线程或方法内逐步追加 |
+| `StringBuffer` | 单个方法带同步，跨方法的复合操作需要额外同步 |
+| `String.join`、`Collectors.joining` | 按分隔符拼接多个元素 |
+
+同内容的字面量可共享驻留实例，构造器可以得到不同对象。比较业务文本使用等值语义。简单的一次性 `+` 易读，编译器可以优化拼接。对 Unicode 文本按业务明确要数的是 UTF-16 单元、码点还是用户看到的字素。
+
+```java filename="TextAndMoney.java"
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.nio.charset.StandardCharsets;
+
+public class TextAndMoney {
+    public static void main(String[] args) {
+        String sample = "A🙂";
+        System.out.println(sample.length());                                 // 3
+        System.out.println(sample.codePointCount(0, sample.length()));        // 2
+        System.out.println(sample.getBytes(StandardCharsets.UTF_8).length);    // 5
+
+        var unitPrice = new BigDecimal("19.99");
+        var taxRate = new BigDecimal("0.075");
+        System.out.println(unitPrice.multiply(taxRate)
+            .setScale(2, RoundingMode.HALF_UP));                                // 1.50
+    }
+}
+```
+
+## 编码与舍入约定
+
+1. 读写外部文本明确 UTF-8 或协议指定的编码。测试代理对、组合附加符和复合表情。`charAt` 返回单个 UTF-16 单元。
+2. 大小写无关的协议键可用 `Locale.ROOT` 做规范化，并遵循协议的等值规则。
+3. 从十进制文本构造 `BigDecimal`，或用整数分存储固定货币单位。`new BigDecimal(0.1)` 会精确表示传入的二进制浮点值，通常带有额外尾数。
+4. `BigDecimal.equals` 同时比较值与 scale。`new BigDecimal("1.0").compareTo(new BigDecimal("1.00"))` 返回 0。用作哈希键时明确业务是否区分两者。
+5. 除法可能产生无限小数。设置 scale 和舍入模式，并区分逐行舍入与按总额舍入。
+
+[Java String API](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/String.html) · [BigDecimal API](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/math/BigDecimal.html)

@@ -1,0 +1,60 @@
+集合用于表达数量可变的数据结构。先根据访问、插入、删除、排序和并发要求选接口，再选实现。调用方依赖 `List`、`Set`、`Map` 等抽象，减少后续替换成本。
+
+## 常见接口
+
+| 接口 | 语义 | 默认选择 |
+| --- | --- | --- |
+| `List` | 有序、可重复、按索引访问 | `ArrayList` |
+| `Set` | 不允许重复 | `HashSet` |
+| `Map` | 键到值的映射 | `HashMap` |
+| `Deque` | 两端插入和删除 | `ArrayDeque` |
+| `Queue` | 先进先出或优先级 | `ArrayDeque`、`PriorityQueue` |
+
+`LinkedList` 同时实现 List 和 Deque，但节点分配和指针追踪通常让它不如 `ArrayList` 或 `ArrayDeque`。只有在已有节点迭代器、频繁两端操作等场景经过测量后才选择它。
+
+## 选型和复杂度
+
+- `ArrayList` 连续数组，尾部追加摊销 O(1)，按索引 O(1)，中间插入和删除需要移动元素。
+- `HashSet` 和 `HashMap` 平均按哈希定位。键必须稳定实现 `equals` 与 `hashCode`。扩容会重新分布桶。
+- `LinkedHashMap` 保留插入或访问顺序，可实现简单 LRU。它不是自动线程安全的缓存。
+- `TreeMap` 和 `TreeSet` 按比较器维护有序树，查找和插入 O(log n)。比较器必须与相等关系保持一致，否则有些元素会被视为重复。
+- `EnumSet` 和 `EnumMap` 针对枚举键做了紧凑优化，状态标记优先考虑它们。
+
+## 不可修改、不可变与复制
+
+`List.of`、`Set.of` 和 `Map.of` 生成不可修改集合。`Collections.unmodifiableList` 是只读视图，底层列表变化时视图也会变化。`List.copyOf` 复制集合结构并拒绝空元素，但元素对象仍可能可变。
+
+```java
+var source = new ArrayList<>(List.of("a"));
+var view = Collections.unmodifiableList(source);
+var copy = List.copyOf(source);
+
+source.add("b");
+System.out.println(view); // [a, b]
+System.out.println(copy); // [a]
+```
+
+跨线程或跨层传递集合时，先确定是快照、只读视图还是共享可变状态。需要深复制时为业务对象定义复制规则，集合 API 不会自动复制元素。
+
+## 迭代、删除与排序
+
+增强 `for` 依赖迭代器。遍历普通集合时直接调用集合的 `remove` 可能抛 `ConcurrentModificationException`。使用 `Iterator.remove`、`removeIf` 或先收集待删除项。
+
+排序用 `Comparator.comparing` 组合字段。处理空值时显式使用 `nullsFirst` 或 `nullsLast`。排序比较器若不满足传递性，可能出现结果不稳定或排序异常。
+
+```java
+var users = new ArrayList<>(List.of("Bob", "alice", "Ada"));
+users.sort(String.CASE_INSENSITIVE_ORDER.thenComparing(Comparator.naturalOrder()));
+users.removeIf(name -> name.length() < 4);
+System.out.println(users);
+```
+
+## 常见错误
+
+- 用可变对象作为 Map 键并在放入后修改参与哈希的字段。
+- 把 `Arrays.asList` 当作可增删列表。它支持 `set`，不支持改变长度。
+- 在并发场景把 `Collections.synchronizedList` 当成复合操作的完整保护。遍历仍需在外部持有同一把锁。
+- 用 `HashMap` 的迭代顺序作为协议或持久化格式。
+- 使用 `parallelStream` 处理阻塞 I/O 或共享可变累加器。并行流默认使用公共 ForkJoinPool。
+
+完成标准是能为一个查询接口说明集合不变量、复杂度、线程边界和复制策略。

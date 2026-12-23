@@ -1,0 +1,21 @@
+Docker 面试要把镜像、容器、内核隔离和交付流程连起来。不要只背命令，要说明数据和生命周期如何变化。
+
+<Question id="q-docker-image-container" related="docker/images-and-containers" title="镜像和容器有什么区别？" hot>
+镜像是只读、可分发的文件系统和配置对象，容器是以镜像为基础创建的运行实例，包含可写层、进程、网络和资源配置。多个容器可以共享镜像层，但运行状态彼此独立。
+</Question>
+
+<Question id="q-docker-cmd-entrypoint" related="docker/images-and-containers" title="CMD 和 ENTRYPOINT 怎么配合？">
+ENTRYPOINT 定义容器的主要程序，CMD 提供默认参数或默认命令。使用 exec form 可以让主进程直接收到信号。要避免把 shell 作为不可控的中间层，除非确实需要 shell 展开。
+</Question>
+
+<Question id="q-docker-layer-cache" related="docker/buildkit-and-registry" title="Docker 构建缓存为什么会失效？">
+指令、构建上下文、前置层、构建参数或依赖文件变化都会影响缓存键。把 lockfile 单独复制并先安装依赖，源码最后复制，通常能复用依赖层。
+</Question>
+
+<Question id="q-docker-volume" related="docker/networking-and-storage" title="容器删除后数据为什么还在或丢失？" hot>
+可写层随容器删除而丢失，named volume 独立于容器生命周期，bind mount 使用宿主路径。要根据数据的生命周期选择类型，并对 volume 做备份和恢复验证。
+</Question>
+
+<Question id="q-docker-security" related="docker/production-and-security" title="如何加固生产容器？">
+使用可信且固定版本的基础镜像，非 root 运行，减少 capabilities，限制资源和系统调用，注入而不是烘焙密钥，扫描并签名镜像，在部署侧验证 digest 和策略。
+</Question>

@@ -1,0 +1,56 @@
+**应用身份、API 权限与容器运行权限分别配置。** 先确认应用需要访问哪些资源，再由命名空间、ServiceAccount、RBAC 和 Pod 安全策略约束范围。
+
+## 一个请求的身份检查
+
+1. **认证**确认调用方是谁，例如用户或 ServiceAccount。
+2. **授权**根据调用方、资源、动作、命名空间和名称决定是否允许。RBAC 授权是可叠加的。
+3. **准入**在允许的写请求持久化前检查或修改对象，例如检查 Pod 安全约束。
+
+`Role` 授权一个命名空间内的规则。`ClusterRole` 可表达集群资源规则，也能定义供多个命名空间复用的规则。用 `RoleBinding` 绑定 ClusterRole 时，授予的命名空间资源权限仍受绑定命名空间限制。
+
+## 给读取配置的应用授权
+
+以下资源放在同一命名空间。Pod 用 `serviceAccountName: api-config-reader` 选择身份。
+
+```yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: api-config-reader
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: api-config-reader
+rules:
+  - apiGroups: [""]
+    resources: [configmaps]
+    resourceNames: [api-config]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: api-config-reader
+subjects:
+  - kind: ServiceAccount
+    name: api-config-reader
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: api-config-reader
+```
+
+用 `kubectl auth can-i get configmap/api-config -n demo --as=system:serviceaccount:demo:api-config-reader` 验证具体动作。运行这条检查的身份需要对应的 impersonate 权限。普通只从挂载文件读取配置的 Pod 通常无需自行访问 Kubernetes API，可关闭 `automountServiceAccountToken`。
+
+## ConfigMap 和 Secret 怎么用
+
+| 注入方式 | 更新特征 | 用法 |
+| --- | --- | --- |
+| 环境变量 | 进程启动时读取，更新后需要重新创建 Pod | 简单配置、可控滚动更新 |
+| 挂载卷 | 变更会在传播延迟后反映到文件，使用 `subPath` 的挂载除外 | 支持重新读取配置的应用 |
+| 应用调用 API | 由应用自主管理读取、缓存和失败行为 | 确需动态更新的控制器或平台组件 |
+
+Secret 的 Base64 表示用于编码。保护依赖 API RBAC、静态加密、审计和管理员边界。云资源访问优先用平台提供的工作负载身份。容器层再配置 `runAsNonRoot`、`allowPrivilegeEscalation: false`、不需要的 capability 丢弃和 `seccompProfile: RuntimeDefault`。当前镜像要支持对应 UID 和写目录。
+
+[Kubernetes RBAC](https://kubernetes.io/docs/reference/access-authn-authz/rbac/) · [Secret 管理实践](https://kubernetes.io/docs/concepts/security/secrets-good-practices/) · [Pod Security Standards](https://kubernetes.io/docs/concepts/security/pod-security-standards/)

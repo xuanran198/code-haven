@@ -1,0 +1,55 @@
+**JDK 提供编译、运行和诊断工具。** JVM 按规范加载和执行 class 文件，HotSpot 是一种 JVM 实现。JRE 指运行应用所需的环境，由 JVM、标准库和运行时文件组成。现代发行版通常交付 JDK 或提供独立运行时映像，也可以用 `jlink` 按模块构造应用运行时。
+
+## 核对工具链
+
+`JAVA_HOME` 指向 JDK 根目录，`PATH` 决定终端实际找到哪个程序。IDE、Maven、Gradle 和 CI 使用的 JDK 也需要单独核对。
+
+```bash
+java -version
+javac -version
+mvn -version
+```
+
+| 工具 | 用来做什么 |
+| --- | --- |
+| `java` | 启动 JVM，运行类、JAR 或源文件 |
+| `javac` | 把源文件编译为 class |
+| `jar` | 归档 class 和资源并写入清单 |
+| `javap` | 查看类签名、指令、常量池和 class 版本 |
+| `jshell` | 交互试用表达式和标准库 |
+| `jcmd`、`jfr` | 与运行中的 JVM 交互，查看诊断数据和录制文件 |
+
+## 从源文件到 JAR
+
+在当前目录创建 `src/demo/Hello.java`。公开顶层类的文件名与类名保持一致，运行时使用全限定类名 `demo.Hello`。
+
+```java filename="src/demo/Hello.java"
+package demo;
+
+public class Hello {
+    public static void main(String[] args) {
+        System.out.println("Hello, " + (args.length == 0 ? "Java" : args[0]));
+    }
+}
+```
+
+```bash
+mkdir -p out
+javac --release 21 -encoding UTF-8 -d out src/demo/Hello.java
+java -cp out demo.Hello learner
+javap -classpath out -c demo.Hello
+jar --create --file hello.jar --main-class demo.Hello -C out .
+java -jar hello.jar learner
+```
+
+两次运行均输出 `Hello, learner`。`-cp out` 提供包路径的根，`demo.Hello` 对应 `out/demo/Hello.class`。Unix 类路径用冒号分隔，Windows 用分号。普通 JAR 包含打包时选中的文件，第三方依赖由构建工具或运行时类路径提供。
+
+## 编译目标与常见报错
+
+- `--release 17` 同时约束语法、class 目标和目标平台公开 API。只配置 `-source` 和 `-target` 时，新 JDK 的 API 仍可能误用到旧目标。
+- `UnsupportedClassVersionError` 表示运行时无法读入该 class 版本。核对运行时、编译目标和第三方依赖的 class 版本。
+- `ClassNotFoundException` 常见于按名称加载类。检查模块路径或类路径、依赖是否进包和类名大小写。
+- `NoClassDefFoundError` 可出现在 JVM 解析依赖失败或此前类初始化失败时。查看最早的异常和原因链。
+- 单文件探索可执行 `java src/demo/Hello.java learner`。多模块项目把编译、测试和打包交给构建工具。 [构建与工具链](/docs/java/maven-and-gradle)
+
+[JDK 21 java 命令](https://docs.oracle.com/en/java/javase/21/docs/specs/man/java.html)

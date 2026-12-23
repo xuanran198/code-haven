@@ -1,0 +1,23 @@
+生产题要从用户影响开始，再说明证据、缓解、恢复和复盘。答案需要覆盖 JVM、线程池、连接池、发布和依赖。
+
+<Question id="q-java-latency" related="java/production-and-observability" title="Java 服务 p99 突然升高怎么排查？" hot>
+先确认影响的接口、版本和时间窗口，比较错误率、吞吐和下游延迟。抓线程池与连接池等待、GC 暂停、JFR、线程转储和依赖指标。先限制流量或回滚可疑版本，再用证据确认是 CPU、队列、数据库或外部服务造成。
+</Question>
+
+<Question id="q-java-graceful-shutdown" related="java/production-and-observability" title="如何保证发布时不丢请求？">
+readiness 先变为不接收流量，入口停止接收新请求，等待活动请求在截止时间内完成，关闭后台消费者和连接池，超时后记录并取消剩余任务。发布系统要等待新实例健康，再移除旧实例。
+</Question>
+
+<Question id="q-java-container-memory" related="java/jvm-memory-and-bytecode" title="容器限制下 JVM 堆怎么设置？">
+先确认容器内存和 CPU 限制，再为堆、元空间、线程栈、直接内存、代码缓存和本地库留余量。用真实负载观察 RSS、GC 和 OOM，不能只把 Xmx 设为容器上限。
+</Question>
+
+<Question id="q-java-rollback" related="java/version-migration" title="应用回滚前要检查什么？">
+检查数据库 schema、消息 schema、缓存键、配置和外部接口是否兼容旧版本。不可逆迁移要有向前兼容读路径或补偿方案。回滚后用错误率、延迟和关键业务指标确认恢复，而不是只看进程为 Running。
+</Question>
+
+## 系统设计清单
+
+- [ ] 有容量、超时、重试和拒绝预算。
+- [ ] 有结构化日志、指标、Trace 和告警。
+- [ ] 有灰度、健康检查、停止和回滚演练。

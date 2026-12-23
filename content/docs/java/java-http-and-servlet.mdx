@@ -1,0 +1,36 @@
+Java 服务端要把连接、请求、响应、线程、超时和资源释放边界写清楚。JDK HTTP Server 适合小型工具和学习，Servlet 容器适合标准 Web 生命周期，Spring MVC 在其上提供更高层抽象。
+
+## JDK HTTP Server
+
+`com.sun.net.httpserver.HttpServer` 可绑定地址、注册上下文并使用执行器。处理器读取请求头和请求体，写入响应状态与长度，然后关闭响应体。默认配置不能代替生产级 TLS、认证、限流和代理设置。
+
+```java
+var server = HttpServer.create(new InetSocketAddress(8080), 100);
+server.createContext("/health", exchange -> {
+    byte[] body = "ok".getBytes(StandardCharsets.UTF_8);
+    exchange.sendResponseHeaders(200, body.length);
+    try (var output = exchange.getResponseBody()) {
+        output.write(body);
+    }
+});
+server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
+server.start();
+```
+
+## Servlet 生命周期
+
+容器创建 Servlet，调用 init，随后在多个请求线程中调用 service，最后调用 destroy。Servlet 实例字段会被并发访问，不能把请求状态放到实例可变字段。`HttpServletRequest` 和 `HttpServletResponse` 只在请求生命周期内使用，异步请求要遵守容器的异步 API。
+
+Filter 适合日志、认证、CORS、压缩和统一错误边界。Listener 观察应用、会话或请求生命周期。过滤器顺序是行为的一部分，要在配置中明确并写集成测试。
+
+## 请求体和响应
+
+读取请求体要限制大小，解析失败要返回稳定错误。响应要设置 Content-Type、字符集、缓存和安全头。流式响应必须处理客户端断开和下游异常，避免继续生成无用数据。
+
+## 线程边界
+
+传统 Servlet 请求通常占用平台线程直到返回。阻塞数据库或 HTTP 调用会占满线程池。异步 Servlet、响应式 API 和虚拟线程都不能消除下游容量限制，仍需超时、连接池和并发预算。
+
+## 停机和部署
+
+收到停机信号后先停止入口，再等待活动请求和后台任务。容器编排需要把 readiness 与 liveness 分开，避免实例已经不接流量却被错误重启。 [Spring Boot 生产部署](/docs/java/production-and-observability)

@@ -1,0 +1,21 @@
+CI/CD 面试要同时回答交付速度、制品一致性、权限和失败恢复。每个设计都要能说明证据与回滚。
+
+<Question id="q-cicd-build-once" related="cicd/pipeline-fundamentals" title="为什么要构建一次、多环境复用？" hot>
+不同环境重新构建可能受到依赖、工具版本、时间和环境变量影响，导致验证结果与实际部署不一致。流水线应生成不可变制品，部署阶段只注入受控配置并切换版本。
+</Question>
+
+<Question id="q-cicd-cache-artifact" related="cicd/pipeline-fundamentals" title="缓存和制品有什么区别？">
+缓存是可丢失的加速结果，错了可以重新计算。制品是部署和审计依据，必须有版本、hash、来源和保留策略，不能把不受验证的缓存直接当制品。
+</Question>
+
+<Question id="q-cicd-rollback" related="cicd/deployment-strategies" title="如何设计安全回滚？" hot>
+保留上一份已验证制品，定义错误率、延迟和业务指标阈值，支持快速切换流量。数据库和消息格式要向前向后兼容，回滚代码后仍要处理已经产生的新数据。
+</Question>
+
+<Question id="q-cicd-secret" related="cicd/pipeline-security" title="CI 中如何保护云凭证？">
+优先使用 OIDC 或工作负载身份获取短时凭证，按任务和环境授予最小权限，屏蔽日志中的敏感值，并让 PR Runner 与生产 Runner 隔离。
+</Question>
+
+<Question id="q-cicd-parallel" related="cicd/pipeline-fundamentals" title="流水线为什么不能把所有任务都并行？">
+任务之间有依赖，例如构建依赖检查通过，部署依赖制品上传和审批。正确做法是把独立任务并行，把真实依赖写入任务图，并对共享环境加锁。
+</Question>

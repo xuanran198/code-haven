@@ -1,0 +1,23 @@
+Spring 面试回答要沿着容器、代理和请求链路展开，避免只背注解名称。
+
+<Question id="q-java-spring-ioc" related="java/spring-core" title="Spring IoC 解决了什么问题？">
+容器统一创建对象、注入依赖和管理生命周期，让业务类依赖抽象而不是手动 new。它也提供后处理器、配置和代理扩展。容器不能消除循环依赖和全局状态，构造器注入能让这些问题更早暴露。
+</Question>
+
+<Question id="q-java-transaction-self" related="java/spring-core" title="@Transactional 自调用为什么可能失效？" hot>
+事务通常由代理拦截外部调用。同一个对象内部直接调用方法不会经过代理，因此不会创建或加入配置的事务。把边界移到另一个 Bean、通过代理调用或调整设计，不能靠在方法内添加注解解决。
+</Question>
+
+<Question id="q-java-mvc-chain" related="java/spring-mvc-and-validation" title="Spring MVC 如何找到并调用 Controller？">
+DispatcherServlet 通过 HandlerMapping 找到处理器，HandlerAdapter 负责调用，参数解析器绑定请求数据，返回值处理器写出响应。异常交给 HandlerExceptionResolver。排查时记录具体映射、解析器和消息转换器。
+</Question>
+
+<Question id="q-java-security-auth" related="java/spring-security" title="认证和授权有什么区别？">
+认证确认调用者身份，授权决定该身份能否对资源执行动作。只在 URL 层限制不够，还要做方法和对象级检查。JWT 必须验证签名、issuer、audience 和过期时间，不能只解码。
+</Question>
+
+## 复习清单
+
+- [ ] 能解释 Bean 创建和后处理器顺序。
+- [ ] 能为 400、401、403、404、409 选择稳定状态码。
+- [ ] 能说出测试切片和完整上下文的取舍。

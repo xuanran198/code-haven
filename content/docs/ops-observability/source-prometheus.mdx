@@ -1,0 +1,28 @@
+**从一个 `/metrics` 端点追到一次告警，比从目录树漫游更容易读懂 Prometheus。** 按服务发现、抓取、写入、查询和规则评估分段观察源码。
+
+## 从目标到样本
+
+| 源码入口 | 观察什么 |
+| --- | --- |
+| `discovery/` | 目标如何产生，附带哪些元数据标签 |
+| `scrape/scrape.go` | 抓取间隔、超时、响应解析、标签处理和 Appender |
+| `tsdb/head.go` 和 `tsdb/wlog/` | 活动时间序列、样本写入和 WAL |
+| `promql/engine.go` | 查询如何选择样本并执行窗口计算 |
+| `rules/manager.go` | 规则组如何调度、评估并写入结果 |
+| `notifier/notifier.go` | 告警如何进入通知队列并发送 |
+
+先用 `up` 和抓取时长确认目标端点有响应，再查看样本是否被重标、丢弃或拒绝。标签集合决定序列身份，实例地址和路由名称变化都可能增加新的时间序列。
+
+## Head、WAL 和持久块
+
+TSDB 的 Head 接收最近的写入。WAL 帮助异常退出后回放近期样本。历史数据按时间组织成持久块，包含样本块、索引和元数据，并由 compaction 合并。大量临时标签会增加活跃序列与索引开销，即使每条序列样本很少也会占用资源。
+
+## 一条告警怎样得出
+
+规则组以自己的时间间隔运行 PromQL。记录规则将结果写成新序列，供查询复用。告警规则按标签跟踪 active 状态，经过 `for` 持续时间后进入 firing，并通过 notifier 发送给 Alertmanager。通知分组、抑制和重复间隔影响实际通知次数。
+
+## 对照运行结果
+
+在测试环境增加新指标标签，比较抓取样本数、活跃序列、写入延迟和查询时间。再让测试端点短暂不可用，检查 `up` 和 alert state 的时间差。把当前运行的 Prometheus 版本对应到源码 tag，再追具体类型与调用栈。
+
+[Prometheus 源码](https://github.com/prometheus/prometheus) · [本地存储](https://prometheus.io/docs/prometheus/latest/storage/)

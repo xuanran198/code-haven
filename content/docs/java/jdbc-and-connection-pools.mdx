@@ -1,0 +1,33 @@
+JDBC 直接表达 SQL、连接、事务和结果集。连接池复用物理连接，但会把连接泄漏、慢查询和下游容量放大到整个服务。
+
+## PreparedStatement
+
+永远使用参数绑定，不要拼接用户输入。绑定类型要匹配数据库列，批量写入要控制批大小和事务长度。ResultSet 只在连接和语句有效期间使用，读取后及时映射为业务对象。
+
+```java
+String sql = "select id, title from task where owner_id = ? order by id limit ?";
+try (var connection = dataSource.getConnection();
+     var statement = connection.prepareStatement(sql)) {
+    statement.setLong(1, ownerId);
+    statement.setInt(2, limit);
+    try (var rows = statement.executeQuery()) {
+        while (rows.next()) {
+            consume(rows.getLong("id"), rows.getString("title"));
+        }
+    }
+}
+```
+
+## 连接池
+
+池大小由数据库并发能力、请求线程数、查询耗时和副本数量共同决定。池过大只会让数据库排队。设置获取连接超时、最大生命周期、空闲检测和泄漏日志。
+
+连接归还到池中不代表事务一定结束。异常路径必须 rollback，清理状态并归还。把连接池等待时间单独做指标，区分数据库慢和池已耗尽。
+
+## 超时和取消
+
+为连接、读取、事务和语句设置有界超时。超时后关闭或取消语句，记录 SQL 模板、参数摘要、耗时和追踪 ID。重试只针对明确可重试且幂等的操作，并限制次数和总截止时间。
+
+## 迁移与兼容
+
+数据库迁移要可重复、可审查、可回滚或有补偿方案。先加兼容字段，再部署读写，最后清理旧字段。应用和数据库必须按滚动发布期间的混合版本设计。

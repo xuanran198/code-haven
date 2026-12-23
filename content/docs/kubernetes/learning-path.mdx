@@ -1,0 +1,47 @@
+**Kubernetes 是一个通过声明式对象管理容器工作负载的控制系统。** 学习时先理解 Pod 和控制器，再掌握服务发现、存储、调度、发布和集群排障。
+
+## 学习顺序
+
+| 阶段 | 重点 | 完成标准 |
+| --- | --- | --- |
+| 工作负载 | Pod、Deployment、Job | 能让应用稳定运行 |
+| 服务访问 | Service、DNS、Ingress | 能让请求找到正确 Pod |
+| 配置存储 | ConfigMap、Secret、PV/PVC | 能把配置和数据分离 |
+| 调度弹性 | requests、limits、探针、HPA | 能在容量变化时保持可用 |
+| 生产运维 | RBAC、网络策略、升级、备份 | 能安全维护集群 |
+
+Kubernetes 只保存期望状态和观察到的状态。控制器不断比较两者，并通过 API、kubelet 和运行时把差异收敛回去。
+
+先读[核心对象](/docs/kubernetes/core-objects)和[服务发现](/docs/kubernetes/networking-and-storage)，再练习[环境配置](/docs/kubernetes/helm-and-kustomize)、[集群权限](/docs/kubernetes/access-and-workload-security)与[升级排障](/docs/kubernetes/troubleshooting-and-upgrades)。
+
+## 一次部署路径
+
+```text
+kubectl apply
+  → API Server 认证与校验
+  → etcd 保存对象
+  → Controller 创建 ReplicaSet / Pod
+  → Scheduler 选择节点
+  → kubelet 拉取镜像并启动容器
+  → readiness 通过
+  → Service 转发流量
+```
+
+## 练习项目
+
+部署一个 API、一个前端和一个数据库。先用 Deployment 运行无状态服务，再用 Service 和 Ingress 暴露 API，使用 ConfigMap 与 Secret 注入配置，给数据库配置 PVC。最后设置探针、资源请求、HPA、滚动更新和回滚。
+
+## 常见边界
+
+- Pod 是调度和网络的最小单元，容器不一定是一 Pod 一个。
+- readiness 失败会停止接收流量，liveness 失败会触发重启，startup 保护慢启动应用。
+- 删除 Pod 不等于删除 Deployment，控制器可能会重新创建。
+- Secret 默认只是编码，不应把它当成完整的密钥管理系统。
+- 集群故障排查要同时看对象事件、控制器日志、节点状态和应用日志。
+
+## 完成清单
+
+- [ ] 能解释 Pod、ReplicaSet、Deployment 的关系。
+- [ ] 能从 Service 找到后端 Endpoint 和真实 Pod。
+- [ ] 能设置 requests、limits、探针和滚动策略。
+- [ ] 能从事件和控制器状态定位部署卡住的原因。

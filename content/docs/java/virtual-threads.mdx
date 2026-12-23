@@ -1,0 +1,30 @@
+虚拟线程是由 Java 运行时调度的轻量线程。JDK 21 正式提供 `Thread.ofVirtual()` 和 `Executors.newVirtualThreadPerTaskExecutor()`。它们让阻塞式代码能承载更多并发，不能让 CPU 计算变快，也不能增加数据库或远程服务容量。
+
+## 基本用法
+
+```java
+try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+    var futures = ids.stream()
+        .map(id -> executor.submit(() -> fetch(id)))
+        .toList();
+    for (var future : futures) {
+        System.out.println(future.get(1, TimeUnit.SECONDS));
+    }
+}
+```
+
+虚拟线程应按任务创建，不要建立一个池来限制虚拟线程数量。需要限制下游并发时用 `Semaphore`、连接池或有界队列。`ThreadLocal` 在大量虚拟线程中可能导致额外内存，优先使用显式上下文和 `ScopedValue`，按目标 JDK 的支持状态评估。
+
+## 载体线程与 pinning
+
+虚拟线程运行在少量平台线程上。执行长时间 `synchronized`、本地方法或某些阻塞操作时可能 pin 住载体线程，降低并发度。用 JFR 的虚拟线程事件和线程转储检查 pinning，缩短临界区，必要时评估 `ReentrantLock` 或升级 JDK。
+
+## 结构化并发边界
+
+结构化并发把子任务的生命周期绑定到一个作用域，便于统一取消和等待。JDK 21 起相关 API 以预览形式演进，不要在未固定版本的生产代码直接依赖预览 API。即使不使用 API，也可以按“父任务负责创建、等待、取消和汇总子任务”的原则组织代码。
+
+## 适用和不适用
+
+适合大量等待数据库、HTTP、文件的任务，前提是下游有足够连接和限流。不适合直接承载无限请求、不受限的 CPU 计算或阻塞在本地库里的任务。观察活动虚拟线程、请求延迟、连接池等待和下游错误，而不是只看平台线程数。
+
+[JEP 444 Virtual Threads](https://openjdk.org/jeps/444)

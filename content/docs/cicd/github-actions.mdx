@@ -1,0 +1,54 @@
+**GitHub Actions 用事件触发 workflow，Runner 执行 job，job 内按顺序执行 step。** 以[本地交付实战](/docs/devops/project-lab)中的几个文件为例，把单元测试和可下载制品接入拉取请求。
+
+## 一个最小工作流
+
+把 YAML 放到实验仓库的 `.github/workflows/ci.yml`。根目录包含 `app.mjs`、`server.mjs`、`app.test.mjs` 和 `Dockerfile`。
+
+```yaml filename=".github/workflows/ci.yml"
+name: Verify API
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903 # v6.0.0
+        with:
+          node-version: "24"
+      - run: node --test
+      - run: tar -czf delivery-lab.tar.gz app.mjs server.mjs Dockerfile
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: delivery-lab
+          path: delivery-lab.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+```
+
+向拉取请求提交后，看 `verify` 是否成功，下载 artifact 并检查文件清单。此例依赖 Node.js 内置模块。应用引入 npm 依赖后，在测试前加 `npm ci`，缓存包管理器下载目录并以锁文件与运行时版本为输入。
+
+## Job 之间怎样传数据
+
+`needs` 表达 job 依赖，job output 适合小型值，例如制品摘要或版本号，artifact 适合文件。不同 Runner 上的 job 需要显式传递输入。测试矩阵可以覆盖多个运行时或系统，将部署设为独立 job，有助于限制权限并使重跑边界清晰。
+
+## 生产部署的权限与并发
+
+- 为 PR 验证授予读取权限。来自 fork 的代码仍然会执行在 Runner 上，构建应和生产身份隔离。
+- 保护生产 environment，按仓库设置审批与允许的分支。部署任务引用已经验证的 digest。
+- 需要云凭证时，在部署 job 配置最小权限和 OIDC。云端信任策略校验仓库、分支或 environment 等声明。
+- 为同一生产环境设置 deployment concurrency group，并决定排队语义。发布中途可以取消时，部署脚本仍需能查询和恢复真实状态。
+- 把动作固定到完整提交 SHA，更新时校验对应官方版本并审查变更。
+
+Runner 报成功后还要验证业务和指标。参考[发布策略](/docs/cicd/deployment-strategies)和[安全流水线](/docs/cicd/pipeline-security)。
+
+[GitHub Actions 工作流语法](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax) · [GitHub Actions 安全使用](https://docs.github.com/en/actions/reference/security/secure-use)

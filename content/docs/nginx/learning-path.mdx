@@ -1,0 +1,46 @@
+**Nginx 是事件驱动的 HTTP 服务器和反向代理。** 学习时先掌握 server、location 和 upstream，再处理缓存、TLS、负载均衡、限流和排障。
+
+## 学习顺序
+
+| 阶段 | 重点 | 完成标准 |
+| --- | --- | --- |
+| 请求匹配 | server、location、变量 | 能判断请求进入哪段配置 |
+| 代理服务 | proxy_pass、header、timeout | 能转发到后端并保持语义 |
+| 静态资源 | root、try_files、缓存 | 能安全高效提供文件 |
+| 生产入口 | TLS、负载均衡、限流 | 能保护后端并稳定发布 |
+| 运维排障 | 日志、指标、配置测试 | 能定位 4xx、5xx 和超时 |
+
+Nginx 适合把连接管理、TLS、静态文件和简单路由放在靠近入口的位置，复杂业务逻辑仍应由应用服务完成。
+
+先学[反向代理](/docs/nginx/reverse-proxy)，再用 [SPA 与 API 实战](/docs/nginx/spa-and-api-deployment)验证不同请求路径。出现线上问题时使用[日志与排障](/docs/nginx/operations-and-troubleshooting)逐层确认。
+
+## 请求路径
+
+```text
+client
+  → listen socket
+  → server selection
+  → location matching
+  → static file / proxy / upstream
+  → filters and cache
+  → access log
+```
+
+## 练习项目
+
+为一个 API 和单页应用配置 Nginx。静态资源使用 hash 缓存，HTML 不长期缓存，API 转发保留请求 ID，启用 TLS、压缩、超时和健康检查。再模拟后端慢响应、连接拒绝和证书过期。
+
+## 常见边界
+
+- location 匹配优先级复杂，修改后必须用具体 URI 验证。
+- proxy_pass 末尾斜杠会影响 URI 拼接。
+- 超时和重试不能无限增加，否则会放大下游故障。
+- access log 记录请求事实，error log 记录处理失败，两者要关联。
+- 配置 reload 要先 test，失败时保持旧 worker 继续服务。
+
+## 完成清单
+
+- [ ] 能从 URI 判断 server 和 location 匹配。
+- [ ] 能配置代理头、超时、TLS 和静态缓存。
+- [ ] 能识别 upstream 连接、响应和重试问题。
+- [ ] 能用配置测试和 reload 安全变更。

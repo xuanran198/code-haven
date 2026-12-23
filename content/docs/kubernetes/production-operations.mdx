@@ -1,0 +1,32 @@
+**生产集群的稳定性来自资源、调度、探针、发布和恢复策略的组合。** 每个工作负载都要声明它需要多少资源、如何被判断为健康以及失败时如何收敛。
+
+## 资源与调度
+
+Scheduler 用 requests 计算节点可分配容量。CPU limit 可导致节流，内存 limit 过小会导致容器被 OOM 终止。节点选择、亲和性、污点和容忍度共同决定 Pod 去哪里。见[Kubernetes 调度与弹性](/docs/kubernetes/scheduling-and-autoscaling)。
+
+## 探针与发布
+
+`startupProbe` 在启动完成前延后其他探针。`readinessProbe` 影响 Pod 作为 Service 后端的就绪状态，`livenessProbe` 连续失败会触发容器重启。Deployment 用 `maxUnavailable` 和 `maxSurge` 控制滚动替换，PodDisruptionBudget 针对经 Eviction API 发起的自愿中断，例如排空节点。
+
+## 弹性与故障
+
+HPA 依据 CPU、内存或自定义指标调节副本，Cluster Autoscaler 依据无法调度的 Pod 调节节点。限流、超时、熔断、优雅终止和幂等让扩缩容和重启更安全。节点故障时要确认数据副本和跨区能力。
+
+## 升级与回滚
+
+先检查 API 版本、插件、存储和网络兼容，再分批升级控制面和节点。保留 etcd 备份并验证恢复。部署回滚只回滚工作负载版本，数据库 schema 和外部资源要按兼容窗口设计。
+
+```bash
+kubectl -n demo rollout status deployment/api --timeout=2m
+kubectl -n demo rollout history deployment/api
+kubectl -n demo rollout undo deployment/api --to-revision=1
+```
+
+示例假设 `demo` 命名空间已有名为 `api` 的 Deployment。回滚前查历史并把版本号改成上一个已验证的 revision，检查新旧配置和数据兼容。GitOps 管理环境时优先[回退声明配置](/docs/cicd/gitops)，使集群期望状态与回滚一致。
+
+## 完成清单
+
+- [ ] 能根据容量和延迟设置 requests、limits 与 HPA。
+- [ ] 能解释三类探针在发布中的职责。
+- [ ] 能处理 Pending、CrashLoopBackOff、OOMKilled 和 ImagePullBackOff。
+- [ ] 能制定节点故障、etcd 备份和版本升级方案。

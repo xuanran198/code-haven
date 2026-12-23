@@ -1,0 +1,13 @@
+Spring AOP 通过 BeanPostProcessor 在 Bean 创建后决定是否包装代理。源码重点是 Advisor 匹配、拦截器链建立和目标方法调用。
+
+## 自动代理
+
+AbstractAutoProxyCreator 为 Bean 查找适用 Advisor，创建 ProxyFactory，再选择 JDK 动态代理或类代理。匹配结果与代理类型会影响接口、equals、序列化和自调用。
+
+## 调用链
+
+代理接收方法调用，ReflectiveMethodInvocation 按顺序执行拦截器。事务拦截器创建或加入事务，缓存拦截器读写缓存，目标方法最终执行。异常沿链传播，回滚和缓存清理依赖顺序。
+
+## 调试
+
+打印代理类、目标类和 Advisor 列表。遇到切面不生效，检查 Bean 是否由容器创建、调用是否经过代理、切点是否匹配和方法是否 final。

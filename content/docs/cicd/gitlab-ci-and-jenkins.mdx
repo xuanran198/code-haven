@@ -1,0 +1,63 @@
+**GitLab CI 和 Jenkins 都能把测试、构建和发布组织成流水线。** 选型通常取决于仓库平台、Runner 运维能力、现有插件和身份边界。
+
+## 术语对应
+
+| 目的 | GitLab CI | Jenkins Pipeline |
+| --- | --- | --- |
+| 入口配置 | `.gitlab-ci.yml` | `Jenkinsfile` |
+| 执行环境 | Runner 与 executor | Agent 与节点标签 |
+| 并发和依赖 | stages、needs、parallel | stages、parallel、agent |
+| 保存文件 | artifacts | stash、archiveArtifacts |
+| 限制生产权限 | protected refs、environment、身份配置 | credentials、RBAC、隔离 Agent |
+
+## GitLab CI 示例
+
+以下示例使用有容器执行能力的 Runner，并复用[实验项目](/docs/devops/project-lab)文件。
+
+```yaml filename=".gitlab-ci.yml"
+image: node:24-alpine
+stages: [verify, package]
+
+verify:
+  stage: verify
+  script:
+    - node --test
+
+package:
+  stage: package
+  needs: [verify]
+  script:
+    - tar -czf delivery-lab.tar.gz app.mjs server.mjs Dockerfile
+  artifacts:
+    paths: [delivery-lab.tar.gz]
+    expire_in: 7 days
+```
+
+`needs` 可以表达跨 stage 的具体依赖。若上游生成文件，要明确哪些 artifacts 随依赖下载。生产发布前使用 `rules`、受保护环境和相应权限定义合并、标签和手动发布的触发范围。
+
+## Jenkins Declarative Pipeline 示例
+
+示例需要 Jenkins Pipeline 支持，以及名为 `node24` 且已安装 Node.js 和 tar 的 Agent。由 SCM 作业将仓库检出到 Agent 工作区。
+
+```groovy filename="Jenkinsfile"
+pipeline {
+  agent { label 'node24' }
+  stages {
+    stage('Verify') {
+      steps {
+        sh 'node --test'
+      }
+    }
+    stage('Package') {
+      steps {
+        sh 'tar -czf delivery-lab.tar.gz app.mjs server.mjs Dockerfile'
+        archiveArtifacts artifacts: 'delivery-lab.tar.gz', fingerprint: true
+      }
+    }
+  }
+}
+```
+
+`stash` 和 `unstash` 适合同一次流水线中的工作区传输。需要跨发布保留时用归档制品或独立仓库。按信任级别隔离 Agent，并控制凭证访问、插件版本和工作区残留。对部署单独定义环境权限和并发控制。
+
+[GitLab CI/CD YAML 参考](https://docs.gitlab.com/ci/yaml/) · [Jenkins Pipeline 语法](https://www.jenkins.io/doc/book/pipeline/syntax/)

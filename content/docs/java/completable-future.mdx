@@ -1,0 +1,37 @@
+`CompletableFuture` 表达一个将来完成、失败或取消的结果。它适合把独立异步步骤组合成有依赖关系的图，但不会自动限制并发、取消底层 I/O 或管理业务超时。
+
+## 组合操作
+
+- `thenApply` 把结果映射成新结果。
+- `thenCompose` 扁平化依赖另一个 Future 的异步步骤。
+- `thenCombine` 等两个独立结果都完成后组合。
+- `allOf` 等待全部完成，但不直接返回结果集合。
+- `anyOf` 返回第一个完成结果，其他任务仍可能继续运行。
+
+`thenApply` 可能在完成 Future 的线程上执行。需要隔离执行器时使用带 `Async` 后缀且显式传入 `Executor` 的版本，避免所有任务抢公共池。
+
+```java
+ExecutorService ioPool = Executors.newFixedThreadPool(8);
+CompletableFuture<User> user = CompletableFuture.supplyAsync(() -> loadUser(id), ioPool);
+CompletableFuture<List<Order>> orders = user.thenComposeAsync(
+    value -> CompletableFuture.supplyAsync(() -> loadOrders(value.id()), ioPool),
+    ioPool
+);
+
+var summary = user.thenCombine(orders, Summary::new)
+    .orTimeout(800, TimeUnit.MILLISECONDS)
+    .exceptionally(error -> Summary.failed(error));
+```
+
+## 错误、超时和取消
+
+`exceptionally` 只处理失败并返回替代值，`handle` 同时看到成功与失败，`whenComplete` 观察结果但不改变结果。`orTimeout` 和 `completeOnTimeout` 只完成 Future，不一定停止底层任务。需要把取消语义传到实际 I/O 和任务队列。
+
+组合一组任务时，记录每个分支的错误和总体截止时间。一个子任务失败是否取消其他分支，要由业务决定。`allOf` 失败后仍需检查单个 Future 释放的资源。
+
+## 常见错误
+
+- 使用默认公共池处理阻塞数据库或 HTTP。
+- 在 `thenApply` 中调用同步阻塞方法，造成完成线程被占满。
+- 只用 `orTimeout`，忘记关闭连接、取消任务和清理缓存。
+- 把任意异常转换为成功的空值，导致上游无法区分降级与真实结果。

@@ -1,0 +1,13 @@
+JUnit Platform 把测试发现和执行分为 Launcher、TestEngine 和测试描述符。Jupiter 是一个 TestEngine，负责注解、生命周期、参数化和扩展。
+
+## 发现
+
+Launcher 根据选择器发现测试，Engine 返回树状 TestDescriptor。类、方法和参数化用例都是节点，报告和过滤器作用在这棵树上。
+
+## 执行
+
+Jupiter 调用扩展、准备实例、执行 beforeEach、测试方法和 afterEach。异常、跳过和失败被转换为执行结果，由 TestExecutionListener 记录。
+
+## 扩展点
+
+ExtensionContext 提供测试上下文，ParameterResolver 注入参数，BeforeEachCallback 和 AfterEachCallback 管理边界资源。扩展要保证失败时清理，并避免全局可变状态污染并行测试。

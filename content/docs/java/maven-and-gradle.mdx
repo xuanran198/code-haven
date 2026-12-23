@@ -1,0 +1,38 @@
+Maven 和 Gradle 都把源码、依赖、测试和制品组织成可重复构建。工具选择不如固定 Wrapper、版本、仓库和发布流程重要。
+
+## Maven
+
+Maven 以生命周期和插件目标为中心。常见阶段是 validate、compile、test、package、verify 和 install。依赖有 compile、runtime、test 等范围，传递依赖可能引入版本冲突。
+
+```xml
+<properties>
+  <maven.compiler.release>21</maven.compiler.release>
+</properties>
+<dependencyManagement>
+  <dependencies>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-dependencies</artifactId>
+      <version>3.5.16</version>
+      <type>pom</type>
+      <scope>import</scope>
+    </dependency>
+  </dependencies>
+</dependencyManagement>
+```
+
+用 dependency:tree 检查依赖来源，用 Enforcer 锁定 Java 版本和重复依赖。发布 JAR 时同时生成校验和、源码或文档制品，记录构建提交。
+
+## Gradle
+
+Gradle 以任务图和插件为中心。Wrapper 固定 Gradle 版本，Java Toolchains 固定编译 JDK。配置缓存和构建缓存能缩短构建，但任务必须声明输入输出才可安全复用。
+
+多模块项目用根项目管理版本和通用配置，模块只声明自身依赖。避免把所有依赖放进根模块，保持边界和增量构建。
+
+## 版本冲突和供应链
+
+BOM 统一一组相互兼容的版本。升级先生成依赖报告和漏洞报告，再运行单元、集成、契约和打包测试。仓库凭据用 CI 密钥管理，发布前生成 SBOM 并固定制品摘要。
+
+## 可重复构建
+
+锁定 Wrapper、插件、仓库顺序、时区、编码和测试数据。构建失败输出 JDK、工具版本、目标模块和完整原因。 [Java 版本迁移](/docs/java/version-migration)

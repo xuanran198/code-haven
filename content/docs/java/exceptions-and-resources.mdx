@@ -1,0 +1,47 @@
+异常跨方法传播失败。保留原因链，在资源的拥有者处关闭资源，并区分调用者可修正的错误、可重试的故障和应用缺陷。
+
+## 异常层级与处理位置
+
+| 分类 | 典型例子 | 处理方式 |
+| --- | --- | --- |
+| 受检异常 | `IOException` | 捕获或在签名声明，向上层保留上下文 |
+| 运行时异常 | `IllegalArgumentException`、`NullPointerException` | 表达前置条件或缺陷，在适当边界处理 |
+| `Error` | `OutOfMemoryError`、`LinkageError` | 观测、告警与恢复进程 |
+
+`throw` 抛出实例，`throws` 声明可能向上传播的异常。捕获顺序先具体后通用。包装时保留原异常为 cause，由 HTTP 边界决定稳定错误码和外显消息。 [Spring MVC 错误处理](/docs/java/spring-mvc-and-validation)
+
+## 用 try-with-resources 关闭资源
+
+```java filename="ReadFirstLine.java"
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Optional;
+
+public class ReadFirstLine {
+    static Optional<String> firstLine(Path file) {
+        try (var reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+            return Optional.ofNullable(reader.readLine());
+        } catch (IOException error) {
+            throw new UncheckedIOException("Could not read " + file.getFileName(), error);
+        }
+    }
+
+    public static void main(String[] args) {
+        System.out.println(firstLine(Path.of(args[0])).orElse("(empty)"));
+    }
+}
+```
+
+资源实现 `AutoCloseable`，多个资源逆序关闭。业务体异常且关闭失败时，业务异常向外传播，关闭异常可用 `getSuppressed()` 查看。适用对象包括流、通道、数据库连接和持有资源的流式查询。
+
+## 沿责任边界处理
+
+- 能恢复就就地恢复，例如在截止时间内重试一次明确可重试且幂等的读操作。
+- 入参非法时尽早失败，公共方法区分空输入、缺失输入和越界输入。
+- 能声明 `InterruptedException` 时直接传播。适配无法抛出该异常的接口时，结束当前工作，必要时用 `Thread.currentThread().interrupt()` 恢复状态供上层观察。 [线程中断](/docs/java/threads-and-synchronization)
+- `finally` 适合释放无法放进资源语句的状态。避免在 `finally` 返回或覆盖原故障。
+
+[Java 异常规范](https://docs.oracle.com/javase/specs/jls/se21/html/jls-11.html) · [try-with-resources 规范](https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.20.3)

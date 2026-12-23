@@ -1,0 +1,21 @@
+Nginx 面试要把配置匹配、事件模型、代理语义和故障排查串起来。回答时给出日志字段和验证步骤。
+
+<Question id="q-nginx-location" related="nginx/reverse-proxy" title="Nginx 的 location 匹配为什么容易出错？" hot>
+server_name 先选虚拟主机，URI 再按精确、前缀和正则规则匹配，修饰符会改变优先级。应使用最小配置和具体请求验证，而不是只凭配置顺序判断。
+</Question>
+
+<Question id="q-nginx-502-504" related="nginx/operations-and-troubleshooting" title="502 和 504 通常怎么区分？">
+502 常见于无法连接后端、连接被关闭或协议响应无效，504 更常见于等待后端超时。两者都要结合 error log、upstream 状态、连接耗时和后端日志确认。
+</Question>
+
+<Question id="q-nginx-reload" related="nginx/source-event-loop" title="Nginx reload 如何做到平滑？">
+master 校验新配置并启动新 worker，旧 worker 停止接收新连接，等待已有请求完成后退出。若新配置无效，旧 worker 继续服务。
+</Question>
+
+<Question id="q-nginx-cache" related="nginx/caching-tls-load-balance" title="为什么缓存会返回旧内容？" hot>
+缓存键、Cache-Control、CDN 和浏览器都可能保留旧响应。要让带 hash 的资源长期缓存，HTML 短缓存，并在上传新资源后再切换引用，不能只清理单一层缓存。
+</Question>
+
+<Question id="q-nginx-event" related="nginx/source-event-loop" title="Nginx 为什么能用少量 worker 处理大量连接？">
+worker 使用非阻塞 socket 和 epoll 等事件通知，只在连接可读写时处理少量状态机步骤。慢客户端仍会占用连接，因此还需要超时、连接限制和缓冲策略。
+</Question>

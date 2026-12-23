@@ -1,0 +1,39 @@
+**HCL 表达意图，State 保存 Terraform 对资源身份和属性的认识。** 任何协作问题最终都要回到资源地址、依赖关系和 State 一致性。
+
+## 核心语法
+
+资源块定义要管理的对象，data 读取外部对象，variable 接收输入，local 保存派生值，output 暴露结果。for_each 适合稳定键集合，count 适合简单数量，动态块用于生成嵌套配置。
+
+## 资源地址
+
+资源地址由模块路径、资源类型、资源名和实例键组成。改变 for_each 的键会让 Terraform 认为旧实例被删除、新实例被创建。重构时使用 moved block 或 state mv 保留资源身份。
+
+## State 内容
+
+State 保存资源 ID、属性、依赖和 provider 信息，也可能包含敏感值。远程 backend 要提供版本、锁、加密、访问控制和恢复。不要直接编辑 State 文件，优先使用 state 命令和迁移块。
+
+## 示例
+
+```hcl
+variable "name" {
+  type = string
+}
+
+resource "example_server" "api" {
+  name = var.name
+  tags = {
+    service = "api"
+  }
+}
+
+output "server_id" {
+  value = example_server.api.id
+}
+```
+
+## 完成清单
+
+- [ ] 能选择 for_each 和 count。
+- [ ] 能解释资源地址改变为何导致重建。
+- [ ] 能保护 State 并检查远程锁。
+- [ ] 能用 moved、import 和 state mv 进行安全重构。

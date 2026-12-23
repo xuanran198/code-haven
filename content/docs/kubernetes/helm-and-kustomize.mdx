@@ -1,0 +1,54 @@
+**Helm 提供可参数化的 Chart，Kustomize 在已有 YAML 上应用配置和补丁。** 部署前先预览渲染后的对象。
+
+## 两种模型
+
+| 问题 | Helm | Kustomize |
+| --- | --- | --- |
+| 输入 | Chart、模板、values | 基础资源、overlay、patches |
+| 环境差异 | 环境 values、以有类型的字段传入 | 每个环境声明变更字段 |
+| 适合 | 分发给多个团队安装的组件 | 一个团队维护同一套基础资源 |
+| 预览 | `helm template` | `kubectl kustomize` |
+| 发布历史 | Helm 管理 release revision | 通常由 Git 或部署系统追踪 |
+
+可同时使用，例如第三方组件用 Chart，内部应用用基础资源加 overlay。每个对象应有清晰的管理者，避免 Helm 和 GitOps 控制器同时更新相同字段。
+
+## Helm 的最小操作顺序
+
+假设本地 Chart 位于 `chart/`，对应环境文件是 `values-staging.yaml`。
+
+```bash
+helm lint ./chart
+helm template api ./chart -f values-staging.yaml
+helm upgrade --install api ./chart -n staging --create-namespace \
+  -f values-staging.yaml --wait --timeout 5m
+helm history api -n staging
+```
+
+`--wait` 关注 Kubernetes 资源就绪，应结合业务冒烟检查。回滚前用 `helm history` 查旧 revision，执行 `helm rollback api 1 -n staging` 时把数字换成已验证的目标版本。外部数据库、消息和某些 hook 副作用仍需专门恢复方案。
+
+## Kustomize 的最小 overlay
+
+假设 `base/` 已包含名为 `api` 的 Deployment 和 Service，下面的文件位于 `overlays/staging/kustomization.yaml`。
+
+```yaml
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+images:
+  - name: example/api
+    newTag: "1.4.0"
+replicas:
+  - name: api
+    count: 2
+```
+
+```bash
+kubectl kustomize overlays/staging
+kubectl diff -k overlays/staging
+kubectl apply -k overlays/staging
+```
+
+验证渲染后 selector、镜像、环境变量和命名空间。`kubectl diff` 有差异时通常返回 1，流水线需要把它与命令错误区分。GitOps 管理环境时，审查通过后合并配置变更，由控制器应用。
+
+[Helm 使用指南](https://helm.sh/docs/intro/using_helm/) · [Kustomize 官方指南](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/)

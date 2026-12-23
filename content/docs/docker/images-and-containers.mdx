@@ -1,0 +1,48 @@
+**镜像是由配置元数据和只读文件系统层组成的内容寻址对象，容器是在镜像之上创建的运行实例。** Dockerfile 的顺序会影响缓存、镜像大小和生产供应链。
+
+## 镜像层与缓存
+
+`RUN`、`COPY` 等改变文件系统的步骤会形成镜像层，`ENV`、`CMD` 等改变镜像配置。构建器按当前指令、相关输入和前序结果判断可否复用缓存。先复制依赖清单和锁文件、安装依赖，再复制变化频繁的源码。用 `.dockerignore` 排除 `.git`、本机构建产物、密钥和缓存。
+
+## Dockerfile 关键指令
+
+| 指令 | 作用 | 注意点 |
+| --- | --- | --- |
+| FROM | 选择基础镜像 | 固定版本并记录来源 |
+| WORKDIR | 设置工作目录 | 避免在根目录写文件 |
+| COPY | 复制构建上下文 | 明确文件范围 |
+| RUN | 构建阶段执行命令 | 合并清理和缓存 |
+| ENV | 设置默认环境变量 | 不放秘密 |
+| ENTRYPOINT | 固定主进程 | 适合定义容器职责 |
+| CMD | 默认参数或命令 | 可被运行参数覆盖 |
+
+容器应该只有一个清晰的前台主进程。需要多个进程时优先拆成多个容器。
+
+## 多阶段构建
+
+```dockerfile
+FROM node:24-alpine AS build
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+
+FROM nginx:alpine
+COPY --from=build /app/dist /usr/share/nginx/html
+```
+
+示例假设项目用 npm 锁文件，构建输出到 `dist/`。镜像运行阶段只接收静态产物。用 [Docker 命令练习](/docs/docker/cli-and-debugging)检查端口、进程和日志。
+
+## 可复现性
+
+固定基础镜像 digest、锁定依赖、记录构建参数和 commit SHA。构建上下文必须可审计，禁止在 Dockerfile 中通过网络下载未经校验的脚本。镜像标签方便人读，digest 才是部署时的不可变身份。
+
+[Dockerfile 参考](https://docs.docker.com/reference/dockerfile/) · [多阶段构建](https://docs.docker.com/build/building/multi-stage/)
+
+## 完成清单
+
+- [ ] 能解释每层的内容和缓存边界。
+- [ ] 能用多阶段构建移除编译工具。
+- [ ] 能避免把密钥复制进镜像层。
+- [ ] 能用 digest 和 SBOM 追踪部署镜像。

@@ -1,0 +1,21 @@
+云平台面试要从资源、网络、身份、可靠性和成本一起回答。只说服务名称不能说明架构是否可运营。
+
+<Question id="q-cloud-vpc" related="cloud/architecture-and-networking" title="VPC、子网和路由分别做什么？" hot>
+VPC 提供虚拟地址空间，子网划分可用区和路由域，路由表决定下一跳。安全组或网络策略控制允许的连接，负载均衡把入口流量分发到后端。
+</Question>
+
+<Question id="q-cloud-iam-network" related="cloud/security-cost-reliability" title="网络隔离能替代 IAM 吗？">
+不能。网络控制可达性，IAM 控制主体对资源执行什么动作，应用认证还决定业务身份。三者独立失效，必须分别设计和审计。
+</Question>
+
+<Question id="q-cloud-ha" related="cloud/security-cost-reliability" title="如何设计跨可用区高可用？">
+把无状态实例、入口和依赖分布到多个可用区，使用健康检查和自动替换，数据库采用同步或异步副本并明确 RPO。还要演练单区故障和数据恢复。
+</Question>
+
+<Question id="q-cloud-cost" related="cloud/security-cost-reliability" title="云成本为什么会突然上升？" hot>
+常见原因包括流量出口、日志保留、闲置计算、存储增长、跨区访问和无上限弹性。用标签、预算、异常告警和账单明细定位，而不是只看总额。
+</Question>
+
+<Question id="q-cloud-managed" related="cloud/managed-services-and-migration" title="托管数据库就不需要运维了吗？">
+平台负责部分补丁、备份和底层故障，但团队仍要负责容量、连接池、权限、schema、备份恢复验证、版本兼容和应用级 SLO。
+</Question>

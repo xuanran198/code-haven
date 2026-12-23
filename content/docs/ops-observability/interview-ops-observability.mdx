@@ -1,0 +1,21 @@
+用一个 API 的延迟回归串起指标、日志、追踪和告警。回答时说明数据来自哪一层、何时更新以及怎样验证。
+
+<Question id="q-ops-metric-cardinality" related="ops-observability/signals-and-architecture" title="为什么订单 ID 不适合做 Prometheus 标签？" hot>
+订单 ID 的取值会随业务持续增长。Prometheus 按指标名和完整标签组合创建时间序列，使用订单 ID 会扩大活跃序列数量、内存、存储和查询开销。指标适合按服务、路由模板或状态聚合，单笔订单去有权限控制的日志或链路中定位。
+</Question>
+
+<Question id="q-ops-histogram-fleet" related="ops-observability/prometheus-and-promql" title="如何求多个实例的整体 P95 请求延迟？">
+如果使用兼容的经典直方图，先按实例 bucket counter 求速率，再按目标维度和上界标签 le 聚合，最后做 histogram_quantile。把各实例单独算出的 P95 取平均，会丢掉各实例的请求量和分布。
+</Question>
+
+<Question id="q-ops-trace-empty" related="ops-observability/opentelemetry" title="指标有错误，为什么分布式追踪可能找不到对应请求？" hot>
+可能是 Trace 没有被采样，应用未导出，下游丢失上下文，Collector 队列丢失，后端写入延迟，或查询条件没对上。先从一条请求验证 trace ID、服务名称和传播，再核对采样比率、管线健康和日志。
+</Question>
+
+<Question id="q-ops-alert-gap" related="ops-observability/source-prometheus" title="告警规则已经 firing，为什么值班人还没收到通知？">
+Prometheus 规则状态和 Alertmanager 的通知状态需分别检查。核对 Prometheus notifier 队列和接收端，再检查 Alertmanager 路由、分组等待、静默、抑制与渠道投递结果。
+</Question>
+
+<Question id="q-ops-release-observation" related="ops-observability/grafana-and-logging" title="怎样从 Grafana 验证延迟回归是否与一次发布有关？">
+先对照发布标注与用户指标，比较同一路由和区域的新旧版本，用流量与依赖状态排除同步变化。再从异常 Trace 和日志验证差异，缓解后观察用户指标是否恢复。时间重合只是进一步验证的线索。
+</Question>

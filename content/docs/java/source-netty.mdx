@@ -1,0 +1,13 @@
+Netty 以 EventLoop、Channel 和 ChannelPipeline 组织非阻塞网络。一个 Channel 通常绑定一个 EventLoop，事件和用户代码按流水线顺序传播。
+
+## EventLoop
+
+EventLoop 轮询 Selector 或传输层事件，执行注册、读写和任务队列。不要在 EventLoop 中调用阻塞数据库、文件或慢计算，否则同一循环上的连接都会受影响。
+
+## Pipeline
+
+入站事件从头到尾经过 ChannelInboundHandler，出站事件反向经过 ChannelOutboundHandler。每个 Handler 要处理引用计数、异常传播和移除生命周期。
+
+## 写入积压
+
+write 只是把消息交给出站管线，flush 才推动发送。高水位和低水位控制可写状态，应用需要在不可写时暂停生产或丢弃低价值数据。观察 EventLoop 延迟、待写字节和连接数。

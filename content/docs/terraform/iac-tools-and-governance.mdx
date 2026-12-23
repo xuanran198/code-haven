@@ -1,0 +1,27 @@
+**基础设施即代码把资源变更变成可审查、可重复执行的配置。** 选择工具前明确资源范围、状态归属和负责变更的团队。
+
+## 工具与资源层级
+
+| 工具 | 配置入口 | 适用场景 |
+| --- | --- | --- |
+| Terraform / OpenTofu | HCL、模块和 Provider | 跨服务资源编排、计划审查、共享模块 |
+| Pulumi | TypeScript、Python、Go 等语言或 YAML | 需要编程语言抽象、封装与测试 |
+| CloudFormation / Bicep 等 | 云平台专用模板 | 云原生资源能力、平台集成 |
+| Ansible | Inventory、Playbook、Role | 操作系统和服务配置、已有主机批量操作 |
+| GitOps 控制器 | Kubernetes 声明和制品引用 | 运行环境持续调谐应用和集群资源 |
+
+Terraform 与 OpenTofu 共享许多概念，迁移时检查所用版本、模块、Provider、backend、状态格式和特有功能，先用隔离 State 验证。保持一个资源的权威管理路径，避免手工修改或另一套工具持续覆盖同一字段。
+
+## 生产变更怎样进入主干
+
+1. PR 阶段检查格式、配置、模块版本与计划，敏感字段输出受到保护。
+2. 对删除、替换、公开访问、网络边界和权限扩大进行重点审查。
+3. 合并后的生产 apply 绑定真实提交、目标账户与最新计划，使用短期身份和 State 锁。
+4. 部署结束后检查真实资源、可访问性和成本预算，保存变更记录。
+5. 周期性检查漂移，把紧急手工变更回写配置，或通过已审查计划恢复声明。
+
+## 划分工作范围
+
+不同生命周期的服务可以拆成网络、共享平台、应用三组状态，减少一次变更的影响范围。依赖通过版本化输出或数据源耦合，State 读取也算权限。恢复时同时验证 State 版本、服务端资源与数据备份。
+
+[OpenTofu 文档](https://opentofu.org/docs/) · [Pulumi IaC](https://www.pulumi.com/docs/iac/) · [Terraform State](https://developer.hashicorp.com/terraform/language/state)

@@ -1,0 +1,39 @@
+**Nginx 用少量 worker 和事件循环处理大量连接。** 源码阅读要追踪连接状态、事件注册、请求解析、上游转发和响应过滤器。
+
+## 进程模型
+
+master 负责读取配置、创建监听 socket、启动和管理 worker。worker 通过 epoll 等事件机制等待连接和 I/O，不为每个请求创建线程。优雅 reload 会启动新 worker、让旧 worker 停止接收新连接并等待已有请求。
+
+## 请求状态机
+
+连接建立后经历读取请求行、解析头部、读取请求体、匹配配置、访问阶段、代理或静态处理、过滤响应和写回客户端。每次事件可能只推进一小步，不能假设一次 read 或 write 完成全部数据。
+
+## upstream 与缓冲
+
+代理模块维护到后端的连接、请求和响应状态。缓冲区把客户端速度与后端速度解耦，过小会增加临时文件和切换，过大则浪费内存。超时和错误路径必须释放连接和请求上下文。
+
+## 阅读路线
+
+1. 从 master 配置加载追到 worker 启动。
+2. 观察事件模块如何注册读写事件。
+3. 追 HTTP parser 和 request context。
+4. 追 proxy upstream、buffer 和 filter chain。
+5. 对照 reload、信号和连接关闭路径。
+
+| 源码入口 | 观察点 |
+| --- | --- |
+| `src/core/nginx.c` 与 `src/os/unix/ngx_process_cycle.c` | 配置加载、master/worker、信号与 reload |
+| `src/event/modules/ngx_epoll_module.c` | Linux epoll 事件注册与派发 |
+| `src/http/ngx_http_request.c` | HTTP 连接、请求头解析与请求生命周期 |
+| `src/http/ngx_http_upstream.c` | 上游选择、超时和响应处理 |
+
+用[本地代理练习](/docs/nginx/spa-and-api-deployment)触发正常响应、上游不可达和配置 reload，再对照 access log 与 error log。阅读时按运行镜像里的 Nginx 版本选择源码引用。
+
+[Nginx 源码](https://github.com/nginx/nginx) · [Nginx 开发指南](https://nginx.org/en/docs/dev/development_guide.html)
+
+## 完成清单
+
+- [ ] 能解释 master、worker 和事件循环的职责。
+- [ ] 能理解非阻塞 read/write 的部分完成。
+- [ ] 能从连接状态追到 upstream 失败。
+- [ ] 能说明 reload 为什么可以平滑进行。

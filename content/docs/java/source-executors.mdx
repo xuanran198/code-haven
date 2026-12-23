@@ -1,0 +1,17 @@
+ThreadPoolExecutor 用 ctl 同时编码运行状态和 worker 数量。源码的关键不是某一行，而是提交、创建 Worker、取任务、异常退出和关闭之间的状态迁移。
+
+## execute 三步
+
+execute 先尝试创建核心 Worker，再尝试把任务放入队列，队列满后尝试创建非核心 Worker，仍失败才执行拒绝策略。这个顺序决定了有界和无界队列的行为差异。
+
+## Worker 与 getTask
+
+Worker 持有初始任务并循环调用 getTask。任务取不到时按 keepAliveTime 判断是否超时退出。核心线程是否超时、最大线程数和队列共同决定池的存活线程。
+
+## runWorker 和异常
+
+runWorker 获取任务，执行 beforeExecute、任务、afterExecute。任务抛出未捕获异常时 Worker 可能退出，线程池再按需要补充。submit 包装异常到 Future，调用方不 get 就不会看到。
+
+## 关闭
+
+shutdown 进入不接收新任务但继续处理队列的状态，shutdownNow 尝试中断 Worker 并清空队列。状态位、Worker 数量和中断传播一起决定关闭速度。源码调试时记录 ctl 的高位状态和低位数量。

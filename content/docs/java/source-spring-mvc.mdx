@@ -1,0 +1,13 @@
+DispatcherServlet 是 Spring MVC 请求的总入口。源码阅读围绕请求映射、适配器、参数解析、控制器调用和返回值处理。
+
+## dispatch
+
+doDispatch 获取 HandlerExecutionChain，执行拦截器前置方法，找到 HandlerAdapter 并调用处理器。异常交给 HandlerExceptionResolver，成功结果交给 HandlerMethodReturnValueHandler。
+
+## 参数解析
+
+HandlerMethodArgumentResolver 根据参数类型和注解读取路径、查询、请求体、会话和安全上下文。消息转换器把 JSON 映射成对象，校验器在绑定后执行。
+
+## 返回值
+
+返回值处理器把对象写成 JSON、视图、响应实体、异步结果或流。内容协商根据 Accept 和消息转换器选择媒体类型。调试接口问题时记录匹配的 Handler、参数解析器和转换器。

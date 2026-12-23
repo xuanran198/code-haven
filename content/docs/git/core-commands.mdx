@@ -1,0 +1,51 @@
+**日常 Git 命令围绕四个状态工作。** 文件可能只在工作区，可能已经放入 index，也可能已经进入提交历史，还可能已经被远程引用接收。
+
+## 状态与查看
+
+| 命令 | 作用 | 使用重点 |
+| --- | --- | --- |
+| `git status` | 查看状态 | 先确认当前分支和未提交文件 |
+| `git diff` | 工作区与 index 的差异 | 检查尚未暂存的修改 |
+| `git diff --cached` | index 与 HEAD 的差异 | 提交前检查实际内容 |
+| `git log --oneline --graph` | 查看历史图 | 观察分支和合并 |
+| `git show HEAD` | 查看当前提交 | 同时看元数据和补丁 |
+
+默认 `git diff` 只看未暂存的修改，提交前再用 `git diff --cached` 核对暂存内容。
+
+## 修改与撤销
+
+- `git add -p` 按块暂存，适合把一个文件里的不同目的拆成多个提交。
+- `git restore -- path/to/file` 用 index 中的内容覆盖工作区文件。执行前先查看对应 diff。
+- `git restore --staged -- path/to/file` 将该路径的 index 恢复到 HEAD，保留工作区文件。
+- `git commit --amend` 适合修正最近且尚未共享的提交。
+- `git clean -nd` 预览将被清理的未跟踪文件和目录。需要清理时先核对范围。
+
+撤销命令的风险取决于它是否移动引用、是否删除工作区内容，以及提交是否已经共享。
+
+## 远程同步
+
+```bash
+git remote -v
+git fetch origin
+git switch -c feature/login
+git push -u origin feature/login
+git branch -vv
+git remote prune origin
+```
+
+## 命令排障
+
+1. 先执行 git status，确认当前分支、冲突和未提交文件。
+2. 用 git branch --show-current 确认命令作用对象。
+3. 用 git log --all --decorate --graph 同时查看本地和远程引用。
+4. 需要找回对象时先停止清理操作，再查看 git reflog。
+5. 需要核对提交内容时用 `git show --stat` 和 `git diff old..new`。
+
+完整同步流程见[远程仓库、上游与引用](/docs/git/remotes-and-tracking)，已共享提交的处理见[发布与恢复](/docs/git/release-and-recovery)。
+
+## 完成清单
+
+- [ ] 能用 add -p 组织小提交。
+- [ ] 能安全区分 restore、reset 和 revert。
+- [ ] 能 fetch 后比较本地分支和远程分支。
+- [ ] 能在推送前检查提交人、文件和敏感信息。

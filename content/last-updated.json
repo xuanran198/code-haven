@@ -1770,5 +1770,973 @@
   "observability/source-skywalking": [
     "9d1d4ff033e81af2",
     "2026-12-23T08:54:46+08:00"
+  ],
+  "react-native/learning-path": [
+    "87e1c79bfc54ea15",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "react-native/environment-and-project": [
+    "de542e459274411e",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "react-native/core-components": [
+    "70ff33fcae83bd62",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "react-native/styling-and-layout": [
+    "2871a81ad92c1c90",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "react-native/platform-and-responsive": [
+    "a0f8e90d996c62ee",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "react-native/touch-and-gestures": [
+    "f186606d6acd56db",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "react-native/lists-and-scroll": [
+    "fd7dbc1d7ae12f3a",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "react-native/forms-and-keyboard": [
+    "f24b4e8142e9be42",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "react-native/images-assets": [
+    "d654c1e527494714",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "react-native/navigation-and-routing": [
+    "d401cc7113299b39",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "react-native/state-network-data": [
+    "5433135d33003e7e",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "react-native/permissions-and-device-apis": [
+    "487ade3bcdaa3f52",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "react-native/accessibility": [
+    "383fbb4acc36b99c",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "react-native/rendering-and-threading": [
+    "bef169d0cd9dbde3",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "react-native/new-architecture": [
+    "ddc383aa41e1710e",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "react-native/hermes-and-js-engine": [
+    "cd100d35c4f2a352",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "react-native/metro-and-bundling": [
+    "749add25eeeb8fba",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "react-native/native-modules": [
+    "566d339e1ed752df",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "react-native/fabric-components": [
+    "f9bec3a3f9d3e500",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "react-native/animations": [
+    "5ae05370347d1476",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "react-native/performance": [
+    "d2d3a02f940a2416",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "react-native/offline-and-sync": [
+    "fe79021e9edd53ca",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "react-native/storage-and-security": [
+    "197d1fd07d68edb6",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "react-native/push-background-lifecycle": [
+    "1321d06429d3b155",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "react-native/deep-links-and-system": [
+    "738005b39a1904b3",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "react-native/testing": [
+    "fef92bb37c2a7fbf",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "react-native/debugging-and-devtools": [
+    "28e3c3456d117279",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "react-native/internationalization": [
+    "26999f469e05323a",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "react-native/release-and-signing": [
+    "552693408f1689e2",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "react-native/monorepo-and-ci": [
+    "690f65c2271ce919",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "react-native/source-startup": [
+    "1ee640f174681085",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "react-native/source-renderer": [
+    "13f304e9467fd279",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "react-native/source-fabric": [
+    "a3c298df326f36d8",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "react-native/source-jsi-turbomodules": [
+    "4505788b852792f4",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "react-native/source-metro": [
+    "1e9169d8f07c600f",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "react-native/source-hermes": [
+    "9f62081498ea7ce4",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "react-native/interview-foundation": [
+    "4eb6b33d97e591d6",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "react-native/interview-layout-performance": [
+    "9d2a3c699bd6c018",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "react-native/interview-architecture": [
+    "6b1dcd4628a66c0b",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "react-native/interview-native": [
+    "ea078abfafd1da48",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "react-native/interview-testing-release": [
+    "71863f51e865b09d",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "react-native/interview-coding-design": [
+    "b1491e89fb0cf18a",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "nodejs/learning-path": [
+    "1868ad7719c26e05",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "nodejs/runtime-and-cli": [
+    "a05bae1c9eebb3f5",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "nodejs/modules": [
+    "f66d91fb4693577f",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "nodejs/package-json-and-npm": [
+    "2efbafa980293d93",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "nodejs/process-and-environment": [
+    "022ad479647d9f8d",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "nodejs/fs-path-and-os": [
+    "b5d2d9ac224d9624",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "nodejs/buffers-and-encoding": [
+    "b0c56aee03cf73ee",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "nodejs/core-apis": [
+    "735d73eb716f86d6",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "nodejs/async-programming": [
+    "2bdb045eb2985d8e",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "nodejs/errors-and-debugging": [
+    "621fdc5929eecfc3",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "nodejs/event-loop-and-libuv": [
+    "539d5aeebaf4194c",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "nodejs/streams-and-backpressure": [
+    "80d2a20cf404a853",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "nodejs/http-server": [
+    "c761c5e9c802c6e5",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "nodejs/fetch-and-http-client": [
+    "86fb9c9421b30fb2",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "nodejs/http2-tls-and-websocket": [
+    "2fa7c6dbc9ce62a6",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "nodejs/crypto-compression-and-dns": [
+    "976fa5f86bbaa687",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "nodejs/routing-and-middleware": [
+    "3f78f20efd9d058a",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "nodejs/worker-threads": [
+    "6f3ff74f5d63586f",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "nodejs/child-processes": [
+    "a5d5bff6f670ff1f",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "nodejs/cluster-and-process-model": [
+    "c89afeb9122c62d9",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "nodejs/typescript-and-node": [
+    "0d8048e23f540d48",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "nodejs/testing": [
+    "007864a19dcf6f5a",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "nodejs/performance-and-memory": [
+    "5df32ae44679b611",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "nodejs/security": [
+    "7144f906c3d72e94",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "nodejs/observability-and-shutdown": [
+    "5e01f60e9abdb898",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "nodejs/deployment-and-architecture": [
+    "1f1ef10d8b3eb2ba",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "nodejs/database-and-cache": [
+    "d0c5e9094ea12650",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "nodejs/source-startup": [
+    "adae97c53b028b1b",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "nodejs/source-module-loader": [
+    "b5bcc7dd91010189",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "nodejs/source-event-loop": [
+    "1f310128d04ff88d",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "nodejs/source-streams": [
+    "d5f42560403c2192",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "nodejs/source-http": [
+    "88199651c2f5c03c",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "nodejs/interview-runtime": [
+    "9d1f90f29f3fcd22",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "nodejs/interview-modules": [
+    "9aa02619684422f2",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "nodejs/interview-http-streams": [
+    "b4ed6de1fd132439",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "nodejs/interview-performance-security": [
+    "917cb4a1c2cd7685",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "nodejs/interview-design-and-coding": [
+    "dec1a21eb8bf2685",
+    "2026-12-23T16:42:47+08:00"
+  ],
+  "java/learning-path": [
+    "33dd587b5bbd3190",
+    "2026-12-23T12:26:57.438Z"
+  ],
+  "java/jdk-and-first-program": [
+    "feac490881c998e9",
+    "2026-12-23T12:26:57.452Z"
+  ],
+  "java/types-and-operators": [
+    "babd3ae3fbb4da25",
+    "2026-12-23T12:26:57.451Z"
+  ],
+  "java/control-flow-and-methods": [
+    "f378faa685ecb6f1",
+    "2026-12-23T12:34:10.805Z"
+  ],
+  "java/strings-and-numbers": [
+    "f015b8bcbc6b62fc",
+    "2026-12-23T12:26:57.441Z"
+  ],
+  "java/object-oriented-programming": [
+    "c607150a6e6e4f6c",
+    "2026-12-23T12:26:57.450Z"
+  ],
+  "java/arrays-enums-records": [
+    "9838169aa511f5b1",
+    "2026-12-23T12:34:10.805Z"
+  ],
+  "java/exceptions-and-resources": [
+    "6d789c336bdababe",
+    "2026-12-23T12:34:10.806Z"
+  ],
+  "java/generics": [
+    "620a0dc3ff451a58",
+    "2026-12-23T12:34:10.805Z"
+  ],
+  "java/collections": [
+    "fa934b6948331c9a",
+    "2026-12-23T12:26:57.448Z"
+  ],
+  "java/lambdas-and-streams": [
+    "808ca64e880ff69f",
+    "2026-12-23T12:34:10.804Z"
+  ],
+  "java/standard-library-and-io": [
+    "f9ce6f315272f9fd",
+    "2026-12-23T12:26:57.445Z"
+  ],
+  "java/threads-and-synchronization": [
+    "f525fff50d374689",
+    "2026-12-23T12:34:10.806Z"
+  ],
+  "java/java-memory-model": [
+    "2f6c0e7d6b918572",
+    "2026-12-23T12:26:57.451Z"
+  ],
+  "java/thread-pools": [
+    "f474b3a31cfee32c",
+    "2026-12-23T12:26:57.447Z"
+  ],
+  "java/completable-future": [
+    "7c54abbfa1b0a9cf",
+    "2026-12-23T12:34:10.807Z"
+  ],
+  "java/concurrent-collections": [
+    "68df74d338b63d46",
+    "2026-12-23T12:34:10.805Z"
+  ],
+  "java/virtual-threads": [
+    "a1c2fc6cc0a919fd",
+    "2026-12-23T12:26:57.447Z"
+  ],
+  "java/annotations-reflection-and-proxies": [
+    "54b8bfc645df6e1c",
+    "2026-12-23T12:26:57.449Z"
+  ],
+  "java/modules-and-class-loading": [
+    "b5683b59d691782a",
+    "2026-12-23T12:26:57.452Z"
+  ],
+  "java/jvm-memory-and-bytecode": [
+    "4066328b6082bf51",
+    "2026-12-23T12:26:57.446Z"
+  ],
+  "java/jvm-execution-and-startup": [
+    "3b8ef220cc12b773",
+    "2026-12-23T12:26:57.448Z"
+  ],
+  "java/garbage-collection": [
+    "00b7b9bc0d33666e",
+    "2026-12-23T12:26:57.446Z"
+  ],
+  "java/jvm-diagnostics": [
+    "b59c09c668790877",
+    "2026-12-23T12:26:57.444Z"
+  ],
+  "java/java-http-and-servlet": [
+    "b529e2f067018342",
+    "2026-12-23T12:26:57.442Z"
+  ],
+  "java/spring-boot": [
+    "4fd23d0bd1f08fda",
+    "2026-12-23T12:26:57.451Z"
+  ],
+  "java/spring-core": [
+    "b613a111b424dd59",
+    "2026-12-23T12:26:57.449Z"
+  ],
+  "java/spring-mvc-and-validation": [
+    "73ae2d49102bece2",
+    "2026-12-23T12:34:10.806Z"
+  ],
+  "java/spring-security": [
+    "63ad050b357bb5f5",
+    "2026-12-23T12:26:57.452Z"
+  ],
+  "java/jdbc-and-connection-pools": [
+    "c2f5fbd437d3b45c",
+    "2026-12-23T12:26:57.441Z"
+  ],
+  "java/jpa-and-transactions": [
+    "3f2986632d8e7a64",
+    "2026-12-23T12:26:57.439Z"
+  ],
+  "java/serialization-and-json": [
+    "c1db9d884e0e4f0a",
+    "2026-12-23T12:26:57.439Z"
+  ],
+  "java/cache-and-redis": [
+    "d067d7c26813c927",
+    "2026-12-23T12:26:57.448Z"
+  ],
+  "java/messaging": [
+    "b80459aa8d2ae836",
+    "2026-12-23T12:26:57.443Z"
+  ],
+  "java/api-and-networking": [
+    "9e5139400212b915",
+    "2026-12-23T12:26:57.451Z"
+  ],
+  "java/distributed-java": [
+    "5b2567b6d87cc96c",
+    "2026-12-23T12:26:57.446Z"
+  ],
+  "java/maven-and-gradle": [
+    "8d44e310e74ce249",
+    "2026-12-23T12:26:57.440Z"
+  ],
+  "java/testing": [
+    "4520a398fa5c3112",
+    "2026-12-23T12:26:57.444Z"
+  ],
+  "java/production-and-observability": [
+    "df0db3bbe9cfaaaf",
+    "2026-12-23T12:26:57.440Z"
+  ],
+  "java/version-migration": [
+    "d7213197c25bc2c1",
+    "2026-12-23T12:26:57.445Z"
+  ],
+  "java/project-lab": [
+    "7fd182dc07c96fa5",
+    "2026-12-23T12:26:57.447Z"
+  ],
+  "java/source-hashmap": [
+    "06179f7c5f38df8e",
+    "2026-12-23T12:26:57.452Z"
+  ],
+  "java/source-concurrent-hash-map": [
+    "4e3cecff4525b811",
+    "2026-12-23T12:26:57.443Z"
+  ],
+  "java/source-aqs": [
+    "375a750eeaa317c5",
+    "2026-12-23T12:26:57.438Z"
+  ],
+  "java/source-executors": [
+    "20cfef85642b937b",
+    "2026-12-23T12:26:57.450Z"
+  ],
+  "java/source-completable-future": [
+    "9e8324ee47a8862f",
+    "2026-12-23T12:26:57.450Z"
+  ],
+  "java/source-hotspot-class-loading": [
+    "d17216cb09f03277",
+    "2026-12-23T12:26:57.450Z"
+  ],
+  "java/source-hotspot-gc": [
+    "6c46c8c8f4bc42b1",
+    "2026-12-23T12:26:57.438Z"
+  ],
+  "java/source-spring-container": [
+    "f82871057aafff31",
+    "2026-12-23T12:26:57.441Z"
+  ],
+  "java/source-spring-aop": [
+    "58dcffb3c1a72187",
+    "2026-12-23T12:26:57.440Z"
+  ],
+  "java/source-spring-boot": [
+    "9d4306caea3d56c1",
+    "2026-12-23T12:26:57.445Z"
+  ],
+  "java/source-spring-mvc": [
+    "1c47af17e63c0d91",
+    "2026-12-23T12:26:57.453Z"
+  ],
+  "java/source-hibernate": [
+    "e14b12411bd730ae",
+    "2026-12-23T12:26:57.441Z"
+  ],
+  "java/source-netty": [
+    "295d3f5b0d1a546e",
+    "2026-12-23T12:26:57.449Z"
+  ],
+  "java/source-junit": [
+    "b7d8789248c59dca",
+    "2026-12-23T12:26:57.442Z"
+  ],
+  "java/interview-language": [
+    "d59e40eb6d06dd13",
+    "2026-12-23T12:26:57.453Z"
+  ],
+  "java/interview-collections": [
+    "28dc0c247de2eb06",
+    "2026-12-23T12:26:57.444Z"
+  ],
+  "java/interview-concurrency": [
+    "d7a8c34cf9986bd6",
+    "2026-12-23T12:26:57.450Z"
+  ],
+  "java/interview-jvm": [
+    "17ec7b49b84d0aca",
+    "2026-12-23T12:26:57.447Z"
+  ],
+  "java/interview-spring": [
+    "8a96102a694534da",
+    "2026-12-23T12:26:57.450Z"
+  ],
+  "java/interview-data": [
+    "f5261036480da83c",
+    "2026-12-23T12:26:57.448Z"
+  ],
+  "java/interview-coding": [
+    "8b5006e460486ee6",
+    "2026-12-23T12:26:57.444Z"
+  ],
+  "java/interview-production": [
+    "9ee4a924212d28e7",
+    "2026-12-23T12:26:57.447Z"
+  ],
+  "devops/learning-path": [
+    "65c032cd5e9f5171",
+    "2026-12-23T09:17:42.612Z"
+  ],
+  "devops/delivery-lifecycle": [
+    "1bfa689ac0aa4cf6",
+    "2026-12-23T09:17:42.613Z"
+  ],
+  "devops/delivery-metrics": [
+    "d27fec1f5ffde71c",
+    "2026-12-23T09:40:16.568Z"
+  ],
+  "devops/platform-engineering": [
+    "3d175f1e5a7fc8db",
+    "2026-12-23T09:17:42.613Z"
+  ],
+  "devops/project-lab": [
+    "1492fd224a1ab22e",
+    "2026-12-23T09:36:05.682Z"
+  ],
+  "git/learning-path": [
+    "82bfe35be1ccf2f8",
+    "2026-12-23T09:40:16.568Z"
+  ],
+  "git/core-commands": [
+    "0acbe13f2b4c4a45",
+    "2026-12-23T09:36:05.678Z"
+  ],
+  "git/remotes-and-tracking": [
+    "c93ababe6cdf7f41",
+    "2026-12-23T09:19:23.728Z"
+  ],
+  "git/branching-and-collaboration": [
+    "3f19455c7f24c1c4",
+    "2026-12-23T09:01:03.941Z"
+  ],
+  "git/release-and-recovery": [
+    "4416199d23289554",
+    "2026-12-23T09:01:03.941Z"
+  ],
+  "git/worktree-hooks-and-large-repos": [
+    "03c9d3ddd032b3e9",
+    "2026-12-23T09:19:23.728Z"
+  ],
+  "git/internals-and-storage": [
+    "df6b91d2e0423082",
+    "2026-12-23T09:36:05.678Z"
+  ],
+  "git/interview-git": [
+    "3e1980c87cff78f0",
+    "2026-12-23T09:38:37.277Z"
+  ],
+  "docker/learning-path": [
+    "d6094dbd06d923b1",
+    "2026-12-23T09:40:16.568Z"
+  ],
+  "docker/images-and-containers": [
+    "f99860f754dc8eef",
+    "2026-12-23T09:36:05.679Z"
+  ],
+  "docker/cli-and-debugging": [
+    "09c82b7b918b91ab",
+    "2026-12-23T09:19:23.729Z"
+  ],
+  "docker/networking-and-storage": [
+    "b0600e079ac9b65f",
+    "2026-12-23T09:36:05.679Z"
+  ],
+  "docker/production-and-security": [
+    "439935dcc0b4f3aa",
+    "2026-12-23T09:01:03.942Z"
+  ],
+  "docker/buildkit-and-registry": [
+    "a237a3776dac189c",
+    "2026-12-23T09:19:23.729Z"
+  ],
+  "docker/source-runtime": [
+    "28197124f18d1820",
+    "2026-12-23T09:38:09.318Z"
+  ],
+  "docker/interview-docker": [
+    "487282676365344a",
+    "2026-12-23T09:38:37.277Z"
+  ],
+  "linux/learning-path": [
+    "e47476be5e057755",
+    "2026-12-23T09:40:16.568Z"
+  ],
+  "linux/shell-files-permissions": [
+    "4b95b9d6fe5d7386",
+    "2026-12-23T09:01:03.942Z"
+  ],
+  "linux/command-line-toolbox": [
+    "322a83c7354318a1",
+    "2026-12-23T09:19:23.729Z"
+  ],
+  "linux/processes-and-networking": [
+    "aaf6208f51c2e1fa",
+    "2026-12-23T09:36:05.679Z"
+  ],
+  "linux/production-administration": [
+    "d943d9e83d1ed936",
+    "2026-12-23T09:01:03.942Z"
+  ],
+  "linux/storage-memory-and-cgroups": [
+    "fc2724f46e549b61",
+    "2026-12-23T09:19:23.730Z"
+  ],
+  "linux/source-kernel": [
+    "b9255a0a6d82ee24",
+    "2026-12-23T09:38:09.318Z"
+  ],
+  "linux/interview-linux": [
+    "b1d897dbba572efc",
+    "2026-12-23T09:38:37.278Z"
+  ],
+  "kubernetes/learning-path": [
+    "f2088a40e21cca57",
+    "2026-12-23T09:40:16.568Z"
+  ],
+  "kubernetes/core-objects": [
+    "d34241dba538e29a",
+    "2026-12-23T09:02:13.087Z"
+  ],
+  "kubernetes/networking-and-storage": [
+    "cd823846f63c72ab",
+    "2026-12-23T09:02:13.087Z"
+  ],
+  "kubernetes/gateway-and-network-policy": [
+    "e44b35ad522f52ce",
+    "2026-12-23T09:21:07.438Z"
+  ],
+  "kubernetes/access-and-workload-security": [
+    "6d622affdf67cdbd",
+    "2026-12-23T09:21:07.438Z"
+  ],
+  "kubernetes/helm-and-kustomize": [
+    "123ac668c09df049",
+    "2026-12-23T09:36:05.680Z"
+  ],
+  "kubernetes/scheduling-and-autoscaling": [
+    "71690971756577a7",
+    "2026-12-23T09:21:07.439Z"
+  ],
+  "kubernetes/production-operations": [
+    "3cc9dc584858c3a0",
+    "2026-12-23T09:36:05.681Z"
+  ],
+  "kubernetes/troubleshooting-and-upgrades": [
+    "914100ce32323d92",
+    "2026-12-23T09:21:07.440Z"
+  ],
+  "kubernetes/source-control-plane": [
+    "a50ac1870eca6ba3",
+    "2026-12-23T09:36:05.681Z"
+  ],
+  "kubernetes/interview-kubernetes": [
+    "665d7a4a7fa3086e",
+    "2026-12-23T09:38:37.278Z"
+  ],
+  "cicd/learning-path": [
+    "475be025cf3bae28",
+    "2026-12-23T09:40:16.569Z"
+  ],
+  "cicd/pipeline-fundamentals": [
+    "82c9b40e6e308c02",
+    "2026-12-23T09:03:14.926Z"
+  ],
+  "cicd/github-actions": [
+    "06938355a5afc2cc",
+    "2026-12-23T09:22:58.722Z"
+  ],
+  "cicd/gitlab-ci-and-jenkins": [
+    "e8ce22f723e7aeea",
+    "2026-12-23T09:22:58.722Z"
+  ],
+  "cicd/deployment-strategies": [
+    "07ccd64ed7892086",
+    "2026-12-23T09:03:14.926Z"
+  ],
+  "cicd/database-migrations": [
+    "303098af0f7cd03e",
+    "2026-12-23T09:22:58.723Z"
+  ],
+  "cicd/gitops": [
+    "a91dc136bcc6fb1f",
+    "2026-12-23T09:22:58.722Z"
+  ],
+  "cicd/pipeline-security": [
+    "89b437a5adbdd026",
+    "2026-12-23T09:03:14.927Z"
+  ],
+  "cicd/source-runner-artifacts": [
+    "e93d546419b7bd69",
+    "2026-12-23T09:38:09.318Z"
+  ],
+  "cicd/interview-cicd": [
+    "978f099f0678e16e",
+    "2026-12-23T09:38:37.278Z"
+  ],
+  "cloud/learning-path": [
+    "22e65d6d61b88fc0",
+    "2026-12-23T09:40:16.569Z"
+  ],
+  "cloud/architecture-and-networking": [
+    "63e421e0973d54ab",
+    "2026-12-23T09:04:20.718Z"
+  ],
+  "cloud/compute-storage-and-database": [
+    "89e1f5e2552f1f29",
+    "2026-12-23T09:29:19.833Z"
+  ],
+  "cloud/provider-map": [
+    "8d94ef7c6678c99c",
+    "2026-12-23T09:29:19.833Z"
+  ],
+  "cloud/security-cost-reliability": [
+    "1f072028242637d8",
+    "2026-12-23T09:04:20.718Z"
+  ],
+  "cloud/managed-services-and-migration": [
+    "2c35fd1c81de5179",
+    "2026-12-23T09:04:20.718Z"
+  ],
+  "cloud/source-cloud-control-plane": [
+    "9d185ad50f5da886",
+    "2026-12-23T09:04:20.718Z"
+  ],
+  "cloud/interview-cloud": [
+    "fd0c0ac7b4e96fe2",
+    "2026-12-23T09:38:37.278Z"
+  ],
+  "terraform/learning-path": [
+    "a2b548928c9b5f0b",
+    "2026-12-23T09:40:16.569Z"
+  ],
+  "terraform/hcl-and-state": [
+    "d40ceed0512eda21",
+    "2026-12-23T09:05:20.325Z"
+  ],
+  "terraform/first-project": [
+    "4f8163d8aca1dfc0",
+    "2026-12-23T09:29:19.833Z"
+  ],
+  "terraform/modules-and-workspaces": [
+    "c3058c4dddbd9f36",
+    "2026-12-23T09:05:20.325Z"
+  ],
+  "terraform/plan-apply-recovery": [
+    "df8a9f6966c52487",
+    "2026-12-23T09:05:20.325Z"
+  ],
+  "terraform/iac-tools-and-governance": [
+    "ac52a5109f2830a1",
+    "2026-12-23T09:29:19.833Z"
+  ],
+  "terraform/source-provider-engine": [
+    "824934c4b8f1da5e",
+    "2026-12-23T09:38:09.318Z"
+  ],
+  "terraform/interview-terraform": [
+    "078263386e1b4984",
+    "2026-12-23T09:38:37.278Z"
+  ],
+  "ansible/learning-path": [
+    "8159cd61baba96f1",
+    "2026-12-23T09:40:16.569Z"
+  ],
+  "ansible/inventory-and-playbook": [
+    "0730a6d88b8a872a",
+    "2026-12-23T09:06:23.918Z"
+  ],
+  "ansible/local-playbook-lab": [
+    "862e5c953a994431",
+    "2026-12-23T09:29:19.834Z"
+  ],
+  "ansible/roles-templates-secrets": [
+    "c463727efa9fd67e",
+    "2026-12-23T09:06:23.918Z"
+  ],
+  "ansible/idempotence-and-execution": [
+    "9ccde091defdfece",
+    "2026-12-23T09:06:23.918Z"
+  ],
+  "ansible/source-engine": [
+    "54d7215d861b5f78",
+    "2026-12-23T09:38:09.318Z"
+  ],
+  "ansible/interview-ansible": [
+    "8ae6e6ffa9250df8",
+    "2026-12-23T09:38:37.279Z"
+  ],
+  "nginx/learning-path": [
+    "93f6ff46975032ec",
+    "2026-12-23T09:40:16.569Z"
+  ],
+  "nginx/reverse-proxy": [
+    "5f3be8b4f5906447",
+    "2026-12-23T09:38:09.319Z"
+  ],
+  "nginx/caching-tls-load-balance": [
+    "153b2113630660c2",
+    "2026-12-23T09:08:09.976Z"
+  ],
+  "nginx/operations-and-troubleshooting": [
+    "989e126c2b7307ee",
+    "2026-12-23T09:08:09.976Z"
+  ],
+  "nginx/spa-and-api-deployment": [
+    "58e8fdda2925ae8c",
+    "2026-12-23T09:29:19.834Z"
+  ],
+  "nginx/source-event-loop": [
+    "c4d3bbfdf4364bdd",
+    "2026-12-23T09:38:09.319Z"
+  ],
+  "nginx/interview-nginx": [
+    "8652f213aedac16c",
+    "2026-12-23T09:38:37.279Z"
+  ],
+  "ops-observability/signals-and-architecture": [
+    "ee7fe71d7c418a78",
+    "2026-12-23T09:32:52.541Z"
+  ],
+  "ops-observability/prometheus-and-promql": [
+    "22c2bbf3332ca586",
+    "2026-12-23T09:32:52.542Z"
+  ],
+  "ops-observability/grafana-and-logging": [
+    "7f3205e648285b85",
+    "2026-12-23T09:32:52.542Z"
+  ],
+  "ops-observability/opentelemetry": [
+    "abd3d5e4762caaf7",
+    "2026-12-23T09:32:52.542Z"
+  ],
+  "ops-observability/source-prometheus": [
+    "69284ba8cfa144f7",
+    "2026-12-23T09:32:52.542Z"
+  ],
+  "ops-observability/interview-ops-observability": [
+    "1b33b4af2081884b",
+    "2026-12-23T09:32:52.542Z"
+  ],
+  "sre/learning-path": [
+    "2a6892585eb035d9",
+    "2026-12-23T09:40:16.570Z"
+  ],
+  "sre/sli-slo-error-budget": [
+    "e9ad52d3cde19300",
+    "2026-12-23T09:36:05.681Z"
+  ],
+  "sre/incident-response": [
+    "0c2c89e99b124e5f",
+    "2026-12-23T09:08:09.977Z"
+  ],
+  "sre/capacity-and-resilience": [
+    "497355f6f864fab3",
+    "2026-12-23T09:08:09.977Z"
+  ],
+  "sre/backup-and-disaster-recovery": [
+    "b7b64f5e47575af9",
+    "2026-12-23T09:40:16.567Z"
+  ],
+  "sre/source-reliability-control": [
+    "69f5e8ac51bc409e",
+    "2026-12-23T09:38:09.319Z"
+  ],
+  "sre/interview-sre": [
+    "da8716491ce4adb2",
+    "2026-12-23T09:38:37.279Z"
+  ],
+  "devsecops/learning-path": [
+    "67593c9fdf88f67d",
+    "2026-12-23T09:40:16.570Z"
+  ],
+  "devsecops/supply-chain-and-secrets": [
+    "2f6c1b673681a413",
+    "2026-12-23T09:09:21.152Z"
+  ],
+  "devsecops/runtime-hardening": [
+    "f0d666ad758fdf14",
+    "2026-12-23T09:09:21.152Z"
+  ],
+  "devsecops/compliance-and-response": [
+    "28031229ff569479",
+    "2026-12-23T09:09:21.152Z"
+  ],
+  "devsecops/artifact-verification": [
+    "d05b1ea4a910d230",
+    "2026-12-23T09:33:51.178Z"
+  ],
+  "devsecops/source-security-pipeline": [
+    "518148d37c4078a8",
+    "2026-12-23T09:09:21.152Z"
+  ],
+  "devsecops/interview-devsecops": [
+    "faf4081786a7fa4b",
+    "2026-12-23T09:38:37.279Z"
   ]
 }

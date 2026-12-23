@@ -1,0 +1,47 @@
+**用 Terraform 内置的 `terraform_data` 练习 State 和资源替换。** 这个实验在空目录进行，无需云账户、外部 Provider 或远程资源。
+
+## 写入配置
+
+```hcl filename="main.tf"
+terraform {
+  required_version = ">= 1.4"
+}
+
+variable "release" {
+  type    = string
+  default = "v1"
+}
+
+resource "terraform_data" "release" {
+  input            = var.release
+  triggers_replace = var.release
+}
+
+output "release" {
+  value = terraform_data.release.output
+}
+```
+
+`terraform_data.release` 是 Terraform 中的资源地址。`input` 是配置传入的值，`output` 由资源计算，`triggers_replace` 变化会引发替换。
+
+## 预览、创建与查看状态
+
+```bash
+terraform fmt -check
+terraform init
+terraform validate
+terraform plan -out=release.tfplan
+terraform show release.tfplan
+terraform apply release.tfplan
+terraform state list
+terraform state show terraform_data.release
+terraform output release
+```
+
+首次应用后，输出是 `v1`。再运行一次 `terraform plan`，应该看到无变更。通过 `terraform plan -var='release=v2' -out=next.tfplan` 预览替换，检查资源及属性交错后再执行 `terraform apply next.tfplan`。若默认值仍是 v1，后续操作需要继续传相同变量，或更新可审查的配置。
+
+## State、计划和清理
+
+State 保存 Terraform 已管理对象的映射。计划文件可能包含配置、状态和敏感输入，访问权限应与 State 一样控制。团队工作时使用支持锁和版本恢复的 backend。实验结束可在本目录运行 `terraform destroy -var='release=v2'`，审查只删除实验资源，再确认操作。
+
+[terraform_data 资源参考](https://developer.hashicorp.com/terraform/language/resources/terraform-data) · [Terraform plan 命令](https://developer.hashicorp.com/terraform/cli/commands/plan)

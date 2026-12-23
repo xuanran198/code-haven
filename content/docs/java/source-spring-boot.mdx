@@ -1,0 +1,13 @@
+Spring Boot 启动源码围绕 SpringApplication、Environment、ApplicationContext 和自动配置导入展开。目标是能解释一个 Starter 为什么创建了某个 Bean。
+
+## SpringApplication
+
+构造阶段确定应用类型、初始化器、监听器和主类。run 阶段准备环境、打印启动信息、创建上下文、准备上下文、刷新容器并发布 ready 事件。
+
+## 自动配置
+
+AutoConfigurationImportSelector 读取候选配置和排除项，结合条件注解筛选结果。条件评估报告显示某个配置为何匹配或未匹配。自定义 Bean 常通过条件中的 missing-bean 让自动配置退让。
+
+## 调试路线
+
+从启动日志中的应用上下文开始，打开 debug 条件报告，再对目标 Bean 设置创建断点。记录配置属性来源和优先级，避免把环境问题误判为容器问题。

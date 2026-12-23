@@ -1,0 +1,23 @@
+JVM 面试要把规范概念和 HotSpot 实现边界分开，并用工具验证推断。
+
+<Question id="q-java-memory-areas" related="java/jvm-memory-and-bytecode" title="堆、栈和元空间分别放什么？">
+堆保存对象和数组，线程栈保存栈帧、局部变量和操作数栈，元空间保存类元数据。直接内存和线程栈也会占用进程 RSS，所以堆没有满不代表容器不会 OOM。
+</Question>
+
+<Question id="q-java-gc-choice" related="java/garbage-collection" title="G1、ZGC 怎么选择？">
+按 JDK 版本、堆大小、停顿目标、吞吐和实际分配模式选择。G1 是通用平衡方案，ZGC 适合低停顿和大堆场景。先看 GC 日志、分配速率、暂停和业务 p99，再做基准。
+</Question>
+
+<Question id="q-java-jit" related="java/jvm-execution-and-startup" title="为什么微基准需要预热？">
+解释器、分层编译、内联和逃逸分析会在运行中根据 profile 优化。没有预热时测到的是启动和解释执行，结果不能代表稳态。使用 JMH 管理 fork、预热、黑洞和统计。
+</Question>
+
+<Question id="q-java-oom" related="java/jvm-diagnostics" title="OutOfMemoryError 一定是堆不够吗？">
+不一定。可能来自元空间、直接内存、线程栈、代码缓存、容器 cgroup 或本地库。先看错误文本、GC 日志、进程 RSS、线程数和启动参数，再决定抓堆 dump 还是调查外部内存。
+</Question>
+
+## 复习清单
+
+- [ ] 能给出一次 CPU 高和一次内存增长的取证步骤。
+- [ ] 能解释 Full GC、分配过快和泄漏的区别。
+- [ ] 能说明 class loader 泄漏为什么导致元空间增长。

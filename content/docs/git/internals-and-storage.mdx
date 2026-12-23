@@ -1,0 +1,45 @@
+**Git 把内容和历史拆成对象，把“当前在哪个版本”交给引用管理。** 理解对象模型后，分支、合并、压缩和恢复都会变得可预测。
+
+## 对象模型
+
+| 对象 | 保存内容 | 典型关系 |
+| --- | --- | --- |
+| blob | 文件内容 | 不保存文件名 |
+| tree | 目录项和权限 | 指向 blob 或子 tree |
+| commit | 作者、父提交、tree、消息 | 连接历史 |
+| tag | 对对象的注释引用 | 可指向 commit 或其他对象 |
+
+对象由内容哈希命名，同样内容通常得到同样的对象 ID。提交只保存根 tree 和父提交，因此文件内容可以复用。
+
+## index 与提交
+
+index 是下一次提交的目录快照。git add 会把工作区内容写成 blob，并更新 index 中对应的路径和模式。提交时 Git 根据 index 构建 tree，再创建 commit 对象。冲突状态会在 index 中保留多个阶段，解决冲突就是把路径恢复为单一阶段。
+
+## 引用与 packfile
+
+分支和 tag 主要是引用文件。远程跟踪分支记录 fetch 得到的远程状态。对象数量增加后，Git 会把松散对象打包为 packfile，用 delta 压缩相似内容。git gc、repack 和 prune 会影响存储清理，仓库备份应避免在对象仍可能被恢复时过早 prune。
+
+## 观察一个提交
+
+```bash
+git cat-file -t HEAD
+git cat-file -p HEAD
+git ls-tree HEAD
+git ls-files --stage
+git reflog
+```
+
+`git cat-file -p HEAD` 显示 commit 里的根 tree 和 parent。`git ls-tree HEAD` 列出快照目录项，`git ls-files --stage` 显示 index 中的对象 ID。找回误删提交时，先从 reflog 找 SHA 并建立恢复分支。详见[历史恢复](/docs/git/release-and-recovery)。
+
+## 源码入口
+
+在 Git 源码中，`builtin/add.c` 负责暂存命令入口，`read-cache.c` 处理 index，`builtin/commit.c` 和 `commit.c` 连接提交命令和对象。由 `refs.c` 继续读引用与 reflog，由 `packfile.c` 跟踪打包对象读取。选择与你的 `git --version` 对应的版本来对照。
+
+[Git 源代码](https://github.com/git/git) · [Git 仓库布局](https://git-scm.com/docs/gitrepository-layout)
+
+## 完成清单
+
+- [ ] 能解释 commit 为什么需要 tree 和 parent。
+- [ ] 能说明 index 与工作区的差异。
+- [ ] 能理解分支只是可移动引用。
+- [ ] 能在执行清理前判断对象是否仍有恢复价值。

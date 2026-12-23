@@ -1,0 +1,23 @@
+Java 基础面试要先说语言规则，再说实际边界。回答按“定义、示例、陷阱、验证方式”组织。
+
+<Question id="q-java-pass-by-value" related="java/control-flow-and-methods" title="Java 是值传递还是引用传递？" hot>
+Java 始终按值传递。传对象时复制的是引用值，所以方法可以通过该引用修改同一个对象，但重新给形参赋值不会改变调用方变量。用一个修改对象和重新赋值的短程序演示，能同时说明两层语义。
+</Question>
+
+<Question id="q-java-equals-hashcode" related="java/object-oriented-programming" title="为什么重写 equals 必须同时重写 hashCode？" hot>
+哈希集合先按 hashCode 定位桶，再用 equals 判断同桶元素。相等对象必须有相同 hashCode，否则集合可能找不到已经放入的键。作为键的字段在存入期间还必须保持稳定。
+</Question>
+
+<Question id="q-java-string-equality" related="java/strings-and-numbers" title="String 的 == 和 equals 有什么区别？">
+== 比较引用身份，equals 比较字符串内容。字面量可能复用字符串池，所以偶尔看到 == 为 true 不能作为业务判断。边界比较使用 equals 或 Objects.equals。
+</Question>
+
+<Question id="q-java-generics-erasure" related="java/generics" title="泛型擦除带来哪些限制？">
+大多数泛型参数在运行时被擦除，不能直接 new T、不能用 `List<String>.class`，也不能用 `instanceof List<String>`。编译器通过桥接方法和类型检查维持源码层的多态。需要运行时类型时显式传入 Class 或 Type。
+</Question>
+
+## 复习清单
+
+- [ ] 能解释装箱缓存和 null 自动拆箱。
+- [ ] 能区分重载的编译期选择与重写的运行期分派。
+- [ ] 能说明 record 的浅不可变边界。

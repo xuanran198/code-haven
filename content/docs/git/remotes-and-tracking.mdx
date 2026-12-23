@@ -1,0 +1,39 @@
+**分支有三个观察点：当前本地分支、本地缓存的远程跟踪引用，以及远端正在保存的真实引用。** `fetch` 更新本地看到的远程状态，`push` 请求远端更新引用。
+
+## 查看当前关系
+
+```bash
+git remote -v
+git branch -vv
+git fetch origin
+git log --left-right --oneline HEAD...origin/main
+```
+
+`origin` 是克隆时常见的远程名。`origin/main` 是本地引用，通常指向上次 fetch 得到的远端 `main`。本地 `main` 可以将它配置为上游，供状态、pull 和某些 push 配置使用。许多 fork 工作流还把原始仓库命名为 `upstream`。
+
+## 创建并发布功能分支
+
+```bash
+git fetch origin
+git switch -c feature/health-check origin/main
+# 修改文件并提交后执行下面两行
+git push -u origin feature/health-check
+git status --short --branch
+```
+
+`-u` 在推送成功时设置对应的上游。需要把已有分支关联到远程分支，可运行 `git branch --set-upstream-to=origin/feature/health-check`。靠 `git branch -vv` 核对当前上游。
+
+## 遇到非快进拒绝
+
+1. 运行 `git fetch origin`，比较本地和远程各自独有的提交。
+2. 如果只是本地落后，且工作区适合更新，使用 `git merge --ff-only origin/main` 快进。
+3. 如果分叉，根据团队约定合并或在个人分支上 rebase，并验证测试和差异。
+4. 已推送的个人分支确实需要更新历史时，先确认远端变化和协作状态，使用 `--force-with-lease` 保护预期引用。共享分支按保护规则由 PR 更新。
+
+`git pull --ff-only` 可同时 fetch 和尝试快进，分叉时会停下来。遇到“可见性与实际远端不一致”时，`git ls-remote origin refs/heads/main` 可以查询当前远端引用。
+
+## Fork 与原仓库同步
+
+先 fetch `upstream`，在本地同步主干，再按需要推送到自己的 `origin`。每次同步确认当前分支和目标仓库，避免把个人改动带入同步分支。远程改名或迁移后，用 `git remote set-url` 更新本地地址并重新验证 fetch。
+
+[git-fetch](https://git-scm.com/docs/git-fetch) · [git-push](https://git-scm.com/docs/git-push)

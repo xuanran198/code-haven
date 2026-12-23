@@ -1,0 +1,13 @@
+类加载源码阅读要在规范、HotSpot 和 Java API 之间建立映射。先从 ClassLoader.loadClass 和 JVM native 入口开始，再看 ClassFileParser、Klass 和链接初始化。
+
+## Java 到 VM
+
+ClassLoader 负责委派和资源定位，最终通过 native 方法请求 JVM 定义类。HotSpot 解析 class 文件，验证常量池、字段、方法和属性，然后创建 Klass 元对象。
+
+## 链接与初始化
+
+解析符号引用时可能加载其他类。准备阶段分配静态字段空间，初始化阶段执行字节码中的 clinit。类初始化锁防止多个线程重复执行，但初始化代码阻塞也会让其他线程等待。
+
+## 诊断地图
+
+用 class loading 日志看来源，用 jcmd VM.classloaders 看加载器，用堆 dump 检查旧加载器保留路径。动态代理和热部署最容易产生重复类和元空间增长。

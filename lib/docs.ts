@@ -69,7 +69,7 @@ export const categories: Category[] = [
   { id: "frontend", title: "Web 前端", description: "浏览器、页面渲染与框架" },
   { id: "cs", title: "计算机基础", description: "计算机网络、数据结构和算法等通用基础" },
   { id: "backend", title: "后端", description: "服务端、数据库和接口" },
-  { id: "devops", title: "DevOps / 工具", description: "版本管理、容器和系统" },
+  { id: "devops", title: "DevOps / 工具", description: "版本控制、交付自动化、云原生与生产运维" },
   { id: "ai", title: "AI", description: "提示词、Agent 和大模型应用" },
 ];
 
@@ -3365,6 +3365,121 @@ export const techs: Tech[] = [
     ],
   },
   {
+    slug: "java",
+    title: "Java",
+    description: "从 Java 语言、标准库和并发，到 JVM、Spring Boot、数据访问与生产交付。",
+    category: "backend",
+    badge: "Java",
+    color: "bg-orange-700 text-white",
+    sections: [
+      {
+        title: "语言与标准库",
+        level: "basic",
+        items: [
+          { slug: "learning-path", title: "Java 学习路线", description: "按语言、集合、并发、JVM、Spring Boot 和工程化顺序学习，以任务 API 验证每一阶段。" },
+          { slug: "jdk-and-first-program", title: "JDK、JRE、JVM 与第一个 Java 程序", description: "安装和核对 JDK，理解源文件、字节码、类路径、包名、JAR 和编译目标。" },
+          { slug: "types-and-operators", title: "Java 类型、装箱与运算符", description: "原始类型、引用语义、局部变量、类型转换、自动装箱、整数溢出和空值。" },
+          { slug: "control-flow-and-methods", title: "控制流、方法与参数传递", description: "分支、循环、switch 表达式、重载、可变参数和 Java 的按值传递。" },
+          { slug: "strings-and-numbers", title: "字符串、编码与精确计算", description: "String、字符串池、Unicode、StringBuilder 和 BigDecimal 的取值与舍入。" },
+          { slug: "object-oriented-programming", title: "Java 面向对象与对象契约", description: "类、构造器、继承、多态、接口、组合、访问控制和 equals/hashCode 契约。" },
+          { slug: "arrays-enums-records", title: "数组、枚举、Record 与 Sealed 类型", description: "数组拷贝、枚举状态机、浅不可变记录类、密封层级和模式匹配。" },
+          { slug: "exceptions-and-resources", title: "Java 异常与资源管理", description: "受检异常、异常链、try-with-resources、关闭顺序和中断处理。" },
+          { slug: "generics", title: "Java 泛型、通配符与类型擦除", description: "泛型不变性、PECS、上下界、桥接方法、原始类型和堆污染。" },
+          { slug: "collections", title: "Java 集合选型与操作速查", description: "List、Set、Map、Deque、哈希表、排序、不可修改视图与迭代行为。" },
+          { slug: "lambdas-and-streams", title: "Lambda、函数接口与 Stream API", description: "函数接口、方法引用、惰性流水线、分组聚合、并行流与归约约束。" },
+          { slug: "standard-library-and-io", title: "Java 常用标准库与 I/O", description: "Optional、java.time、正则、Path、Files、字节流、字符流和 NIO。" },
+        ],
+      },
+      {
+        title: "并发编程",
+        level: "advanced",
+        items: [
+          { slug: "threads-and-synchronization", title: "Java 线程、同步与锁", description: "Thread、Runnable、Callable、线程中断、监视器、显式锁和条件等待。" },
+          { slug: "java-memory-model", title: "Java 内存模型与 happens-before", description: "可见性、原子性、有序性、安全发布、volatile、CAS、Atomic 与 LongAdder。" },
+          { slug: "thread-pools", title: "Java 线程池与任务拒绝", description: "ThreadPoolExecutor 的提交顺序、有界队列、拒绝策略、容量设置和线程池关闭。" },
+          { slug: "completable-future", title: "CompletableFuture 异步组合", description: "异步执行器、依赖组合、错误处理、超时、取消与并发预算。" },
+          { slug: "concurrent-collections", title: "Java 并发容器与协调器", description: "ConcurrentHashMap、BlockingQueue、CopyOnWriteArrayList、Semaphore 和 CountDownLatch。" },
+          { slug: "virtual-threads", title: "虚拟线程、Scoped Values 与结构化并发", description: "虚拟线程的适用场景、载体线程、JDK 21 与 25 的差异、资源限流和预览 API。" },
+        ],
+      },
+      {
+        title: "JVM 与性能",
+        level: "advanced",
+        items: [
+          { slug: "annotations-reflection-and-proxies", title: "Java 注解、反射与动态代理", description: "注解保留策略、反射元数据、模块访问控制、JDK Proxy 和 APT。" },
+          { slug: "modules-and-class-loading", title: "Java 类加载与模块系统", description: "加载、链接、初始化、类加载器隔离、双亲委派和 JPMS 的 exports 与 opens。" },
+          { slug: "jvm-memory-and-bytecode", title: "JVM 内存区域与字节码", description: "堆、栈、方法区、元空间、直接内存和 javap 指令读法。" },
+          { slug: "jvm-execution-and-startup", title: "HotSpot 执行引擎、JIT 与启动优化", description: "解释执行、分层编译、内联、逃逸分析、CDS、JMH 和本地代码边界。" },
+          { slug: "garbage-collection", title: "JVM 垃圾回收与 GC 日志", description: "可达性、引用类型、回收算法、G1、ZGC、Shenandoah 和停顿分析。" },
+          { slug: "jvm-diagnostics", title: "Java 生产排障与 JVM 诊断工具", description: "从 CPU、卡死、堆增长和原生内存症状出发，使用 JFR、jcmd、jstack 与 dump 定位。" },
+        ],
+      },
+      {
+        title: "Spring 与服务端",
+        level: "advanced",
+        items: [
+          { slug: "java-http-and-servlet", title: "Java HTTP 服务与 Servlet 容器", description: "JDK HTTP 服务、Servlet 生命周期、Filter、Listener、异步请求和线程边界。" },
+          { slug: "spring-boot", title: "Spring Boot 启动、配置与 Actuator", description: "应用入口、Starter、自动配置、配置绑定、Profiles、健康端点和启动诊断。" },
+          { slug: "spring-core", title: "Spring IoC、依赖注入与 AOP", description: "Bean 注册与生命周期、作用域、构造注入、代理、切点与自调用。" },
+          { slug: "spring-mvc-and-validation", title: "Spring MVC 请求处理与参数校验", description: "控制器、参数绑定、Jakarta Validation、Problem Details、分页与接口测试。" },
+          { slug: "spring-security", title: "Spring Security 认证、授权与 OAuth 2.0", description: "安全过滤链、密码存储、Session、CSRF、资源服务器、JWT 校验与对象级授权。" },
+          { slug: "jdbc-and-connection-pools", title: "JDBC、连接池与 SQL 执行", description: "PreparedStatement、ResultSet、连接归还、批处理、超时预算和池容量诊断。" },
+          { slug: "jpa-and-transactions", title: "JPA、Hibernate 与 Spring 事务", description: "实体状态、持久化上下文、N+1、锁、隔离级别、传播、回滚和事务边界。" },
+          { slug: "serialization-and-json", title: "Java 序列化、Jackson 与 JSON 契约", description: "DTO、序列化格式、日期与金额、未知字段策略、兼容性和输入边界。" },
+          { slug: "cache-and-redis", title: "Java 缓存与 Redis 一致性", description: "本地与分布式缓存、Cache-Aside、空值、热点重建、缓存一致性及监控。" },
+          { slug: "messaging", title: "Java 消息队列、Kafka 与 RabbitMQ", description: "消费确认、顺序、投递语义、重试、死信、事务发件箱与幂等消费。" },
+          { slug: "api-and-networking", title: "REST、GraphQL、gRPC 与实时通信", description: "协议选型、接口版本、SSE、WebSocket、上传下载、连接复用和请求截止时间。" },
+          { slug: "distributed-java", title: "Java 微服务、容错与分布式一致性", description: "服务发现、配置、熔断、限流、幂等、重试、补偿与链路追踪。" },
+        ],
+      },
+      {
+        title: "工程化与生产",
+        level: "advanced",
+        items: [
+          { slug: "maven-and-gradle", title: "Maven、Gradle 与 Java 多模块构建", description: "生命周期、依赖范围、BOM、Toolchain、Wrapper、多模块和版本冲突。" },
+          { slug: "testing", title: "Java 测试、JUnit、Mockito 与 Testcontainers", description: "单元、切片、集成、契约与性能测试，包含真实依赖、确定性和 CI 分层。" },
+          { slug: "production-and-observability", title: "Java 容器部署、可观测性与回滚", description: "容器资源、Kubernetes 探针、优雅停机、指标日志 Trace、灰度和供应链。" },
+          { slug: "version-migration", title: "Java 版本升级、兼容性与迁移", description: "从 Java 8、11、17 跨到 21 或 25，盘点字节码、模块、Jakarta、预览特性和回滚。" },
+          { slug: "project-lab", title: "Java 实战：从零构建任务 API", description: "从空目录构建 Spring Boot 任务 API，练习验证、错误契约、单元测试、HTTP 验收和打包。" },
+        ],
+      },
+      {
+        title: "源码",
+        kind: "source",
+        items: [
+          { slug: "source-hashmap", title: "OpenJDK HashMap 源码", description: "沿 hash、putVal、getNode、树化与 resize 理解哈希表的行为。" },
+          { slug: "source-concurrent-hash-map", title: "OpenJDK ConcurrentHashMap 源码", description: "空桶 CAS、桶级同步、读取发布、计数、树桶与协同扩容。" },
+          { slug: "source-aqs", title: "ReentrantLock 与 AQS 源码", description: "同步状态、获取与释放、等待队列、LockSupport、公平性和 Condition。" },
+          { slug: "source-executors", title: "ThreadPoolExecutor 源码", description: "ctl、execute、addWorker、getTask、runWorker 与关闭状态迁移。" },
+          { slug: "source-completable-future", title: "CompletableFuture 源码", description: "结果编码、完成节点、回调触发、同步或异步分支和异常传播。" },
+          { slug: "source-hotspot-class-loading", title: "HotSpot 类加载源码地图", description: "从 Java ClassLoader 到 ClassFileParser、Klass 定义、链接与初始化。" },
+          { slug: "source-hotspot-gc", title: "HotSpot G1 垃圾回收源码地图", description: "区域分配、年轻代疏散、写屏障、标记、Remembered Set 与 GC 日志。" },
+          { slug: "source-spring-container", title: "Spring IoC 容器源码", description: "BeanDefinition、refresh、后处理器、实例化、依赖填充与初始化。" },
+          { slug: "source-spring-aop", title: "Spring AOP 代理源码", description: "从自动代理创建器到 Advisor、拦截器链、JDK 与 CGLIB 代理。" },
+          { slug: "source-spring-boot", title: "Spring Boot 启动与自动配置源码", description: "SpringApplication、Environment、应用上下文、自动配置导入和事件。" },
+          { slug: "source-spring-mvc", title: "Spring MVC 请求派发源码", description: "跟踪 DispatcherServlet、HandlerMapping、HandlerAdapter、参数解析和返回值处理。" },
+          { slug: "source-hibernate", title: "Hibernate Session 与事务源码", description: "持久化上下文、一级缓存、脏检查、flush、动作队列和事务提交。" },
+          { slug: "source-netty", title: "Netty EventLoop 与 ChannelPipeline 源码", description: "Channel 注册、Selector、事件循环、流水线、引用计数和写入积压。" },
+          { slug: "source-junit", title: "JUnit Platform 与 Jupiter 运行源码", description: "从 Launcher 发现测试，到 TestEngine、测试描述符、扩展与监听器。" },
+        ],
+      },
+      {
+        title: "面试题",
+        kind: "interview",
+        items: [
+          { slug: "interview-language", title: "Java 语法、对象和泛型面试题", description: "按值传递、装箱、字符串、不可变、record、重载重写、异常与擦除。" },
+          { slug: "interview-collections", title: "Java 集合与哈希面试题", description: "HashMap 扩容、相等契约、ArrayList、排序、不可修改列表和并发集合。" },
+          { slug: "interview-concurrency", title: "Java 并发与线程池面试题", description: "happens-before、锁、CAS、中断、线程池、异步组合和虚拟线程。" },
+          { slug: "interview-jvm", title: "JVM、GC 与 Java 性能面试题", description: "内存模型边界、类加载、JIT、回收器和生产排查路径。" },
+          { slug: "interview-spring", title: "Spring、MVC 与安全面试题", description: "Bean 生命周期、代理、自动配置、请求绑定、认证与授权。" },
+          { slug: "interview-data", title: "Java 数据访问与分布式面试题", description: "JDBC、数据库事务、N+1、缓存、消息重试、幂等及微服务。" },
+          { slug: "interview-coding", title: "Java 手写题与边界测试", description: "手写 LRU、聚合器、线程安全计数、限并发任务和资源控制。" },
+          { slug: "interview-production", title: "Java 生产场景与系统设计面试题", description: "延迟、内存、连接池、灰度、优雅停机和任务服务设计。" },
+        ],
+      },
+    ],
+  },
+  {
     slug: "database",
     title: "数据库",
     description: "SQL、MySQL、Redis 和数据建模。",
@@ -3384,31 +3499,534 @@ export const techs: Tech[] = [
   },
   // ---------- DevOps / 工具 ----------
   {
+    slug: "devops",
+    title: "DevOps",
+    description: "从代码提交到生产运行，串起交付、反馈和团队协作。",
+    category: "devops",
+    badge: "Ops",
+    color: "bg-teal-700 text-white",
+    sections: [
+      {
+        title: "交付入门",
+        level: "basic",
+        items: [
+          { slug: "learning-path", title: "DevOps 学习路线", description: "从 Linux 和 Git 开始，按构建、部署、观测和回滚的顺序学习整套交付流程。" },
+          { slug: "delivery-lifecycle", title: "交付生命周期、环境与职责", description: "理解 DevOps、SRE 和平台工程，设计环境、配置、制品和发布证据。" },
+        ],
+      },
+      {
+        title: "度量与实战",
+        level: "advanced",
+        items: [
+          { slug: "delivery-metrics", title: "DORA 交付指标与改进", description: "从提交和部署记录计算交付速度与变更不稳定性，定位等待时间和改进机会。" },
+          { slug: "platform-engineering", title: "平台工程、自助交付与服务目录", description: "设计内部开发者平台、服务所有权、项目模板和渐进迁移。" },
+          { slug: "project-lab", title: "本地实战：构建、发布、验证与回滚", description: "用 Node.js 和 Docker 练习一次完整交付，从测试与镜像到故障注入和版本恢复。" },
+        ],
+      },
+    ],
+  },
+  {
     slug: "git",
     title: "Git",
-    description: "分支、合并、回退和协作流程。",
+    description: "版本、分支、合并、协作和恢复。",
     category: "devops",
     badge: "Git",
     color: "bg-orange-600 text-white",
-    sections: [],
+    sections: [
+      {
+        title: "学习路线",
+        level: "basic",
+        items: [
+          { slug: "learning-path", title: "Git 学习路线", description: "用一次从开发到发布的协作流程，串起对象模型、分支、合并、提交审查和恢复。" },
+          { slug: "core-commands", title: "Git 核心命令与工作区", description: "理解工作区、暂存区、提交和远程引用，掌握日常查看、提交、撤销和同步。" },
+          { slug: "remotes-and-tracking", title: "Git 远程仓库、上游与引用", description: "从克隆到推送，掌握 origin、远程跟踪引用、非快进拒绝和 fork 同步。" },
+        ],
+      },
+      {
+        title: "协作与生产实践",
+        level: "advanced",
+        items: [
+          { slug: "branching-and-collaboration", title: "分支策略、合并与代码审查", description: "比较 merge、rebase、cherry-pick 和 squash，设计可回滚的协作与发布流程。" },
+          { slug: "release-and-recovery", title: "版本发布、回退与历史恢复", description: "用 tag、reflog、reset、revert 和 bisect 处理发布、误删、回退和线上回溯。" },
+          { slug: "worktree-hooks-and-large-repos", title: "Git Worktree、Hooks 与大仓库", description: "并行检出多个分支、组织检查门禁，理解 LFS、部分克隆、稀疏检出和子模块。" },
+        ],
+      },
+      {
+        title: "源码与架构",
+        kind: "source",
+        items: [
+          { slug: "internals-and-storage", title: "Git 对象模型与存储源码", description: "从 blob、tree、commit、tag 到 index、packfile 和引用，解释 Git 如何保存历史。" },
+        ],
+      },
+      {
+        title: "面试题",
+        kind: "interview",
+        items: [
+          { slug: "interview-git", title: "Git 高频面试题", description: "覆盖对象模型、分支、冲突、rebase、reset、revert、reflog、钩子和协作规范。" },
+        ],
+      },
+    ],
   },
   {
     slug: "docker",
     title: "Docker",
-    description: "镜像、容器和 Compose。",
+    description: "镜像、容器、网络、存储和生产交付。",
     category: "devops",
     badge: "Dk",
     color: "bg-sky-600 text-white",
-    sections: [],
+    sections: [
+      {
+        title: "学习路线",
+        level: "basic",
+        items: [
+          { slug: "learning-path", title: "Docker 学习路线", description: "从镜像和容器开始，逐步掌握 Dockerfile、网络、卷、Compose、镜像仓库和生产边界。" },
+          { slug: "images-and-containers", title: "镜像、容器与 Dockerfile", description: "理解分层文件系统、容器生命周期、ENTRYPOINT、CMD、环境变量和多阶段构建。" },
+          { slug: "cli-and-debugging", title: "Docker 命令与容器排障", description: "用本地 HTTP 容器练习 run、inspect、logs、exec、端口映射和退出状态排查。" },
+        ],
+      },
+      {
+        title: "生产实践",
+        level: "advanced",
+        items: [
+          { slug: "networking-and-storage", title: "容器网络、存储与 Compose", description: "掌握 bridge、端口映射、DNS、卷、bind mount、Compose 依赖和数据持久化。" },
+          { slug: "production-and-security", title: "生产部署与容器安全", description: "处理镜像瘦身、非 root、资源限制、健康检查、日志、扫描、密钥和回滚。" },
+          { slug: "buildkit-and-registry", title: "BuildKit、多架构镜像与镜像仓库", description: "理解 buildx、分层缓存、跨架构构建、镜像索引、仓库权限和按 digest 发布。" },
+        ],
+      },
+      {
+        title: "源码与架构",
+        kind: "source",
+        items: [
+          { slug: "source-runtime", title: "Docker 运行时与镜像构建源码", description: "追踪 CLI、Docker Engine、containerd、snapshotter、OCI 镜像和 Linux namespace 的边界。" },
+        ],
+      },
+      {
+        title: "面试题",
+        kind: "interview",
+        items: [
+          { slug: "interview-docker", title: "Docker 高频面试题", description: "覆盖镜像分层、容器隔离、网络、卷、构建缓存、Compose、资源限制和安全。" },
+        ],
+      },
+    ],
   },
   {
     slug: "linux",
     title: "Linux",
-    description: "常用命令、Shell 和服务器运维。",
+    description: "命令行、Shell、进程、网络、权限和服务器运维。",
     category: "devops",
     badge: "$_",
     color: "bg-neutral-800 text-amber-300",
-    sections: [],
+    sections: [
+      {
+        title: "学习路线",
+        level: "basic",
+        items: [
+          { slug: "learning-path", title: "Linux 学习路线", description: "从文件和命令行开始，建立进程、网络、权限、服务、日志和故障排查的服务器心智模型。" },
+          { slug: "shell-files-permissions", title: "Shell、文件系统与权限", description: "掌握管道、重定向、通配符、文本处理、inode、挂载、用户、组和 ACL。" },
+          { slug: "command-line-toolbox", title: "Linux 常用命令与文本处理", description: "按文件、文本、磁盘、软件包和归档速查命令，练习安全处理路径和日志。" },
+        ],
+      },
+      {
+        title: "运维与排障",
+        level: "advanced",
+        items: [
+          { slug: "processes-and-networking", title: "进程、线程、网络与系统调用", description: "理解进程状态、信号、Socket、端口、DNS、路由和 ss、strace 等排障工具。" },
+          { slug: "production-administration", title: "systemd、日志与性能排查", description: "用 systemd 管理服务，用 journalctl 查日志，用 CPU、内存、磁盘和网络指标定位瓶颈。" },
+          { slug: "storage-memory-and-cgroups", title: "Linux 磁盘、内存与 cgroup", description: "区分磁盘空间、inode、页缓存、Swap 和容器内存限制，定位资源瓶颈。" },
+        ],
+      },
+      {
+        title: "源码与架构",
+        kind: "source",
+        items: [
+          { slug: "source-kernel", title: "Linux 内核启动与调度源码", description: "从启动、用户态、系统调用、进程调度、虚拟内存、VFS 到网络栈建立阅读路径。" },
+        ],
+      },
+      {
+        title: "面试题",
+        kind: "interview",
+        items: [
+          { slug: "interview-linux", title: "Linux 高频面试题", description: "覆盖进程线程、僵尸进程、信号、文件描述符、权限、TCP、磁盘和线上排障。" },
+        ],
+      },
+    ],
+  },
+  {
+    slug: "kubernetes",
+    title: "Kubernetes",
+    description: "容器编排、调度、服务发现、存储和集群运维。",
+    category: "devops",
+    badge: "K8s",
+    color: "bg-indigo-600 text-white",
+    sections: [
+      {
+        title: "学习路线",
+        level: "basic",
+        items: [
+          { slug: "learning-path", title: "Kubernetes 学习路线", description: "从 Pod 和 Deployment 开始，经过 Service、Ingress、ConfigMap、存储和调度，最后进入发布与故障处理。" },
+          { slug: "core-objects", title: "Pod、Deployment 与核心对象", description: "理解 Pod 生命周期、ReplicaSet、Deployment、Label、Selector、Namespace、ConfigMap 和 Secret。" },
+        ],
+      },
+      {
+        title: "集群生产实践",
+        level: "advanced",
+        items: [
+          { slug: "networking-and-storage", title: "Service、Ingress、网络与存储", description: "掌握 Service、DNS、Ingress、NetworkPolicy、PV/PVC、StorageClass 和 StatefulSet。" },
+          { slug: "gateway-and-network-policy", title: "Gateway API、CNI 与网络策略", description: "从入口路由到 Pod 网络分段，理解 Gateway、HTTPRoute、Service 和 NetworkPolicy。" },
+          { slug: "access-and-workload-security", title: "Kubernetes RBAC、配置与工作负载身份", description: "通过 Role、ServiceAccount、Secret 和 Pod Security 控制 API 访问与容器权限。" },
+          { slug: "helm-and-kustomize", title: "Helm、Kustomize 与环境配置", description: "比较 Chart 模板与资源补丁，练习渲染、覆盖、验证和版本回滚。" },
+          { slug: "scheduling-and-autoscaling", title: "Kubernetes 调度、HPA 与节点弹性", description: "理解请求量、调度约束、拓扑分布、指标滞后和多级弹性。" },
+          { slug: "production-operations", title: "调度、发布、扩缩容与故障排查", description: "覆盖 requests/limits、探针、HPA、滚动发布、Pod 驱逐、节点故障、升级和回滚。" },
+          { slug: "troubleshooting-and-upgrades", title: "Kubernetes 排障、升级与备份", description: "按调度、容器、Service 和存储定位故障，规划节点升级和控制面恢复。" },
+        ],
+      },
+      {
+        title: "源码与架构",
+        kind: "source",
+        items: [
+          { slug: "source-control-plane", title: "Kubernetes 控制面源码", description: "从 API Server、etcd、Controller、Scheduler 到 kubelet，追踪声明式状态如何变成容器进程。" },
+        ],
+      },
+      {
+        title: "面试题",
+        kind: "interview",
+        items: [
+          { slug: "interview-kubernetes", title: "Kubernetes 高频面试题", description: "覆盖 Pod、调度、控制器、Service、Ingress、存储、探针、资源与集群排障。" },
+        ],
+      },
+    ],
+  },
+  {
+    slug: "cicd",
+    title: "CI/CD",
+    description: "持续集成、制品、部署策略和流水线治理。",
+    category: "devops",
+    badge: "CI",
+    color: "bg-violet-600 text-white",
+    sections: [
+      {
+        title: "学习路线",
+        level: "basic",
+        items: [
+          { slug: "learning-path", title: "CI/CD 学习路线", description: "用一次提交到生产的流水线理解触发、检查、构建、制品、部署、验收和回滚。" },
+          { slug: "pipeline-fundamentals", title: "流水线基础与制品管理", description: "设计阶段依赖、并行任务、缓存、不可变制品、环境变量、权限和失败重试。" },
+          { slug: "github-actions", title: "GitHub Actions 工作流实战", description: "用事件、job、Runner、制品和环境权限搭建一条 Node.js 持续集成流水线。" },
+          { slug: "gitlab-ci-and-jenkins", title: "GitLab CI 与 Jenkins 流水线", description: "对照 .gitlab-ci.yml 和 Jenkinsfile，理解 Runner、Agent、并行、制品和凭证边界。" },
+        ],
+      },
+      {
+        title: "发布与治理",
+        level: "advanced",
+        items: [
+          { slug: "deployment-strategies", title: "蓝绿、滚动、灰度与回滚", description: "比较发布策略、数据库变更、流量切换、自动验收、人工审核和回滚边界。" },
+          { slug: "database-migrations", title: "数据库迁移与应用版本兼容", description: "用扩展、回填、切换、清理四步设计在线迁移，处理锁、失败重试和回滚。" },
+          { slug: "gitops", title: "GitOps、Argo CD 与 Flux", description: "通过声明式配置、自动拉取和持续调谐发布应用，处理漂移、配置审查和回退。" },
+          { slug: "pipeline-security", title: "CI/CD 安全与供应链", description: "处理最小权限、OIDC、密钥、依赖锁定、构建隔离、签名、SBOM 和审计证据。" },
+        ],
+      },
+      {
+        title: "源码与架构",
+        kind: "source",
+        items: [
+          { slug: "source-runner-artifacts", title: "Runner、缓存与制品系统架构", description: "解释 Runner 执行模型、任务隔离、缓存键、制品上传、日志流和状态回传。" },
+        ],
+      },
+      {
+        title: "面试题",
+        kind: "interview",
+        items: [
+          { slug: "interview-cicd", title: "CI/CD 高频面试题", description: "覆盖流水线设计、缓存、制品、环境隔离、发布策略、回滚、密钥和供应链安全。" },
+        ],
+      },
+    ],
+  },
+  {
+    slug: "cloud",
+    title: "云平台",
+    description: "计算、网络、存储、身份、可靠性和成本治理。",
+    category: "devops",
+    badge: "云",
+    color: "bg-cyan-700 text-white",
+    sections: [
+      {
+        title: "学习路线",
+        level: "basic",
+        items: [
+          { slug: "learning-path", title: "云平台学习路线", description: "从区域、可用区、虚拟网络开始，掌握计算、存储、数据库、负载均衡和身份权限。" },
+          { slug: "architecture-and-networking", title: "云架构与网络基础", description: "理解 VPC、子网、路由表、安全组、负载均衡、私网访问、DNS 和跨区域连接。" },
+          { slug: "compute-storage-and-database", title: "云计算、存储与数据库选型", description: "比较虚拟机、容器、函数与托管服务，按数据访问模式选择存储和数据库。" },
+          { slug: "provider-map", title: "AWS、Azure、Google Cloud 和阿里云服务对照", description: "按计算、容器、存储、身份和运维能力查找常见云服务，识别跨云差异。" },
+        ],
+      },
+      {
+        title: "可靠性与治理",
+        level: "advanced",
+        items: [
+          { slug: "security-cost-reliability", title: "云安全、成本与可靠性", description: "覆盖 IAM 最小权限、密钥、备份、灾备、弹性、配额、成本标签和容量预算。" },
+          { slug: "managed-services-and-migration", title: "托管服务与迁移设计", description: "选择托管数据库、消息、对象存储和 Serverless，规划数据迁移、双写、切换和回退。" },
+        ],
+      },
+      {
+        title: "源码与架构",
+        kind: "source",
+        items: [
+          { slug: "source-cloud-control-plane", title: "云控制面与资源编排架构", description: "理解控制面和数据面、资源最终一致性、声明式 API、异步任务、配额和审计事件。" },
+        ],
+      },
+      {
+        title: "面试题",
+        kind: "interview",
+        items: [
+          { slug: "interview-cloud", title: "云平台高频面试题", description: "覆盖 VPC、负载均衡、对象存储、IAM、弹性、灾备、成本和云上故障排查。" },
+        ],
+      },
+    ],
+  },
+  {
+    slug: "terraform",
+    title: "Terraform",
+    description: "基础设施即代码、状态、模块和协作。",
+    category: "devops",
+    badge: "TF",
+    color: "bg-purple-700 text-white",
+    sections: [
+      {
+        title: "学习路线",
+        level: "basic",
+        items: [
+          { slug: "learning-path", title: "Terraform 学习路线", description: "从资源声明和 plan 开始，理解 provider、state、变量、输出、模块和远程协作。" },
+          { slug: "hcl-and-state", title: "HCL、资源图与 State", description: "掌握资源、数据源、变量、locals、输出、依赖图、state 地址和敏感值。" },
+          { slug: "first-project", title: "Terraform 本地入门实战", description: "用内置资源练习 init、plan、apply、状态检查和替换，无需云账号。" },
+        ],
+      },
+      {
+        title: "工程实践",
+        level: "advanced",
+        items: [
+          { slug: "modules-and-workspaces", title: "模块、环境与团队协作", description: "设计可复用模块、环境目录、远程 State、锁、审批、漂移检测和导入策略。" },
+          { slug: "plan-apply-recovery", title: "Plan、Apply、漂移与恢复", description: "处理变更预览、部分失败、资源替换、生命周期、import、state mv 和灾难恢复。" },
+          { slug: "iac-tools-and-governance", title: "IaC 工具选型与生产治理", description: "比较 Terraform、OpenTofu、Pulumi、云平台模板和 Ansible，设计权限、审查与漂移检查。" },
+        ],
+      },
+      {
+        title: "源码与架构",
+        kind: "source",
+        items: [
+          { slug: "source-provider-engine", title: "Terraform Provider 与执行引擎", description: "追踪配置加载、图构建、provider RPC、plan/apply、state 刷新和并发依赖。" },
+        ],
+      },
+      {
+        title: "面试题",
+        kind: "interview",
+        items: [
+          { slug: "interview-terraform", title: "Terraform 高频面试题", description: "覆盖 State、plan、模块、变量、依赖图、漂移、import、锁和安全边界。" },
+        ],
+      },
+    ],
+  },
+  {
+    slug: "ansible",
+    title: "Ansible",
+    description: "配置管理、批量执行、模板和发布自动化。",
+    category: "devops",
+    badge: "An",
+    color: "bg-red-600 text-white",
+    sections: [
+      {
+        title: "学习路线",
+        level: "basic",
+        items: [
+          { slug: "learning-path", title: "Ansible 学习路线", description: "从 inventory 和 ad-hoc 命令开始，掌握 playbook、task、变量、模板、handler 和 role。" },
+          { slug: "inventory-and-playbook", title: "Inventory、Playbook 与任务", description: "理解主机分组、连接方式、任务顺序、模块参数、条件、循环和失败处理。" },
+          { slug: "local-playbook-lab", title: "Ansible 本地幂等练习", description: "用本地连接、文件模块和模板练习执行范围、预览差异、验证与重复执行。" },
+        ],
+      },
+      {
+        title: "生产自动化",
+        level: "advanced",
+        items: [
+          { slug: "roles-templates-secrets", title: "Role、模板、变量与密钥", description: "设计可复用 Role，用 Jinja2 生成配置，用 Vault 管理密钥并控制变量优先级。" },
+          { slug: "idempotence-and-execution", title: "幂等性、并发与发布执行", description: "处理 changed 状态、handler、serial、rolling update、check mode、回滚和审计。" },
+        ],
+      },
+      {
+        title: "源码与架构",
+        kind: "source",
+        items: [
+          { slug: "source-engine", title: "Ansible 执行引擎源码", description: "从 inventory、playbook 解析、task queue、策略插件、模块传输到回调输出理解执行模型。" },
+        ],
+      },
+      {
+        title: "面试题",
+        kind: "interview",
+        items: [
+          { slug: "interview-ansible", title: "Ansible 高频面试题", description: "覆盖 inventory、模块、幂等、变量优先级、Role、Vault、并发和发布回滚。" },
+        ],
+      },
+    ],
+  },
+  {
+    slug: "nginx",
+    title: "Nginx",
+    description: "反向代理、静态资源、负载均衡、TLS 和高并发。",
+    category: "devops",
+    badge: "N",
+    color: "bg-emerald-700 text-white",
+    sections: [
+      {
+        title: "学习路线",
+        level: "basic",
+        items: [
+          { slug: "learning-path", title: "Nginx 学习路线", description: "从请求转发和静态文件开始，掌握 server、location、upstream、日志、缓存和 TLS。" },
+          { slug: "reverse-proxy", title: "反向代理与静态资源", description: "理解 location 匹配、proxy_pass、请求头、超时、静态文件、压缩和 SPA 回退。" },
+        ],
+      },
+      {
+        title: "生产配置",
+        level: "advanced",
+        items: [
+          { slug: "caching-tls-load-balance", title: "缓存、TLS 与负载均衡", description: "配置缓存控制、连接复用、健康检查、权重、会话保持、证书、HTTP/2 和安全头。" },
+          { slug: "operations-and-troubleshooting", title: "日志、限流与故障排查", description: "用 access/error log、stub_status、指标和抓包定位 4xx、5xx、超时和连接耗尽。" },
+          { slug: "spa-and-api-deployment", title: "Nginx 部署 SPA 与 API 实战", description: "在一份配置里部署静态文件和 API，验证回退路由、静态缓存和上游错误。" },
+        ],
+      },
+      {
+        title: "源码与架构",
+        kind: "source",
+        items: [
+          { slug: "source-event-loop", title: "Nginx 事件循环与请求处理源码", description: "追踪 master/worker、epoll、连接状态机、配置解析、upstream 和响应过滤器。" },
+        ],
+      },
+      {
+        title: "面试题",
+        kind: "interview",
+        items: [
+          { slug: "interview-nginx", title: "Nginx 高频面试题", description: "覆盖反向代理、location、负载均衡、缓存、TLS、限流、事件模型和排障。" },
+        ],
+      },
+    ],
+  },
+  {
+    slug: "ops-observability",
+    title: "运维可观测性",
+    description: "用指标、日志和链路定位服务故障，运维 Prometheus、Grafana 和 OpenTelemetry。",
+    category: "devops",
+    badge: "Obs",
+    color: "bg-sky-700 text-white",
+    sections: [
+      {
+        title: "信号与指标",
+        level: "basic",
+        items: [
+          { slug: "signals-and-architecture", title: "运维可观测性入门", description: "按指标、日志、链路和事件选择证据，构建服务、基础设施与集群观测路径。" },
+          { slug: "prometheus-and-promql", title: "Prometheus 指标、PromQL 与告警", description: "掌握抓取、指标类型、速率、分位数、规则和 Alertmanager 的分工。" },
+        ],
+      },
+      {
+        title: "日志与追踪",
+        level: "advanced",
+        items: [
+          { slug: "grafana-and-logging", title: "Grafana、Loki 与集中日志", description: "用看板、日志标签和 trace ID 定位发布回归，理解 Loki 与 Elastic 的查询取舍。" },
+          { slug: "opentelemetry", title: "OpenTelemetry 与分布式链路追踪", description: "理解 Trace Context、Span、采样、OTLP 和 Collector 的采集、处理、导出配置。" },
+        ],
+      },
+      {
+        title: "源码与架构",
+        kind: "source",
+        items: [
+          { slug: "source-prometheus", title: "Prometheus 抓取、TSDB 与规则源码", description: "从抓取循环和标签重写追到 WAL、时间序列存储、PromQL 和告警规则。" },
+        ],
+      },
+      {
+        title: "面试题",
+        kind: "interview",
+        items: [
+          { slug: "interview-ops-observability", title: "运维可观测性高频面试题", description: "用服务故障场景复习指标基数、直方图、采样、结构化日志和告警链路。" },
+        ],
+      },
+    ],
+  },
+  {
+    slug: "sre",
+    title: "SRE",
+    description: "可靠性工程、SLO、事故响应、容量和风险控制。",
+    category: "devops",
+    badge: "SRE",
+    color: "bg-amber-600 text-white",
+    sections: [
+      {
+        title: "学习路线",
+        level: "basic",
+        items: [
+          { slug: "learning-path", title: "SRE 学习路线", description: "从服务目标和用户体验开始，建立 SLI、SLO、错误预算、监控、值班和事故复盘体系。" },
+          { slug: "sli-slo-error-budget", title: "SLI、SLO 与错误预算", description: "选择可测量的指标，计算窗口、目标和预算，用预算约束发布速度与可靠性投入。" },
+        ],
+      },
+      {
+        title: "可靠性实践",
+        level: "advanced",
+        items: [
+          { slug: "incident-response", title: "事故响应、复盘与变更管理", description: "定义告警分级、指挥角色、沟通节奏、缓解优先级、时间线、复盘和行动项。" },
+          { slug: "capacity-and-resilience", title: "容量规划、弹性与故障演练", description: "用负载模型、排队、扩缩容、限流、降级、备份、灾备和混沌演练降低风险。" },
+          { slug: "backup-and-disaster-recovery", title: "备份、灾备与恢复演练", description: "用 RPO、RTO、恢复点校验和分区演练验证数据与服务的可恢复性。" },
+        ],
+      },
+      {
+        title: "源码与架构",
+        kind: "source",
+        items: [
+          { slug: "source-reliability-control", title: "监控、告警与可靠性控制环源码", description: "把指标采集、规则评估、告警去重、通知路由和自动修复看成一个反馈控制系统。" },
+        ],
+      },
+      {
+        title: "面试题",
+        kind: "interview",
+        items: [
+          { slug: "interview-sre", title: "SRE 高频面试题", description: "覆盖 SLI/SLO、错误预算、告警治理、事故响应、容量、降级、灾备和可靠性设计。" },
+        ],
+      },
+    ],
+  },
+  {
+    slug: "devsecops",
+    title: "DevSecOps",
+    description: "把安全控制放进开发、构建、发布和运行流程。",
+    category: "devops",
+    badge: "Sec",
+    color: "bg-rose-700 text-white",
+    sections: [
+      {
+        title: "学习路线",
+        level: "basic",
+        items: [
+          { slug: "learning-path", title: "DevSecOps 学习路线", description: "从威胁建模开始，把依赖、代码、镜像、密钥、制品、权限和运行时安全串进交付链路。" },
+          { slug: "supply-chain-and-secrets", title: "供应链、密钥与身份安全", description: "掌握锁文件、SBOM、签名、密钥注入、OIDC、最小权限和凭证轮换。" },
+        ],
+      },
+      {
+        title: "运行时治理",
+        level: "advanced",
+        items: [
+          { slug: "runtime-hardening", title: "容器、主机与运行时加固", description: "处理非 root、只读文件系统、网络策略、系统调用、镜像扫描、WAF 和运行时检测。" },
+          { slug: "compliance-and-response", title: "合规、审计与安全响应", description: "建立控制项、证据链、漏洞分级、补丁窗口、事件响应、取证和恢复流程。" },
+          { slug: "artifact-verification", title: "SBOM、SLSA 与制品验证", description: "区分清单、来源证明与签名，依据镜像 digest、构建身份和策略做部署验收。" },
+        ],
+      },
+      {
+        title: "源码与架构",
+        kind: "source",
+        items: [
+          { slug: "source-security-pipeline", title: "安全扫描与制品信任链架构", description: "追踪 SAST、SCA、容器扫描、签名验证、策略门禁和运行时身份如何串成信任链。" },
+        ],
+      },
+      {
+        title: "面试题",
+        kind: "interview",
+        items: [
+          { slug: "interview-devsecops", title: "DevSecOps 高频面试题", description: "覆盖威胁建模、供应链、密钥、SAST/SCA、容器加固、策略门禁、审计和响应。" },
+        ],
+      },
+    ],
   },
   // ---------- AI ----------
   {

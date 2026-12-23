@@ -1,0 +1,48 @@
+**CI/CD 把一次代码变更变成可验证、可审计、可回滚的交付结果。** 设计流水线时先定义制品边界，再安排检查、构建、部署和验收的依赖关系。
+
+## 流水线主线
+
+```text
+commit
+  → checkout
+  → frozen install
+  → lint / typecheck / test
+  → build
+  → artifact verification
+  → publish immutable artifact
+  → deploy
+  → smoke test
+  → observe and promote
+```
+
+## 阶段与证据
+
+| 阶段 | 输入 | 输出证据 |
+| --- | --- | --- |
+| 检查 | 源码、锁文件 | 失败日志、测试报告 |
+| 构建 | 通过检查的提交 | 制品、SBOM、hash |
+| 部署 | 不可变制品 | 版本、目标环境、操作记录 |
+| 验收 | 已部署服务 | smoke、指标、回滚判断 |
+
+部署阶段不应重新构建。相同制品在不同环境中只替换受控配置，避免“验证的是 A，部署的是 B”。
+
+用 [GitHub Actions](/docs/cicd/github-actions)或 [GitLab CI 与 Jenkins](/docs/cicd/gitlab-ci-and-jenkins)验证项目，再学习[发布策略](/docs/cicd/deployment-strategies)、[数据库迁移](/docs/cicd/database-migrations)和 [GitOps](/docs/cicd/gitops)。
+
+## 练习项目
+
+为一个 Web 服务设计四个流水线。提交检查只运行快速任务，合并检查运行完整测试，构建流水线生成带 commit SHA 的镜像，发布流水线先部署预发并执行 smoke，再人工或自动批准生产。
+
+## 常见边界
+
+- 缓存只用于加速，不能代替锁文件和完整性校验。
+- 并行任务要声明依赖，避免测试仍在运行就开始部署。
+- CI token、云凭证和发布权限要按环境隔离。
+- 失败重试要区分网络瞬时错误和确定性测试失败。
+- 每个发布要能反查提交、制品、配置和执行人。
+
+## 完成清单
+
+- [ ] 能画出流水线任务图和依赖。
+- [ ] 能生成不可变制品并在部署时复用。
+- [ ] 能保留测试、构建、部署和验收证据。
+- [ ] 能解释失败重试、缓存和回滚边界。

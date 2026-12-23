@@ -1,0 +1,55 @@
+**在本地目录写一份配置，重复运行 Playbook 并观察 `changed` 如何变化。** 使用已安装 Ansible 的控制机，在可写的空目录操作。示例不需要 SSH 或管理员权限。
+
+## 定义本地目标
+
+```ini filename="inventory.ini"
+[lab]
+localhost ansible_connection=local
+```
+
+```yaml filename="site.yml"
+- name: Manage demo configuration
+  hosts: lab
+  gather_facts: false
+  vars:
+    config_directory: "{{ playbook_dir }}/ansible-lab-output"
+    service_mode: demo
+  tasks:
+    - name: Create output directory
+      ansible.builtin.file:
+        path: "{{ config_directory }}"
+        state: directory
+        mode: "0750"
+
+    - name: Render configuration
+      ansible.builtin.template:
+        src: service.conf.j2
+        dest: "{{ config_directory }}/service.conf"
+        mode: "0640"
+```
+
+```jinja filename="service.conf.j2"
+[service]
+mode = {{ service_mode }}
+```
+
+引号保留八进制权限的写法。`template` 会根据渲染后的内容及文件属性判断是否需要更新。
+
+## 执行、验证和预览
+
+```bash
+ansible-playbook -i inventory.ini site.yml --list-hosts
+ansible-playbook -i inventory.ini site.yml
+cat ansible-lab-output/service.conf
+ansible-playbook -i inventory.ini site.yml
+ansible-playbook -i inventory.ini site.yml --check --diff -e service_mode=preview
+cat ansible-lab-output/service.conf
+```
+
+第一次执行创建目录并写文件，第二次通常显示 `changed=0`。预览显示 `demo` 将变为 `preview`，预览之后文件保持原值。某些模块的 check mode 只能提供部分结果，依赖前序任务真实输出的预览需要额外处理。
+
+## 面向真实服务扩展
+
+先把应用配置模板分离为 Role，再通过 `validate` 使用该服务的配置检查命令。文件改变时用 handler reload 服务，随后进行健康检查。生产 diff 和日志应屏蔽敏感字段。参见 [Role 与密钥](/docs/ansible/roles-templates-secrets)和[滚动执行](/docs/ansible/idempotence-and-execution)。
+
+[Ansible 检查和差异模式](https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_checkmode.html) · [template 模块](https://docs.ansible.com/ansible/latest/collections/ansible/builtin/template_module.html)

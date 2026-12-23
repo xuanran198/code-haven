@@ -1,0 +1,48 @@
+**Docker 把应用、依赖和启动方式封装成可分发的镜像，再用容器运行镜像。** 学习重点是区分镜像的不可变层、容器的可写层、运行时隔离和生产编排。
+
+## 学习顺序
+
+| 阶段 | 重点 | 完成标准 |
+| --- | --- | --- |
+| 基础 | image、container、registry | 能构建、运行和查看容器 |
+| 构建 | Dockerfile、层、缓存、多阶段 | 能生成小而可复现的镜像 |
+| 运行 | 网络、卷、环境、日志 | 能连接依赖并保存数据 |
+| 交付 | Compose、健康检查、资源限制 | 能本地复现生产关键拓扑 |
+| 安全 | 非 root、扫描、签名、最小权限 | 能解释镜像和容器风险 |
+
+容器解决的是进程打包和隔离问题。它共享宿主内核，不能把容器当成完整虚拟机。
+
+先用[本地容器练习](/docs/docker/cli-and-debugging)验证端口和日志，再读[镜像构建](/docs/docker/images-and-containers)、[网络与存储](/docs/docker/networking-and-storage)和[镜像仓库](/docs/docker/buildkit-and-registry)。
+
+## 一次容器启动
+
+```text
+Dockerfile
+  → build context
+  → parser / builder
+  → image layers
+  → registry pull
+  → container config
+  → namespace + cgroup
+  → entrypoint process
+  → stdout / stderr / health status
+```
+
+## 练习项目
+
+做一个前端静态站点和 API 服务的 Compose 项目。API 连接数据库，站点通过反向代理访问 API。为每个服务设置非 root 用户、健康检查、资源限制和结构化日志，再模拟依赖不可用、容器重启和镜像回滚。
+
+## 边界与验收
+
+- 镜像必须固定基础版本，生产构建使用 lockfile 和多阶段构建。
+- 容器内写入的数据如果没有 volume，删除容器后通常会丢失。
+- EXPOSE 只是元数据，真正开放端口要通过运行参数或编排配置。
+- 健康检查只能表达进程是否可服务，不能替代业务 smoke test。
+- 容器日志要集中采集，不能依赖进入容器查看文件。
+
+## 完成清单
+
+- [ ] 能画出镜像层、容器层和 volume 的关系。
+- [ ] 能解释 CMD、ENTRYPOINT 和环境变量的组合。
+- [ ] 能为容器设置用户、端口、健康检查和资源上限。
+- [ ] 能定位构建缓存失效、容器退出和网络不通。

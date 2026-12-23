@@ -1,0 +1,44 @@
+Java 泛型在编译期表达类型关系，减少强制转换并让 API 更安全。泛型参数是不变的，`List<String>` 不是 `List<Object>`，即使 String 是 Object 的子类型。
+
+## 类型参数
+
+类型参数可以放在类、接口、方法和构造器上。边界用 `extends` 限定可调用的能力，多个边界中类必须写在前面。泛型类的静态成员不能直接使用类的类型参数。
+
+```java
+static <T extends Comparable<? super T>> T max(List<T> values) {
+    return values.stream().max(Comparator.naturalOrder()).orElseThrow();
+}
+```
+
+## 通配符和 PECS
+
+`? extends T` 表示生产 T 或其子类型，只能安全读取为 T。`? super T` 表示消费 T 或其父类型，可以安全写入 T。记忆方式是 Producer Extends、Consumer Super。
+
+```java
+static double total(List<? extends Number> values) {
+    return values.stream().mapToDouble(Number::doubleValue).sum();
+}
+
+static void addDefaults(List<? super Integer> target) {
+    target.add(0);
+}
+```
+
+无界通配符 `List<?>` 适合只关心集合结构的 API。不要为了“灵活”把所有参数都写成通配符，类型关系不清楚时使用命名类型参数更直观。
+
+## 类型擦除
+
+大多数类型参数在运行时被擦除为上界。不能直接创建 T、检查 `List<String>` 的运行时类型，也不能重载只在泛型参数上不同的方法。编译器会插入桥接方法和必要的转换。
+
+原始类型会关闭检查并可能产生堆污染。与旧 API 交互时在边界集中使用 `@SuppressWarnings`，先复制或校验数据再进入类型安全代码。
+
+## 数组与泛型
+
+数组是协变的，运行时知道组件类型。泛型通常是不变的，运行时擦除参数。`List<T>` 比 `T[]` 更适合通用容器。创建泛型数组时通常使用 `List`、`IntFunction<T[]>` 或反射工厂，并在 API 中明确所有权。
+
+## 设计检查
+
+- 返回值尽量使用具体类型参数，不把实现类型暴露给调用者。
+- 让编译器表达“键和值必须有关联”的关系。
+- 对外暴露 `? extends` 或 `? super` 时写清楚读写方向。
+- 不要依赖未经检查的强制转换，必要时用 `Class<T>` 做运行时校验。

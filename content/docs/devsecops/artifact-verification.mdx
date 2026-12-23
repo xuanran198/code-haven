@@ -1,0 +1,35 @@
+**部署端应验证制品内容、来源和策略三件事。** 以镜像 digest 为关联键，把扫描结果、SBOM、构建来源和发布记录绑定到同一份制品。
+
+## 几种证据的职责
+
+| 证据 | 回答什么 | 常见来源 |
+| --- | --- | --- |
+| 镜像 digest | 拉取的是哪份 manifest 或镜像索引 | OCI Registry |
+| SBOM | 这个版本包含哪些组件、版本和依赖关系 | SPDX、CycloneDX |
+| Provenance | 在何处、由何种构建流程、从哪些输入生成 | 构建平台产生的 attestation |
+| 签名 | 能否验证内容与签名身份之间的关系 | OCI 签名、密钥或短期身份 |
+| 扫描与例外 | 已知风险怎样处理，是否在窗口内允许 | 漏洞数据库、策略引擎、审计记录 |
+
+SLSA 提供构建来源与供应链保障的分级模型。评估等级需要看构建系统、来源证据与验证端的实际控制。扫描要记录工具和数据库时间，方便漏洞通告后重新评估历史版本。
+
+## 验证签名的最小输入
+
+以下示例针对已经使用 GitHub Actions OIDC 身份签名的 OCI 镜像。`IMAGE` 应设置为带 digest 的仓库引用，`EXPECTED_IDENTITY` 来自你的可信工作流配置。
+
+```bash
+cosign verify \
+  --certificate-identity "$EXPECTED_IDENTITY" \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  "$IMAGE"
+```
+
+签名匹配后进一步验证 provenance 的 subject digest、源仓库、提交和构建器身份，核对 SBOM 与漏洞策略是否也针对该 digest。多架构发布应确认验证的是镜像索引、平台 manifest，还是两者。需要跨仓库复制制品时，确认随附的签名和 attestations 在目标环境可读取。
+
+## 怎样验收一个门禁
+
+1. 拿一份已验证的测试制品和同一流水线生成的来源证明作为通过用例。
+2. 测试缺少来源证明、签名身份不符、部署引用改变、扫描记录过期等情况。
+3. 确认门禁记录拒绝原因、制品引用和对应的策略版本。
+4. 为临时例外记录责任人、范围、到期时间和补偿控制，验证到期能恢复约束。
+
+[SLSA 规范](https://slsa.dev/spec/) · [Sigstore 镜像验证](https://docs.sigstore.dev/cosign/verifying/verify/) · [SPDX 规范](https://spdx.dev/use/specifications/)

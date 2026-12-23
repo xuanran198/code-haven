@@ -1,0 +1,57 @@
+**Kubernetes 对象通过 apiVersion、kind、metadata 和 spec 描述期望状态。** status 是控制器写回的观察结果，排障时要比较 spec 和 status。
+
+## 核心对象
+
+| 对象 | 负责什么 | 生命周期 |
+| --- | --- | --- |
+| Pod | 运行一个或多个紧密协作容器 | 短暂、可被重建 |
+| ReplicaSet | 保持 Pod 副本数 | 通常由 Deployment 管理 |
+| Deployment | 管理无状态发布和回滚 | 可滚动更新 |
+| StatefulSet | 稳定身份和有序副本 | 适合有状态工作负载 |
+| Job / CronJob | 一次性或定时任务 | 以完成状态为主 |
+| Service | 稳定虚拟地址和选择器 | 与 Pod 解耦 |
+
+Label 和 Selector 是对象关联的基础。选择器写错时，Deployment 可能创建了 Pod，但 Service 仍然没有后端。
+
+## 声明文件
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: api
+  template:
+    metadata:
+      labels:
+        app: api
+    spec:
+      containers:
+        - name: api
+          image: example/api:1.4.0
+          ports:
+            - containerPort: 8080
+```
+
+## 生命周期
+
+Pod 有 Pending、Running、Succeeded、Failed 和 Unknown 等状态。容器状态还包括 Waiting、Running 和 Terminated。重启策略、退出码、探针和控制器共同决定 Pod 是否被重启、替换或标记失败。
+
+## 排障顺序
+
+1. 查看对象 YAML，确认 image、selector、端口和配置。
+2. 查看 describe 和 Events，判断调度、拉取镜像、挂载和探针问题。
+3. 查看容器日志和前一次容器日志。
+4. 查看节点容量、污点、网络和运行时。
+5. 观察控制器是否持续创建、删除或替换对象。
+
+## 完成清单
+
+- [ ] 能从 Deployment 追到 ReplicaSet、Pod 和容器。
+- [ ] 能解释 selector 不匹配导致的无流量。
+- [ ] 能区分 Pod 失败、容器重启和节点故障。
+- [ ] 能通过 spec、status、events 和日志形成完整证据。

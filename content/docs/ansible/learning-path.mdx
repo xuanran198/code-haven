@@ -1,0 +1,46 @@
+**Ansible 通过 SSH 或其他连接方式在目标主机执行模块，把配置和操作写成可重复的 Playbook。** 学习重点是 inventory、任务、变量、模板、Role、幂等和发布控制。
+
+## 学习顺序
+
+| 阶段 | 重点 | 完成标准 |
+| --- | --- | --- |
+| 连接 | inventory、host、group、become | 能连接正确主机 |
+| 任务 | module、task、condition、loop | 能执行可读任务 |
+| 配置 | variable、template、handler | 能生成服务配置 |
+| 复用 | role、collection、默认值 | 能管理多服务 |
+| 生产 | serial、check、Vault、审计 | 能安全滚动发布 |
+
+Ansible 是推送式配置管理。它不持续保存目标机期望状态，运行结束后由下一次 Playbook 再次校正，因此幂等性和执行记录很重要。
+
+先用[本地 Playbook](/docs/ansible/local-playbook-lab)看到重复执行的变化，再读 [Role 与模板](/docs/ansible/roles-templates-secrets)和[多主机滚动执行](/docs/ansible/idempotence-and-execution)。
+
+## 一次 Playbook
+
+```text
+inventory
+  → parse playbook
+  → gather facts
+  → select hosts
+  → run task modules
+  → notify handlers
+  → summarize changed / failed
+```
+
+## 练习项目
+
+准备三台测试主机，分别作为网关、应用和数据库。用 Role 安装软件、创建用户、生成配置、启动 systemd 服务和设置防火墙。用 serial 分批发布，故意让一台主机失败，验证停止、修复和继续执行。
+
+## 常见边界
+
+- inventory 地址、连接用户和 become 权限必须显式可追踪。
+- changed 不代表业务成功，服务健康要用验证任务确认。
+- 模板生成配置后要先检查语法，再重启服务。
+- 密钥使用 Vault 或外部密钥系统，不写入普通变量和日志。
+- 大规模主机要限制并发、分批和失败比例，避免同时破坏全群。
+
+## 完成清单
+
+- [ ] 能从 inventory 追到主机和变量。
+- [ ] 能写幂等任务和可复用 Role。
+- [ ] 能使用 handler、serial、check mode 和 diff。
+- [ ] 能安全管理密钥、权限和发布批次。

@@ -1,0 +1,36 @@
+**从提交一行代码开始，沿着它进入生产的路径学习 DevOps。** 每一步都有一个可以验证的结果，例如通过的测试、确定的镜像摘要、可访问的服务或恢复后的用户指标。
+
+## 按顺序学习
+
+| 阶段 | 读什么 | 动手验收 |
+| --- | --- | --- |
+| 开发与协作 | [Linux](/docs/linux/learning-path)、[Git](/docs/git/learning-path) | 能检查进程、端口和日志，能审查提交并回退共享变更 |
+| 打包与运行 | [Docker](/docs/docker/learning-path)、[Nginx](/docs/nginx/learning-path) | 在本地构建镜像，把请求转发给 API，更新容器后还能访问原有数据 |
+| 自动交付 | [CI/CD](/docs/cicd/learning-path)、[GitHub Actions](/docs/cicd/github-actions) | 拉取请求自动验证，测试报告和制品能追溯到提交 |
+| 集群与云 | [Kubernetes](/docs/kubernetes/learning-path)、[云平台](/docs/cloud/learning-path) | 能判断服务为何接不到流量，能说明入口、权限和存储边界 |
+| 基础设施自动化 | [Terraform](/docs/terraform/learning-path)、[Ansible](/docs/ansible/learning-path)、[GitOps](/docs/cicd/gitops) | 能审查资源变更、重复配置主机、通过提交恢复部署配置 |
+| 生产运营 | [运维可观测性](/docs/ops-observability/signals-and-architecture)、[SRE](/docs/sre/learning-path)、[DevSecOps](/docs/devsecops/learning-path) | 能把异常延迟关联到版本和下游，按手册恢复服务并验证用户指标 |
+
+## 一次交付经过哪些阶段
+
+```text
+提交 → 审查与测试 → 构建并记录制品标识 → 部署到验证环境
+     → 生产发布 → 冒烟测试与指标观察 → 复盘和改进
+```
+
+图里有三种可追溯的记录。**源码提交**说明构建输入，**制品标识**说明实际部署内容，**发布记录**说明哪个环境在何时运行哪个制品。三者关联起来，值班人员才知道应该检查、回滚或恢复什么。参见[交付生命周期](/docs/devops/delivery-lifecycle)。
+
+## 根据现象直接查
+
+| 现象 | 起点 |
+| --- | --- |
+| 推送被拒绝，远端比本地多提交 | [远程仓库、上游与引用](/docs/git/remotes-and-tracking) |
+| 新容器一启动就退出 | [Docker 命令与容器排障](/docs/docker/cli-and-debugging) |
+| Pod 已运行，访问 Service 仍失败 | [Kubernetes 排障、升级与备份](/docs/kubernetes/troubleshooting-and-upgrades) |
+| 预发通过，生产发布后错误率升高 | [发布策略](/docs/cicd/deployment-strategies)和[事故响应](/docs/sre/incident-response) |
+| Terraform 计划替换已有资源 | [Plan、Apply 与恢复](/docs/terraform/plan-apply-recovery) |
+| 看到了慢请求，找不到哪个下游慢 | [OpenTelemetry 分布式追踪](/docs/ops-observability/opentelemetry) |
+
+## 用小项目串起来
+
+先完成[本地交付实战](/docs/devops/project-lab)。它只需要 Node.js 和 Docker。随后把测试接入 CI，在已有 Kubernetes 测试集群中部署同一份应用，给服务加[指标和告警](/docs/ops-observability/prometheus-and-promql)，最后记录一次恢复时间。完成标准是另一位学习者能根据你的命令和版本记录重现整个过程。

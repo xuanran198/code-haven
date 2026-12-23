@@ -1,0 +1,48 @@
+**OpenTelemetry 提供埋点、上下文传播和遥测传输的约定。** 通过一次请求的 Span 找出各服务的时间和错误，再把结果与日志、指标关联。
+
+## Trace、Span 与上下文
+
+| 概念 | 在 API 请求中是什么 |
+| --- | --- |
+| Trace | 一次用户操作关联的多个 Span |
+| Span | 一段数据库查询、HTTP 调用或请求处理 |
+| Context | 当前执行流的 trace ID、父 Span 和传播标志 |
+| Resource | 产生遥测的服务、实例与部署环境 |
+| Attribute | Span 或指标上的低敏感类型化字段 |
+
+HTTP 服务从 `traceparent` 解析父上下文，执行处理时创建 Span，向下游发送请求时继续传播。异步队列要同时考虑重试、批量与消息生命周期，必要时使用 Span Links。上下文没有传播到下游时，后端可能显示成两条不相关的 Trace。
+
+## Collector 配置的四部分
+
+下面用 OTLP gRPC 接收本机应用的 Trace，再送到本地调试导出器。适用于理解管线结构和验证接收，生产需配置后端和鉴权。
+
+```yaml filename="otel-collector.yaml"
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 127.0.0.1:4317
+processors:
+  batch:
+exporters:
+  debug:
+    verbosity: basic
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [debug]
+```
+
+运行在不同容器时，`127.0.0.1` 只指当前容器，应用需要连接 Collector 的网络地址。配置端口要匹配协议，gRPC 和 HTTP/Protobuf 使用不同的客户端配置。跨信任边界时启用认证与传输保护。接收、处理和导出组件只有在对应 pipeline 里引用时才参与路由。
+
+## 采样和丢失怎样判断
+
+- **头部采样**在 Trace 开始时决定是否保留，开销可控。早期通常不知道之后会不会出现错误。
+- **尾部采样**在收集到 Span 后，依据延迟、错误和属性选择保留，要求同一 Trace 到达能汇聚它的采样器，并消耗缓冲资源。
+- 若技术指标显示错误突增但 Trace 中没看到，先查采样规则、SDK 导出错误、Collector 队列、后端写入和查询过滤。
+
+从一个请求验证传递：依次核对根 Span、下游 Span 的 parent、服务名称、版本以及日志中的 trace ID。生产看板上的示例 Trace 可以链接到同一时间窗口的日志。
+
+[OpenTelemetry 信号](https://opentelemetry.io/docs/concepts/signals/) · [Collector 配置](https://opentelemetry.io/docs/collector/configuration/) · [W3C Trace Context](https://www.w3.org/TR/trace-context/)

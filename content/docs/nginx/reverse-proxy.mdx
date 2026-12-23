@@ -1,0 +1,43 @@
+**反向代理把客户端连接和后端服务解耦。** 关键是明确请求头、连接复用、超时、响应缓冲和失败重试的语义。
+
+## location 匹配
+
+先确定请求匹配的监听地址和端口，再用主机名选择虚拟主机。对同一层级的 location，先查 `=` 精确匹配，再记住最长前缀。若这个前缀带 `^~`，跳过同层正则。否则按配置顺序尝试正则，使用第一个匹配。都不命中就用最长前缀。内部重定向可能再次匹配，按实际 URI 与日志验证。
+
+## 代理请求
+
+常见代理头包括 Host、X-Real-IP、X-Forwarded-For、X-Forwarded-Proto 和 request ID。信任代理头要限制来源，不能直接把客户端传来的同名头当成真实信息。后端应知道原始协议、主机和客户端链路。
+
+## 连接与超时
+
+`proxy_connect_timeout` 控制连接后端的等待时间，`proxy_read_timeout` 控制两次读取之间可等待多久。后者需要结合业务请求的总时限。upstream 的 `keepalive` 设置空闲连接缓存，再配合代理协议和连接头使用。
+
+## 配置示例
+
+```nginx
+upstream api {
+    server api-1:8080 max_fails=3 fail_timeout=10s;
+    server api-2:8080 max_fails=3 fail_timeout=10s;
+    keepalive 64;
+}
+
+location /api/ {
+    proxy_pass http://api;
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Request-ID $request_id;
+    proxy_connect_timeout 2s;
+    proxy_read_timeout 30s;
+}
+```
+
+## 完成清单
+
+- [ ] 能解释代理头和信任边界。
+- [ ] 能按后端 SLA 设置连接和读取超时。
+- [ ] 能判断 URI 是否被正确拼接。
+- [ ] 能用 access log 关联入口和后端请求。
+
+[Nginx location 匹配](https://nginx.org/en/docs/http/ngx_http_core_module.html#location) · [代理模块参考](https://nginx.org/en/docs/http/ngx_http_proxy_module.html)
