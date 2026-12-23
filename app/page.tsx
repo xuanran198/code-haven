@@ -2,15 +2,12 @@ import Link from "next/link";
 import { ArrowRight, Search } from "lucide-react";
 import { cn } from "cn";
 
-import { RecentDocs } from "@/components/docs/recent-docs";
 import { TechBadge } from "@/components/docs/tech-badge";
 import { buttonVariants } from "@/components/ui/button";
 import { allDocs, countDocs, getTechsByCategory } from "@/lib/docs";
-import { getRecentDocs } from "@/lib/docs-meta";
 
 export default function Home() {
   const groups = getTechsByCategory();
-  const recent = getRecentDocs(6);
 
   return (
     <main className="flex flex-1 flex-col">
@@ -106,19 +103,6 @@ export default function Home() {
           </div>
         </section>
 
-        {/* 最近更新 */}
-        <section className="flex flex-col gap-4">
-          <h2 className="font-heading text-2xl font-semibold tracking-tight">最近更新</h2>
-          {recent.length > 0 ? (
-            <div className="rounded-xl border p-2">
-              <RecentDocs items={recent} />
-            </div>
-          ) : (
-            <p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">
-              还没有文档，先去写第一篇吧。
-            </p>
-          )}
-        </section>
       </div>
     </main>
   );
