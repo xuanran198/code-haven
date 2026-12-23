@@ -3457,7 +3457,7 @@ export const techs: Tech[] = [
     slug: "nodejs",
     title: "Node.js",
     description: "从运行时、模块和异步 I/O 到 HTTP 服务、流、线程、性能与生产部署。",
-    category: "backend",
+    category: "language",
     badge: "Node",
     color: "bg-green-600 text-white",
     sections: [
@@ -3677,7 +3677,7 @@ export const techs: Tech[] = [
     slug: "java",
     title: "Java",
     description: "从 Java 语言、标准库和并发，到 JVM、Spring Boot、数据访问与生产交付。",
-    category: "backend",
+    category: "language",
     badge: "Java",
     color: "bg-orange-700 text-white",
     sections: [
